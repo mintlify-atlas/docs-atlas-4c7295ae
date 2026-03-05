@@ -1,33 +1,198 @@
 ---
-title: 'Introduction'
-description: 'Example section for showcasing API endpoints'
+title: 'API Reference'
+description: 'Complete API documentation for OpnForm'
 ---
 
+## Welcome to the OpnForm API
+
+The OpnForm API provides programmatic access to all features of the OpnForm platform, allowing you to automate form creation, manage workspaces, retrieve submissions, and integrate OpnForm into your applications.
+
+<CardGroup cols={2}>
+  <Card
+    title="Authentication"
+    icon="key"
+    href="/api-reference/authentication"
+  >
+    Learn how to authenticate your API requests
+  </Card>
+  <Card
+    title="API Keys"
+    icon="shield-halved"
+    href="/api-reference/api-keys"
+  >
+    Create and manage your API keys
+  </Card>
+  <Card
+    title="Workspaces"
+    icon="folder"
+    href="/api-reference/workspaces/list-workspaces"
+  >
+    Manage workspaces and organize your forms
+  </Card>
+  <Card
+    title="Forms"
+    icon="file-lines"
+    href="/api-reference/forms/list-workspace-forms"
+  >
+    Create and manage forms programmatically
+  </Card>
+</CardGroup>
+
+## Base URLs
+
+The OpnForm API is available at different base URLs depending on your deployment:
+
+<CodeGroup>
+```bash Cloud Version
+https://api.opnform.com/api
+```
+
+```bash Self-Hosted
+http://your-domain.com/api
+```
+</CodeGroup>
+
 <Note>
-  If you're not looking to build API reference documentation, you can delete
-  this section by removing the api-reference folder.
+  All API requests must include the `/api` prefix in the path.
 </Note>
 
-## Welcome
+## API Structure
 
-There are two ways to build API documentation: [OpenAPI](https://mintlify.com/docs/api-playground/openapi/setup) and [MDX components](https://mintlify.com/docs/api-playground/mdx/configuration). For the starter kit, we are using the following OpenAPI specification.
+The OpnForm API follows RESTful conventions:
 
-<Card
-  title="Plant Store Endpoints"
-  icon="leaf"
-  href="https://github.com/mintlify/starter/blob/main/api-reference/openapi.json"
->
-  View the OpenAPI specification file
-</Card>
+- **GET** requests retrieve data
+- **POST** requests create new resources
+- **PUT** requests update existing resources
+- **DELETE** requests remove resources
 
-## Authentication
+All requests and responses use JSON format with `Content-Type: application/json`.
 
-All API endpoints are authenticated using Bearer tokens and picked up from the specification file.
+## Response Format
+
+API responses follow consistent patterns:
+
+### Success Response
 
 ```json
-"security": [
-  {
-    "bearerAuth": []
-  }
-]
+{
+  "data": {
+    "id": "abc123",
+    "name": "Example Resource",
+    // ... other fields
+  },
+  "message": "Success message (when applicable)"
+}
 ```
+
+### Error Response
+
+```json
+{
+  "message": "Error description",
+  "errors": {
+    "field_name": [
+      "Validation error message"
+    ]
+  }
+}
+```
+
+## HTTP Status Codes
+
+The API uses standard HTTP status codes:
+
+| Status Code | Description |
+|-------------|-------------|
+| 200 | Success - Request completed successfully |
+| 201 | Created - Resource created successfully |
+| 204 | No Content - Request successful with no response body |
+| 400 | Bad Request - Invalid request format |
+| 401 | Unauthorized - Authentication required or failed |
+| 403 | Forbidden - Insufficient permissions |
+| 404 | Not Found - Resource does not exist |
+| 422 | Unprocessable Entity - Validation errors |
+| 429 | Too Many Requests - Rate limit exceeded |
+| 500 | Internal Server Error - Server-side error |
+
+## Rate Limiting
+
+API requests are subject to rate limiting to ensure service stability. Rate limits are applied per API key:
+
+- **Default**: 60 requests per minute
+- **Burst**: Short bursts allowed for typical usage patterns
+
+When rate limited, you'll receive a `429 Too Many Requests` response. Check these headers:
+
+- `X-RateLimit-Limit` - Maximum requests per window
+- `X-RateLimit-Remaining` - Remaining requests in current window
+- `Retry-After` - Seconds until the rate limit resets
+
+## Pagination
+
+List endpoints support pagination using these query parameters:
+
+- `page` - Page number (default: 1)
+- `per_page` - Items per page (default: 15, max: 100)
+
+```bash
+curl https://api.opnform.com/api/open/forms?page=2&per_page=25 \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+Paginated responses include metadata:
+
+```json
+{
+  "data": [...],
+  "current_page": 2,
+  "per_page": 25,
+  "total": 150,
+  "last_page": 6
+}
+```
+
+## Getting Started
+
+<Steps>
+  <Step title="Create an API Key">
+    Generate an API key from your OpnForm account settings.
+    
+    [Learn how to create API keys →](/api-reference/api-keys)
+  </Step>
+  
+  <Step title="Authenticate Your Requests">
+    Include your API key in the Authorization header.
+    
+    [View authentication guide →](/api-reference/authentication)
+  </Step>
+  
+  <Step title="Make Your First Request">
+    Try listing your workspaces to verify everything works.
+    
+    ```bash
+    curl https://api.opnform.com/api/open/workspaces \
+      -H "Authorization: Bearer YOUR_API_KEY"
+    ```
+  </Step>
+</Steps>
+
+## Need Help?
+
+If you encounter issues or have questions:
+
+<CardGroup cols={2}>
+  <Card
+    title="Discord Community"
+    icon="discord"
+    href="https://discord.gg/YTSjU2a9TS"
+  >
+    Join our Discord for support
+  </Card>
+  <Card
+    title="GitHub Issues"
+    icon="github"
+    href="https://github.com/OpnForm/OpnForm/issues"
+  >
+    Report bugs or request features
+  </Card>
+</CardGroup>

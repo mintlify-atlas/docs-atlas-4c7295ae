@@ -1,0 +1,293 @@
+---
+title: 'API Keys'
+description: 'Create and manage API keys for authentication'
+---
+
+## Overview
+
+API keys provide secure, token-based access to the OpnForm API. Each API key can have specific permissions (scopes) that control which resources and operations it can access.
+
+<Note>
+  API keys are created using Laravel Sanctum and provide an alternative to JWT authentication for programmatic API access.
+</Note>
+
+## Creating an API Key
+
+You can create API keys through the OpnForm dashboard or programmatically via the API.
+
+### Via Dashboard
+
+<Steps>
+  <Step title="Navigate to Settings">
+    Go to **Account Settings** → **API Tokens**
+  </Step>
+  
+  <Step title="Create New Token">
+    Click **Create New Token** and provide a descriptive name
+  </Step>
+  
+  <Step title="Select Permissions">
+    Choose which scopes (permissions) to grant this token:
+    
+    - **forms-read** - Read form data
+    - **forms-write** - Create and modify forms
+    - **workspaces-read** - Read workspace data
+    - **workspaces-write** - Create and modify workspaces
+    - **workspace-users-read** - View workspace members
+    - **workspace-users-write** - Manage workspace members
+    - **manage-integrations** - Manage form integrations
+  </Step>
+  
+  <Step title="Save the Token">
+    Copy the generated token immediately - you won't be able to see it again!
+  </Step>
+</Steps>
+
+### Via API
+
+Create an API key programmatically (requires JWT authentication):
+
+```bash
+curl -X POST https://api.opnform.com/api/settings/tokens \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "My Integration Token",
+    "abilities": [
+      "forms-read",
+      "forms-write",
+      "workspaces-read"
+    ]
+  }'
+```
+
+**Response:**
+
+```json
+{
+  "token": "1|abcdef123456...",
+  "message": "Access token successfully created!"
+}
+```
+
+<Warning>
+  Store the token securely - it provides access to your OpnForm account. The token is only displayed once during creation.
+</Warning>
+
+## API Key Scopes
+
+API keys use granular permission scopes to limit access:
+
+### Forms Scopes
+
+| Scope | Description | Allowed Operations |
+|-------|-------------|-------------------|
+| `forms-read` | Read form data | GET forms, view form details |
+| `forms-write` | Modify forms | Create, update, delete forms |
+
+### Workspace Scopes
+
+| Scope | Description | Allowed Operations |
+|-------|-------------|-------------------|
+| `workspaces-read` | Read workspace data | GET workspaces, view workspace details |
+| `workspaces-write` | Modify workspaces | Create, update, delete workspaces |
+
+### Workspace User Scopes
+
+| Scope | Description | Allowed Operations |
+|-------|-------------|-------------------|
+| `workspace-users-read` | View members | List workspace users and invites |
+| `workspace-users-write` | Manage members | Add, remove, update user roles |
+
+### Integration Scopes
+
+| Scope | Description | Allowed Operations |
+|-------|-------------|-------------------|
+| `manage-integrations` | Manage integrations | Create, update, delete form integrations |
+
+<Tip>
+  Always follow the principle of least privilege - only grant the minimum scopes needed for your integration.
+</Tip>
+
+## Managing API Keys
+
+### List All Tokens
+
+Retrieve all your API tokens (requires JWT authentication):
+
+```bash
+curl https://api.opnform.com/api/settings/tokens \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN"
+```
+
+**Response:**
+
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "name": "My Integration Token",
+      "abilities": ["forms-read", "forms-write"],
+      "last_used_at": "2024-03-01T10:30:00Z",
+      "created_at": "2024-02-15T14:20:00Z"
+    },
+    {
+      "id": 2,
+      "name": "Analytics Token",
+      "abilities": ["workspaces-read"],
+      "last_used_at": null,
+      "created_at": "2024-03-03T09:15:00Z"
+    }
+  ]
+}
+```
+
+<Note>
+  The actual token values are never returned in list responses for security reasons.
+</Note>
+
+### Revoke a Token
+
+Delete an API token to permanently revoke access:
+
+```bash
+curl -X DELETE https://api.opnform.com/api/settings/tokens/{tokenId} \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN"
+```
+
+**Response:**
+
+```json
+{}
+```
+
+Status: `200 OK` on success
+
+<Warning>
+  Revoking a token immediately invalidates it. Any applications using this token will lose access.
+</Warning>
+
+## Allowed Routes
+
+API keys (Sanctum tokens) can only access specific routes. The following endpoints are available with API keys:
+
+<AccordionGroup>
+  <Accordion title="Form Endpoints">
+    - `GET /api/open/forms` - List all forms
+    - `POST /api/open/forms` - Create a form
+    - `GET /api/open/forms/{form}` - Get form details
+    - `PUT /api/open/forms/{form}` - Update a form
+    - `DELETE /api/open/forms/{form}` - Delete a form
+  </Accordion>
+  
+  <Accordion title="Submission Endpoints">
+    - `GET /api/open/forms/{form}/submissions` - List submissions
+    - `PUT /api/open/forms/{form}/submissions/{id}` - Update submission
+    - `POST /api/open/forms/{form}/submissions/export` - Export submissions
+    - `DELETE /api/open/forms/{form}/submissions/{id}` - Delete submission
+  </Accordion>
+  
+  <Accordion title="Workspace Endpoints">
+    - `GET /api/open/workspaces` - List workspaces
+    - `POST /api/open/workspaces/create` - Create workspace
+    - `PUT /api/open/workspaces/{workspace}` - Update workspace
+    - `DELETE /api/open/workspaces/{workspace}` - Delete workspace
+    - `GET /api/open/workspaces/{workspace}/forms` - List workspace forms
+  </Accordion>
+  
+  <Accordion title="Workspace User Endpoints">
+    - `GET /api/open/workspaces/{workspace}/users` - List users
+    - `POST /api/open/workspaces/{workspace}/users/add` - Add user
+    - `DELETE /api/open/workspaces/{workspace}/users/{user}/remove` - Remove user
+    - `PUT /api/open/workspaces/{workspace}/users/{user}/update-role` - Update role
+    - `POST /api/open/workspaces/{workspace}/leave` - Leave workspace
+    - `GET /api/open/workspaces/{workspace}/invites` - List invites
+    - `POST /api/open/workspaces/{workspace}/invites/{inviteId}/resend` - Resend invite
+    - `DELETE /api/open/workspaces/{workspace}/invites/{inviteId}/cancel` - Cancel invite
+  </Accordion>
+  
+  <Accordion title="Integration Endpoints">
+    - `GET /api/open/forms/{form}/integrations` - List integrations
+    - `POST /api/open/forms/{form}/integrations` - Create integration
+    - `PUT /api/open/forms/{form}/integrations/{id}` - Update integration
+    - `DELETE /api/open/forms/{form}/integrations/{id}` - Delete integration
+    - `GET /api/open/forms/{form}/integrations/{id}/events` - List integration events
+  </Accordion>
+</AccordionGroup>
+
+<Warning>
+  Attempting to access other API routes with an API key will result in a `404 Not Found` error (by design, to avoid revealing route existence).
+</Warning>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Rotate Keys Regularly" icon="rotate">
+    Create new API keys and revoke old ones periodically to maintain security.
+  </Card>
+  
+  <Card title="Use Descriptive Names" icon="tag">
+    Name your tokens clearly (e.g., "Production Integration", "Analytics Script") to track usage.
+  </Card>
+  
+  <Card title="Minimize Scopes" icon="shield-check">
+    Only grant permissions your application actually needs.
+  </Card>
+  
+  <Card title="Store Securely" icon="lock">
+    Never commit API keys to version control. Use environment variables or secret managers.
+  </Card>
+</CardGroup>
+
+## Security Considerations
+
+<Warning>
+  **Never expose API keys in client-side code** - API keys should only be used in server-side applications.
+</Warning>
+
+- Store API keys as environment variables
+- Use different keys for development, staging, and production
+- Monitor the `last_used_at` timestamp to detect unused or compromised keys
+- Immediately revoke any keys that may have been exposed
+- Consider implementing IP allowlisting for production environments
+
+## Troubleshooting
+
+### 404 Not Found Error
+
+If you receive a 404 error with a valid API key:
+
+1. Verify the route is in the [allowed routes list](#allowed-routes)
+2. Check that your API key has the required scope for the endpoint
+3. Ensure you're using the correct HTTP method (GET, POST, PUT, DELETE)
+
+### 401 Unauthorized Error
+
+- Verify your API key is included in the Authorization header
+- Check that the API key hasn't been revoked
+- Ensure the token format is correct: `Bearer YOUR_API_KEY`
+
+### 403 Forbidden Error
+
+- Confirm your API key has the required scope for the operation
+- Verify you have access to the workspace or form you're trying to access
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card
+    title="Authentication Guide"
+    icon="key"
+    href="/api-reference/authentication"
+  >
+    Learn how to use API keys in your requests
+  </Card>
+  <Card
+    title="Workspace API"
+    icon="folder"
+    href="/api-reference/workspaces/list-workspaces"
+  >
+    Start building with the Workspaces API
+  </Card>
+</CardGroup>

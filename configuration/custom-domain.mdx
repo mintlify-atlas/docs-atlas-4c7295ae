@@ -1,0 +1,292 @@
+---
+title: Custom Domain Setup
+description: Configure custom domains for workspaces
+---
+
+OpnForm Pro workspaces can use custom domains to host forms on your own domain instead of the default OpnForm domain.
+
+## Requirements
+
+<Check>
+  - OpnForm Pro subscription
+  - Access to your domain's DNS settings
+  - Caddy web server configured
+</Check>
+
+## Environment Variables
+
+<ParamField path="CADDY_SECRET" type="string" required>
+  Shared secret for Caddy authentication. Generate a random string:
+  ```bash
+  openssl rand -hex 32
+  ```
+</ParamField>
+
+<ParamField path="CADDY_AUTHORIZED_IPS" type="string" required>
+  Comma-separated list of IP addresses authorized to query domain verification endpoint.
+  
+  Typically your Caddy server's IP address:
+  ```bash
+  CADDY_AUTHORIZED_IPS=192.168.1.100,10.0.0.5
+  ```
+</ParamField>
+
+## How Custom Domains Work
+
+1. User adds a custom domain to their workspace in OpnForm
+2. OpnForm validates and stores the domain in the database
+3. Caddy server queries OpnForm API to verify domain ownership
+4. Caddy automatically provisions SSL certificate via Let's Encrypt
+5. Forms are accessible via the custom domain
+
+## Architecture
+
+```mermaid
+graph LR
+    A[User] -->|forms.example.com| B[Caddy]
+    B -->|Verify domain| C[OpnForm API]
+    C -->|Domain valid| B
+    B -->|Serve form| D[OpnForm Client]
+```
+
+## Caddy Configuration
+
+<Info>
+  OpnForm uses Caddy's [on-demand TLS](https://caddyserver.com/docs/automatic-https#on-demand-tls) feature to automatically provision SSL certificates for custom domains.
+</Info>
+
+### Caddyfile Example
+
+```caddy
+{
+    on_demand_tls {
+        ask https://api.yourdomain.com/caddy/ask
+        interval 2m
+        burst 5
+    }
+}
+
+:443 {
+    tls {
+        on_demand
+    }
+    
+    reverse_proxy opnform-client:3000
+}
+```
+
+### API Endpoint
+
+Caddy calls the verification endpoint at:
+```
+POST /caddy/ask
+Content-Type: application/json
+
+{
+  "domain": "forms.example.com"
+}
+```
+
+OpnForm validates:
+1. Request IP is in `CADDY_AUTHORIZED_IPS`
+2. Request includes correct `CADDY_SECRET` header
+3. Domain exists in a workspace's `custom_domains` array
+4. Domain matches regex: `/^[a-z0-9]+([\-\.]{1}[a-z0-9]+)*\.[a-z]{2,20}$/`
+
+## User Setup Instructions
+
+<Steps>
+  <Step title="Upgrade to Pro">
+    Custom domains require an OpnForm Pro subscription.
+  </Step>
+  
+  <Step title="Add Custom Domain in OpnForm">
+    1. Navigate to Workspace Settings
+    2. Go to **Custom Domains** section
+    3. Enter your domain (e.g., `forms.example.com`)
+    4. Click **Save**
+  </Step>
+  
+  <Step title="Configure DNS">
+    Add a DNS record pointing to your OpnForm server:
+    
+    ```
+    Type: A or CNAME
+    Name: forms (or your subdomain)
+    Value: your-opnform-server-ip or opnform.yourdomain.com
+    TTL: 300 (or default)
+    ```
+    
+    **Examples:**
+    
+    For subdomain `forms.example.com`:
+    ```
+    Type: CNAME
+    Name: forms
+    Value: opnform.example.com
+    ```
+    
+    Or using A record:
+    ```
+    Type: A
+    Name: forms
+    Value: 192.168.1.100
+    ```
+  </Step>
+  
+  <Step title="Wait for DNS Propagation">
+    DNS changes can take 5 minutes to 48 hours to propagate globally.
+    
+    Check propagation:
+    ```bash
+    dig forms.example.com
+    nslookup forms.example.com
+    ```
+  </Step>
+  
+  <Step title="Verify SSL Certificate">
+    Caddy will automatically provision an SSL certificate from Let's Encrypt.
+    
+    Visit your custom domain in a browser - you should see a valid SSL certificate.
+  </Step>
+</Steps>
+
+## Domain Validation
+
+OpnForm validates custom domains with this regex:
+
+```regex
+/^[a-z0-9]+([\-\.]{1}[a-z0-9]+)*\.[a-z]{2,20}$/
+```
+
+**Valid domains:**
+- `forms.example.com`
+- `my-forms.company.co.uk`
+- `app.example.org`
+
+**Invalid domains:**
+- `example.com` (must be subdomain)
+- `https://forms.example.com` (no protocol)
+- `forms.example.com/` (no trailing slash)
+- `forms.example` (needs TLD)
+
+## Domain Limits
+
+Workspaces have a `custom_domain_count_limit` property that restricts the number of custom domains per workspace. This is configurable per Pro plan tier.
+
+## Security Considerations
+
+<Warning>
+  - Keep `CADDY_SECRET` confidential and rotate regularly
+  - Restrict `CADDY_AUTHORIZED_IPS` to only your Caddy server
+  - OpnForm prevents domain reuse across workspaces
+  - All custom domains must use HTTPS (Caddy enforces this)
+</Warning>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Domain validation failed">
+    Check that:
+    - Domain matches the regex pattern
+    - Domain is not already used by another workspace
+    - You haven't exceeded your workspace's domain limit
+    - Domain doesn't include protocol or paths
+  </Accordion>
+  
+  <Accordion title="SSL certificate not provisioning">
+    - Verify DNS A/CNAME record points to correct IP
+    - Check that port 443 is accessible from the internet
+    - Ensure Caddy can reach OpnForm API endpoint `/caddy/ask`
+    - Check Caddy logs: `docker logs caddy`
+    - Verify `CADDY_SECRET` matches between Caddy and OpnForm
+  </Accordion>
+  
+  <Accordion title="Forms not loading on custom domain">
+    - Verify domain is saved in workspace settings
+    - Check DNS propagation is complete
+    - Clear browser cache and try incognito mode
+    - Check Caddy reverse proxy configuration
+    - Verify OpnForm client is running
+  </Accordion>
+  
+  <Accordion title="403 Unauthorized from /caddy/ask">
+    - Verify request IP is in `CADDY_AUTHORIZED_IPS`
+    - Check `CADDY_SECRET` header is included in request
+    - Ensure secret matches environment variable
+    - Check OpnForm API logs for details
+  </Accordion>
+</AccordionGroup>
+
+## Example API Responses
+
+### Successful Verification
+```json
+{
+  "success": true,
+  "message": "OK"
+}
+```
+
+### Failed Verification
+```json
+{
+  "success": false,
+  "message": "Unauthorized domain"
+}
+```
+
+### Invalid Domain Format
+```json
+{
+  "success": false,
+  "message": "Invalid domain"
+}
+```
+
+## Database Schema
+
+Custom domains are stored in the `workspaces` table:
+
+```php
+$workspace->custom_domains = ['forms.example.com', 'app.company.org'];
+```
+
+The `custom_domains` field is a JSON array column.
+
+## Programmatic Access
+
+### Add Custom Domain via API
+
+```bash
+PUT /api/workspaces/{workspace}/save-custom-domains
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{
+  "custom_domains": ["forms.example.com"]
+}
+```
+
+### Remove Custom Domain
+
+```bash
+PUT /api/workspaces/{workspace}/save-custom-domains
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{
+  "custom_domains": []
+}
+```
+
+## Related Documentation
+
+<CardGroup cols={2}>
+  <Card title="Environment Variables" icon="gear" href="/configuration/environment-variables">
+    Configure Caddy environment variables
+  </Card>
+  <Card title="Subdomain Redirect" icon="arrow-right" href="/configuration/subdomain-redirect">
+    Set up root domain redirects
+  </Card>
+</CardGroup>

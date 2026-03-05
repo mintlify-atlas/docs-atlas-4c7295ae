@@ -1,0 +1,420 @@
+---
+title: 'Docker Development'
+description: 'Set up OpnForm for local development using Docker Compose'
+---
+
+## Overview
+
+This guide walks you through setting up OpnForm for local development using Docker Compose. This is the recommended approach for contributing to OpnForm or testing changes locally.
+
+<Note>
+For production deployments, see the [Docker deployment guide](/deployment/docker) instead.
+</Note>
+
+## Prerequisites
+
+- Docker Engine 20.10+ and Docker Compose v2+
+- Git
+- At least 4GB of available RAM
+- Basic familiarity with Docker and command-line tools
+
+## Architecture
+
+The development setup includes:
+
+- **api**: Laravel 11 API with hot-reload volume mounts
+- **ui**: Nuxt 3 client with HMR (Hot Module Replacement)
+- **db**: PostgreSQL 16 database
+- **ingress**: Nginx reverse proxy
+
+<Note>
+The development setup uses simplified services compared to production (no separate worker/scheduler containers, sync queue, file-based cache).
+</Note>
+
+## Quick Start
+
+<Steps>
+
+### Clone the Repository
+
+```bash
+git clone https://github.com/OpnForm/OpnForm.git
+cd OpnForm
+```
+
+### Configure Environment Files
+
+Create the API environment file:
+
+```bash
+cp api/.env.example api/.env
+```
+
+The default `api/.env` from the example should work for development, but verify these key settings:
+
+```bash
+APP_ENV=local
+APP_DEBUG=true
+APP_URL=http://localhost
+FRONT_URL=http://localhost:3000
+
+DB_CONNECTION=pgsql
+DB_HOST=db
+DB_DATABASE=forge
+DB_USERNAME=forge
+DB_PASSWORD=forge
+
+# Development uses simple drivers
+CACHE_DRIVER=file
+SESSION_DRIVER=file
+QUEUE_CONNECTION=sync
+
+# Mail goes to logs in development
+MAIL_MAILER=log
+```
+
+Create the client environment file:
+
+```bash
+cp client/.env.example client/.env
+```
+
+Edit `client/.env`:
+
+```bash
+NUXT_PUBLIC_APP_URL=http://localhost:3000
+NUXT_PUBLIC_API_BASE=http://localhost
+NUXT_API_SECRET=secret
+NUXT_PUBLIC_ENV=development
+```
+
+### Start Docker Daemon (if needed)
+
+<Accordion title="For Cloud/Container Environments Only">
+
+If you're running inside a container environment (like Cursor Cloud), you'll need to start Docker manually:
+
+```bash
+sudo dockerd &>/tmp/dockerd.log &
+sleep 3
+sudo chmod 666 /var/run/docker.sock
+```
+
+This is only necessary for nested container scenarios. Skip this step for normal local development.
+
+</Accordion>
+
+### Start the Development Environment
+
+```bash
+docker compose -f docker-compose.dev.yml up -d
+```
+
+This will:
+1. Pull the required Docker images
+2. Start PostgreSQL
+3. Start the API container
+4. Start the client container (runs `npm install` on first start)
+5. Start the Nginx ingress
+
+<Note>
+The first startup takes **60-90 seconds** while the client container installs dependencies and builds Nuxt. Watch progress with `docker compose logs -f ui`.
+</Note>
+
+### Run Database Migrations
+
+Once the API container is running:
+
+```bash
+docker exec opnform-api php artisan migrate
+```
+
+### Access the Application
+
+The application is now available at:
+
+- **Client (Nuxt)**: http://localhost:3000
+- **API (via Nginx)**: http://localhost
+- **Postgres**: localhost:5432
+
+### Create Admin Account
+
+Navigate to http://localhost:3000/setup to create your admin account.
+
+</Steps>
+
+## Development Workflow
+
+### Making Code Changes
+
+Both the API and client use volume mounts for live code updates:
+
+**API Changes** (`api/` directory):
+- PHP files are reloaded automatically
+- No container restart needed for most changes
+- Composer changes require: `docker exec opnform-api composer install`
+
+**Client Changes** (`client/` directory):
+- Changes trigger HMR (Hot Module Replacement)
+- Updates appear in browser automatically
+- NPM changes require: `docker compose -f docker-compose.dev.yml restart ui`
+
+### Running Commands
+
+#### API (Laravel) Commands
+
+```bash
+# Run artisan commands
+docker exec opnform-api php artisan <command>
+
+# Examples:
+docker exec opnform-api php artisan migrate
+docker exec opnform-api php artisan db:seed
+docker exec opnform-api php artisan cache:clear
+docker exec opnform-api php artisan queue:work
+
+# Install composer dependencies
+docker exec opnform-api composer install
+
+# Run tests
+docker exec opnform-api php artisan test
+# or
+docker exec opnform-api ./vendor/bin/pest
+```
+
+#### Client (Nuxt) Commands
+
+```bash
+# Run npm commands
+docker exec opnform-client npm <command>
+
+# Examples:
+docker exec opnform-client npm install
+docker exec opnform-client npm run lint
+docker exec opnform-client npm run test
+docker exec opnform-client npm run build
+```
+
+### Viewing Logs
+
+```bash
+# All services
+docker compose -f docker-compose.dev.yml logs -f
+
+# Specific service
+docker compose -f docker-compose.dev.yml logs -f api
+docker compose -f docker-compose.dev.yml logs -f ui
+
+# API Laravel logs
+docker exec opnform-api tail -f storage/logs/laravel.log
+```
+
+### Running Tests
+
+#### API Tests (Pest)
+
+API tests run locally without Docker, using SQLite in-memory:
+
+```bash
+cd api
+./vendor/bin/pest
+```
+
+<Accordion title="First-time test setup">
+
+Before running tests locally for the first time:
+
+```bash
+# Ensure storage directories are writable
+sudo chmod -R 777 api/storage api/bootstrap/cache
+
+# Clear any Docker-cached config
+rm -f api/bootstrap/cache/config.php
+
+# Install dependencies if needed
+cd api && composer install
+```
+
+</Accordion>
+
+#### Client Tests (Vitest)
+
+```bash
+cd client
+npm run test -- --run
+```
+
+If you encounter permission issues with `.nuxt/`:
+
+```bash
+sudo chown -R $(whoami) client/.nuxt
+```
+
+#### Linting
+
+```bash
+# Client ESLint
+cd client && npm run lint
+
+# Or from Docker
+docker exec opnform-client npm run lint
+```
+
+## Debugging
+
+### Xdebug Configuration
+
+The API container supports Xdebug. Enable it with:
+
+```bash
+# Set Xdebug mode
+export XDEBUG_MODE=debug
+
+# Restart API container
+docker compose -f docker-compose.dev.yml restart api
+```
+
+Configure your IDE to listen on port 9003 with path mappings:
+- Local: `./api`
+- Remote: `/usr/share/nginx/html`
+
+### Vue Devtools
+
+Vue Devtools works automatically with the Nuxt dev server at localhost:3000.
+
+## Troubleshooting
+
+### Client Won't Start / Stuck Installing
+
+The client container runs `npm install` on first start. If it's stuck:
+
+```bash
+# Check logs
+docker compose -f docker-compose.dev.yml logs -f ui
+
+# Force restart
+docker compose -f docker-compose.dev.yml restart ui
+```
+
+### Stale Docker Image / Missing Classes
+
+If the API fails with class not found errors:
+
+```bash
+# Install/update Composer dependencies
+docker exec opnform-api sh -c "curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer"
+docker exec opnform-api composer install --no-interaction --optimize-autoloader
+docker compose -f docker-compose.dev.yml restart api
+```
+
+### Database Connection Failed
+
+Verify the database container is healthy:
+
+```bash
+docker compose -f docker-compose.dev.yml ps db
+```
+
+Check database credentials in `api/.env` match the database container configuration.
+
+### Port Already in Use
+
+If ports 80, 3000, or 5432 are already in use:
+
+```bash
+# Check what's using the port
+sudo lsof -i :80
+sudo lsof -i :3000
+sudo lsof -i :5432
+
+# Stop conflicting services or modify docker-compose.dev.yml ports
+```
+
+### Permission Issues
+
+If you see permission errors:
+
+```bash
+# Fix API storage permissions
+docker exec opnform-api chmod -R 775 storage bootstrap/cache
+docker exec opnform-api chown -R www-data:www-data storage bootstrap/cache
+
+# Fix client permissions
+sudo chown -R $(whoami) client/node_modules client/.nuxt
+```
+
+### Clear All Data and Restart
+
+```bash
+# Stop containers
+docker compose -f docker-compose.dev.yml down
+
+# Remove volumes (WARNING: deletes database)
+docker compose -f docker-compose.dev.yml down -v
+
+# Restart
+docker compose -f docker-compose.dev.yml up -d
+
+# Re-run migrations
+docker exec opnform-api php artisan migrate
+```
+
+## Development Configuration
+
+### Environment Variables
+
+Key development-specific settings in `docker-compose.dev.yml`:
+
+```yaml
+api:
+  environment:
+    APP_ENV: local
+    APP_DEBUG: "true"
+    QUEUE_CONNECTION: sync  # Synchronous for easier debugging
+    CACHE_DRIVER: file      # File-based cache
+    MAIL_MAILER: log        # Emails written to logs
+    XDEBUG_MODE: ${XDEBUG_MODE:-off}
+
+ui:
+  environment:
+    NODE_ENV: development
+    NUXT_PUBLIC_APP_ENV: development
+  ports:
+    - "3000:3000"   # Dev server
+    - "24678:24678" # Vite HMR
+```
+
+### Volume Mounts
+
+Development uses bind mounts for live code updates:
+
+```yaml
+api:
+  volumes:
+    - ./api:/usr/share/nginx/html:delegated
+    - ./api/storage:/usr/share/nginx/html/storage:delegated
+
+ui:
+  volumes:
+    - ./client:/app:delegated
+    - client_node_modules:/app/node_modules  # Named volume for performance
+```
+
+## Next Steps
+
+- Explore the codebase in `api/` (Laravel) and `client/` (Nuxt)
+- Read `AGENTS.md` in the repository for additional development tips
+- Check out [GitHub Issues](https://github.com/OpnForm/OpnForm/issues) for contribution opportunities
+- Join the [Discord community](https://discord.gg/YTSjU2a9TS) for help
+
+## Contributing
+
+When contributing code:
+
+1. Create a feature branch
+2. Make your changes with appropriate tests
+3. Run tests locally: `cd api && ./vendor/bin/pest`
+4. Run linting: `cd client && npm run lint`
+5. Submit a pull request
+
+Refer to the repository's contributing guidelines for more details.

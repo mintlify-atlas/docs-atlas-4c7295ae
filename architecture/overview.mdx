@@ -1,0 +1,146 @@
+---
+title: "Architecture Overview"
+description: "Understanding OpnForm's monorepo structure and system design"
+icon: "sitemap"
+---
+
+## Overview
+
+OpnForm is built as a monorepo containing two main applications:
+
+- **API (Laravel 11)**: RESTful backend providing authentication, form management, and data processing
+- **Client (Nuxt 3)**: Vue 3 frontend with SSR for SEO and performance
+
+## Architecture Diagram
+
+```mermaid
+graph TB
+    subgraph "Client (Nuxt 3)"
+        UI[Vue 3 Components]
+        Store[Pinia Stores]
+        Query[TanStack Query]
+    end
+    
+    subgraph "API (Laravel 11)"
+        Routes[API Routes]
+        Controllers[Controllers]
+        Models[Eloquent Models]
+        Jobs[Queue Jobs]
+    end
+    
+    subgraph "Infrastructure"
+        DB[(PostgreSQL)]
+        Redis[(Redis)]
+        S3[File Storage]
+    end
+    
+    UI --> Query
+    Query --> Routes
+    Routes --> Controllers
+    Controllers --> Models
+    Models --> DB
+    Controllers --> Jobs
+    Jobs --> Redis
+    Controllers --> S3
+    Store --> Query
+```
+
+## Project Structure
+
+```
+OpnForm/
+├── api/                    # Laravel 11 backend
+│   ├── app/
+│   │   ├── Http/          # Controllers, Middleware
+│   │   ├── Models/        # Eloquent models
+│   │   ├── Jobs/          # Queue jobs
+│   │   ├── Integrations/  # Third-party integrations
+│   │   └── Enterprise/    # Pro features
+│   ├── routes/            # API routes
+│   ├── database/          # Migrations, seeders
+│   └── tests/             # Pest PHP tests
+│
+├── client/                # Nuxt 3 frontend
+│   ├── components/        # Vue components
+│   ├── composables/       # Composition API logic
+│   ├── pages/             # File-based routing
+│   ├── stores/            # Pinia state management
+│   └── test/              # Vitest tests
+│
+└── docker/                # Docker configuration
+```
+
+## Communication Flow
+
+<Steps>
+  <Step title="User Interaction">
+    User interacts with Vue 3 components in the browser
+  </Step>
+  
+  <Step title="Data Fetching">
+    TanStack Query manages API requests with caching and optimistic updates
+  </Step>
+  
+  <Step title="API Processing">
+    Laravel processes requests through middleware, controllers, and models
+  </Step>
+  
+  <Step title="Background Jobs">
+    Long-running tasks (exports, integrations) are queued for async processing
+  </Step>
+  
+  <Step title="Response">
+    JSON data flows back through the query layer to update the UI
+  </Step>
+</Steps>
+
+## Key Design Decisions
+
+### Monorepo Structure
+
+Both API and client live in the same repository for:
+- Simplified dependency management
+- Coordinated releases
+- Shared development environment
+- Easier local testing
+
+### API-First Design
+
+The API is fully RESTful and can be consumed by:
+- The Nuxt client (primary interface)
+- Mobile apps (future)
+- Third-party integrations
+- Zapier and automation platforms
+
+### Queue-Based Processing
+
+Heavy operations run asynchronously:
+- Form submission processing
+- Webhook delivery
+- Email notifications
+- CSV exports
+- Integration syncing (e.g., Google Sheets)
+
+### Stateless API
+
+The API is stateless and uses JWT tokens or Sanctum API keys for authentication, enabling:
+- Horizontal scaling
+- Load balancing
+- CDN caching of static assets
+
+## Related Pages
+
+<CardGroup cols={2}>
+  <Card title="API Backend" icon="server" href="/architecture/api-backend">
+    Deep dive into Laravel architecture
+  </Card>
+  <Card title="Client Frontend" icon="browser" href="/architecture/client-frontend">
+    Nuxt 3 frontend architecture
+  </Card>
+  <Card title="Database Models" icon="database" href="/architecture/database-models">
+    Data models and relationships
+  </Card>
+  <Card title="Authentication" icon="lock" href="/architecture/authentication">
+    Auth flows and security
+  </Card>
+</CardGroup>

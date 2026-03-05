@@ -1,0 +1,256 @@
+---
+title: "API Backend"
+description: "Laravel 11 API architecture and design patterns"
+icon: "server"
+---
+
+## Overview
+
+OpnForm's API is built with Laravel 11 and follows modern PHP best practices. It provides a RESTful API for form creation, submission management, and integrations.
+
+Source: `~/workspace/source/api/`
+
+## Tech Stack
+
+- **Framework**: Laravel 11
+- **PHP Version**: 8.2+
+- **Database**: PostgreSQL 16 (MySQL compatible)
+- **Cache/Queue**: Redis 7
+- **Authentication**: Laravel Sanctum + JWT
+- **Testing**: Pest PHP
+
+## Directory Structure
+
+```
+api/
+├── app/
+│   ├── Http/
+│   │   ├── Controllers/     # API endpoints
+│   │   ├── Middleware/      # Request processing
+│   │   └── Requests/        # Form validation
+│   ├── Models/              # Eloquent ORM models
+│   ├── Jobs/                # Queue jobs
+│   ├── Integrations/        # Third-party integrations
+│   ├── Service/             # Business logic
+│   └── Enterprise/          # Pro features (proprietary)
+├── routes/
+│   ├── api.php              # API routes
+│   └── api-external.php     # External integrations
+├── database/
+│   ├── migrations/          # Schema migrations
+│   └── factories/           # Test data
+├── config/                  # Configuration files
+└── tests/                   # Pest tests
+```
+
+## Request Lifecycle
+
+<Steps>
+  <Step title="Route Matching">
+    Request hits `routes/api.php` and matches a route definition
+    
+    ```php api/routes/api.php
+    Route::get('/open/forms/{form}', [FormController::class, 'show']);
+    ```
+  </Step>
+  
+  <Step title="Middleware Processing">
+    Passes through middleware stack:
+    - `auth.multi` - JWT or Sanctum authentication
+    - `throttle:60,1` - Rate limiting
+    - Custom middleware (e.g., `pro-form`)
+  </Step>
+  
+  <Step title="Controller Action">
+    Controller processes the request
+    
+    ```php app/Http/Controllers/Forms/FormController.php
+    public function show(Form $form)
+    {
+        $this->authorize('view', $form);
+        return new FormResource($form);
+    }
+    ```
+  </Step>
+  
+  <Step title="Model & Database">
+    Eloquent ORM queries PostgreSQL database
+    
+    ```php app/Models/Forms/Form.php
+    class Form extends Model
+    {
+        protected $fillable = ['title', 'description', 'properties'];
+        protected $casts = ['properties' => 'array'];
+    }
+    ```
+  </Step>
+  
+  <Step title="Response Transformation">
+    API Resource formats the response
+    
+    ```php app/Http/Resources/FormResource.php
+    public function toArray($request)
+    {
+        return [
+            'id' => $this->id,
+            'title' => $this->title,
+            'properties' => $this->properties,
+        ];
+    }
+    ```
+  </Step>
+</Steps>
+
+## Key Components
+
+### Controllers
+
+Located in `app/Http/Controllers/`, organized by domain:
+
+- `Forms/FormController.php` - Form CRUD operations
+- `Forms/FormSubmissionController.php` - Submission handling
+- `WorkspaceController.php` - Workspace management
+- `Auth/LoginController.php` - Authentication
+
+### Models
+
+Located in `app/Models/`, using Eloquent ORM:
+
+```php app/Models/Forms/Form.php
+class Form extends Model
+{
+    // Relationships
+    public function workspace() { return $this->belongsTo(Workspace::class); }
+    public function submissions() { return $this->hasMany(FormSubmission::class); }
+    public function integrations() { return $this->hasMany(FormIntegration::class); }
+    
+    // Accessors
+    public function getIsProAttribute() { /* ... */ }
+    
+    // Scopes
+    public function scopeVisible($query) { /* ... */ }
+}
+```
+
+### Jobs
+
+Located in `app/Jobs/`, processed by queue workers:
+
+- `ProcessFormSubmission.php` - Async submission processing
+- `ExportFormSubmissions.php` - CSV generation
+- `SendSubmissionWebhook.php` - Webhook delivery
+- `SendFormEmail.php` - Email notifications
+
+### Integrations
+
+Located in `app/Integrations/Handlers/`:
+
+```php app/Integrations/Handlers/WebhookIntegration.php
+class WebhookIntegration extends AbstractIntegrationHandler
+{
+    public function handle(FormSubmission $submission)
+    {
+        SendSubmissionWebhook::dispatch($this->integration, $submission);
+    }
+}
+```
+
+## Authentication
+
+OpnForm uses dual authentication:
+
+### JWT Tokens (Web)
+
+```php config/auth.php
+'guards' => [
+    'api' => [
+        'driver' => 'jwt',
+        'provider' => 'users',
+    ],
+],
+```
+
+### Sanctum API Keys
+
+```php config/sanctum.php
+'expiration' => null, // API keys don't expire
+'token_prefix' => env('SANCTUM_TOKEN_PREFIX', ''),
+```
+
+See [/architecture/authentication](/architecture/authentication) for details.
+
+## Queue System
+
+Redis-backed queue for background processing:
+
+```yaml docker-compose.yml
+api-worker:
+  command: ["php", "artisan", "queue:work"]
+  
+api-scheduler:
+  command: ["php", "artisan", "schedule:work"]
+```
+
+## Testing
+
+Using Pest PHP with SQLite in-memory database:
+
+```php tests/Feature/FormTest.php
+it('creates a form', function () {
+    $user = User::factory()->create();
+    $workspace = Workspace::factory()->create();
+    
+    $response = $this->actingAs($user)->postJson('/api/open/forms', [
+        'workspace_id' => $workspace->id,
+        'title' => 'Contact Form',
+    ]);
+    
+    $response->assertStatus(201);
+    $this->assertDatabaseHas('forms', ['title' => 'Contact Form']);
+});
+```
+
+Run tests:
+```bash
+cd api && ./vendor/bin/pest
+```
+
+## Performance Optimization
+
+### Caching
+
+```php
+// Cache workspace data
+Cache::remember("workspace.{$id}", 3600, fn() => Workspace::find($id));
+```
+
+### Eager Loading
+
+```php
+// Prevent N+1 queries
+$forms = Form::with(['workspace', 'submissions'])->get();
+```
+
+### Database Indexing
+
+```php database/migrations/create_forms_table.php
+$table->index(['workspace_id', 'visibility']);
+$table->index('slug');
+```
+
+## Related Documentation
+
+<CardGroup cols={2}>
+  <Card title="Database Models" icon="database" href="/architecture/database-models">
+    Explore data models and relationships
+  </Card>
+  <Card title="Authentication" icon="lock" href="/architecture/authentication">
+    Learn about auth flows
+  </Card>
+  <Card title="API Reference" icon="code" href="/api-reference/introduction">
+    Complete API documentation
+  </Card>
+  <Card title="Testing Guide" icon="flask" href="/contributing/testing">
+    Writing and running tests
+  </Card>
+</CardGroup>

@@ -1,0 +1,618 @@
+---
+title: 'Integrations'
+description: 'Connect OpnForm with your favorite tools and automate workflows'
+icon: 'plug'
+---
+
+## Overview
+
+Integrations allow you to automatically send form responses to other tools and services. Connect OpnForm with your email, messaging apps, spreadsheets, and thousands of other applications.
+
+<CardGroup cols={2}>
+  <Card title="Instant Notifications" icon="bell">
+    Get notified immediately when forms are submitted
+  </Card>
+  <Card title="Automated Workflows" icon="gears">
+    Trigger actions in other apps automatically
+  </Card>
+  <Card title="Data Sync" icon="arrows-rotate">
+    Keep data synchronized across platforms
+  </Card>
+  <Card title="No-Code Automation" icon="wand-magic-sparkles">
+    Set up powerful integrations without coding
+  </Card>
+</CardGroup>
+
+## Available Integrations
+
+### Native Integrations
+
+Built-in integrations available directly in OpnForm:
+
+<Tabs>
+  <Tab title="Email">
+    **Email Notifications**
+    
+    Send form responses via email to any address.
+    
+    **Features:**
+    - Multiple recipient addresses
+    - Custom email subject
+    - Include form data in email body
+    - Reply-to responder's email
+    - Send copies to different teams
+    - CC and BCC support
+    
+    **Configuration:**
+    ```json
+    {
+      "integration_id": "email",
+      "settings": {
+        "send_to": "team@company.com",
+        "subject": "New form submission: {form_title}",
+        "reply_to": "responder_email",
+        "include_submission_data": true,
+        "notification_sender": "noreply@opnform.com"
+      }
+    }
+    ```
+    
+    Source: `client/components/open/integrations/EmailIntegration.vue:1`
+  </Tab>
+  
+  <Tab title="Slack">
+    **Slack Notifications**
+    
+    Post form responses to Slack channels.
+    
+    **Features:**
+    - Choose specific channel or DM
+    - Formatted message cards
+    - Include form fields
+    - Mention team members
+    - Custom message templates
+    
+    **Setup:**
+    1. Create Slack incoming webhook
+    2. Copy webhook URL
+    3. Paste into OpnForm integration settings
+    4. Select fields to include
+    
+    Source: `client/components/open/integrations/SlackIntegration.vue:1`
+  </Tab>
+  
+  <Tab title="Discord">
+    **Discord Webhooks**
+    
+    Send form responses to Discord channels.
+    
+    **Features:**
+    - Post to any Discord channel
+    - Rich embed formatting
+    - Custom bot name and avatar
+    - Mention roles
+    
+    **Setup:**
+    1. Create Discord webhook in server settings
+    2. Copy webhook URL
+    3. Add to OpnForm
+    4. Customize message format
+    
+    Source: `client/components/open/integrations/DiscordIntegration.vue:1`
+  </Tab>
+  
+  <Tab title="Telegram">
+    **Telegram Bot**
+    
+    Send form submissions to Telegram chats.
+    
+    **Features:**
+    - Send to channels or groups
+    - Formatted messages
+    - Include submission data
+    - Real-time notifications
+    
+    **Setup:**
+    1. Create Telegram bot with @BotFather
+    2. Get bot token
+    3. Get chat ID
+    4. Configure in OpnForm
+    
+    Source: `client/components/open/integrations/TelegramIntegration.vue:1`
+  </Tab>
+  
+  <Tab title="Google Sheets">
+    **Google Sheets Integration**
+    
+    Automatically add form responses to Google Sheets.
+    
+    **Features:**
+    - Create new spreadsheet or use existing
+    - Map form fields to columns
+    - Automatic row creation
+    - Real-time sync
+    
+    **Setup:**
+    1. Connect Google account
+    2. Select or create spreadsheet
+    3. Map form fields to columns
+    4. Enable integration
+    
+    <Note>
+      Requires Google account authentication and appropriate permissions.
+    </Note>
+    
+    Source: `client/components/open/integrations/GoogleSheetsIntegration.vue:1`
+  </Tab>
+  
+  <Tab title="Webhooks">
+    **Custom Webhooks**
+    
+    Send HTTP POST requests to any URL.
+    
+    **Features:**
+    - POST, GET, PUT, DELETE methods
+    - Custom headers
+    - JSON or form-encoded data
+    - Authentication support
+    - Retry on failure
+    
+    **Payload format:**
+    ```json
+    {
+      "form_id": "form-123",
+      "submission_id": "sub-456",
+      "data": {
+        "name": "John Doe",
+        "email": "john@example.com",
+        "message": "Hello!"
+      },
+      "created_at": "2024-01-01T12:00:00Z"
+    }
+    ```
+    
+    Source: `client/components/open/integrations/WebhookIntegration.vue:1`
+  </Tab>
+</Tabs>
+
+### Automation Platform Integrations
+
+<CardGroup cols={2}>
+  <Card title="Zapier" icon="bolt" href="https://zapier.com/apps/opnform">
+    Connect to 6000+ apps through Zapier
+    
+    Source: `client/components/open/integrations/ZapierIntegration.vue:1`
+  </Card>
+  
+  <Card title="Activepieces" icon="puzzle-piece">
+    Open-source automation platform
+    
+    Connect OpnForm with hundreds of services
+  </Card>
+</CardGroup>
+
+## Setting Up Integrations
+
+<Steps>
+  <Step title="Open Form Settings">
+    Navigate to your form and click the **Settings** tab
+  </Step>
+  
+  <Step title="Go to Integrations">
+    Click **Integrations** in the settings sidebar
+  </Step>
+  
+  <Step title="Choose Integration">
+    Select the integration type you want to add
+  </Step>
+  
+  <Step title="Configure Settings">
+    Enter required credentials and configuration options
+  </Step>
+  
+  <Step title="Test Integration">
+    Send a test submission to verify the integration works
+  </Step>
+  
+  <Step title="Enable Integration">
+    Activate the integration to start receiving data
+  </Step>
+</Steps>
+
+## Integration Management
+
+### Viewing Integrations
+
+Access your form's integrations:
+
+```javascript
+// API endpoint
+GET /api/workspaces/{workspace}/forms/{form}/integrations
+```
+
+Source: `api/app/Http/Controllers/Forms/Integration/FormIntegrationsController.php:1`
+
+### Multiple Integrations
+
+Add multiple integrations to a single form:
+
+- Multiple email notifications to different teams
+- Send to both Slack and Discord
+- Webhook + Google Sheets
+- Email + Zapier automation
+
+<Tip>
+  Use multiple integrations to ensure data reaches all necessary destinations.
+</Tip>
+
+### Integration Events
+
+Track integration execution:
+
+```javascript
+// View integration events
+GET /api/workspaces/{workspace}/forms/{form}/integration-events
+```
+
+**Event data includes:**
+- Timestamp
+- Integration type
+- Success/failure status
+- Error messages (if failed)
+- Retry attempts
+- Response data
+
+Source: `api/app/Http/Controllers/Forms/Integration/FormIntegrationsEventController.php:1`
+
+## Webhook Integration
+
+### Setting Up Webhooks
+
+<Tabs>
+  <Tab title="Basic Setup">
+    **Simple webhook configuration:**
+    
+    1. Add webhook integration
+    2. Enter target URL
+    3. Select HTTP method (usually POST)
+    4. Save and test
+    
+    ```json
+    {
+      "url": "https://api.yourapp.com/webhook",
+      "method": "POST",
+      "headers": {},
+      "body_format": "json"
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Authentication">
+    **Add authentication to webhooks:**
+    
+    **API Key in Header:**
+    ```json
+    {
+      "headers": {
+        "Authorization": "Bearer your-api-key-here",
+        "Content-Type": "application/json"
+      }
+    }
+    ```
+    
+    **Basic Auth:**
+    ```json
+    {
+      "headers": {
+        "Authorization": "Basic base64-encoded-credentials"
+      }
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Custom Headers">
+    **Add custom headers:**
+    
+    ```json
+    {
+      "headers": {
+        "X-Custom-Header": "value",
+        "X-Source": "OpnForm",
+        "X-Form-ID": "{form_id}"
+      }
+    }
+    ```
+    
+    **Available variables:**
+    - `{form_id}` - Form identifier
+    - `{submission_id}` - Submission identifier
+    - `{workspace_id}` - Workspace identifier
+  </Tab>
+  
+  <Tab title="Payload Customization">
+    **Customize the webhook payload:**
+    
+    Default payload includes all form fields. You can:
+    - Select specific fields to include
+    - Transform field names
+    - Add metadata
+    
+    ```json
+    {
+      "event": "form.submitted",
+      "form": {
+        "id": "form-123",
+        "title": "Contact Form"
+      },
+      "submission": {
+        "id": "sub-456",
+        "data": { /* form fields */ },
+        "submitted_at": "2024-01-01T12:00:00Z"
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+### Webhook Security
+
+<AccordionGroup>
+  <Accordion title="HTTPS Only" icon="lock">
+    Always use HTTPS URLs for webhooks to encrypt data in transit.
+    
+    ✅ `https://api.example.com/webhook`
+    ❌ `http://api.example.com/webhook`
+  </Accordion>
+  
+  <Accordion title="Verify Signatures" icon="signature">
+    Implement webhook signature verification on your server:
+    
+    ```javascript
+    const crypto = require('crypto');
+    
+    function verifyWebhook(payload, signature, secret) {
+      const hash = crypto
+        .createHmac('sha256', secret)
+        .update(JSON.stringify(payload))
+        .digest('hex');
+      
+      return hash === signature;
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="IP Allowlisting" icon="shield">
+    Restrict webhook access to OpnForm's IP addresses on your firewall.
+  </Accordion>
+  
+  <Accordion title="Rate Limiting" icon="gauge">
+    Implement rate limiting on your webhook endpoint to prevent abuse.
+  </Accordion>
+</AccordionGroup>
+
+## Conditional Integrations
+
+Trigger integrations based on form logic:
+
+```json
+{
+  "integration": "webhook",
+  "url": "https://api.example.com/high-priority",
+  "conditions": {
+    "operator": "and",
+    "rules": [
+      {
+        "field": "priority",
+        "operator": "equals",
+        "value": "high"
+      },
+      {
+        "field": "amount",
+        "operator": "greater_than",
+        "value": 1000
+      }
+    ]
+  }
+}
+```
+
+**Use cases:**
+- Send high-priority leads to sales team
+- Route support tickets by category
+- Trigger different workflows based on answers
+- Send VIP customers to special queue
+
+Source: `api/app/Rules/IntegrationLogicRule.php:1`
+
+## Integration Handlers
+
+OpnForm uses handlers for each integration type:
+
+<CodeGroup>
+```php Discord Handler
+// api/app/Integrations/Handlers/DiscordIntegration.php
+class DiscordIntegration extends AbstractIntegrationHandler
+{
+    public function handle(FormSubmission $submission)
+    {
+        // Format and send to Discord
+    }
+}
+```
+
+```php Email Handler
+// api/app/Integrations/Handlers/EmailIntegration.php
+class EmailIntegration extends AbstractIntegrationHandler
+{
+    public function handle(FormSubmission $submission)
+    {
+        // Send email notification
+    }
+}
+```
+</CodeGroup>
+
+Source: `api/app/Integrations/Handlers/AbstractIntegrationHandler.php:1`
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Integration not triggering" icon="triangle-exclamation">
+    **Possible causes:**
+    - Integration disabled
+    - Conditional logic not met
+    - Form submission failed
+    - Network connectivity issues
+    
+    **Solutions:**
+    - Check integration is enabled
+    - Review conditional logic settings
+    - Test with a simple submission
+    - Check integration events log
+  </Accordion>
+  
+  <Accordion title="Webhook failures" icon="plug-circle-xmark">
+    **Common issues:**
+    - Invalid URL
+    - Target server down
+    - Authentication failure
+    - Timeout
+    - Invalid response
+    
+    **Solutions:**
+    - Verify webhook URL is accessible
+    - Check authentication credentials
+    - Increase timeout if needed
+    - Review error logs
+    - Test endpoint independently
+  </Accordion>
+  
+  <Accordion title="Missing data in integration" icon="database">
+    **Possible causes:**
+    - Fields not mapped correctly
+    - Data transformation issues
+    - Empty field values
+    
+    **Solutions:**
+    - Review field mapping
+    - Check form submission data
+    - Test with complete data
+  </Accordion>
+  
+  <Accordion title="Duplicate notifications" icon="copy">
+    **Causes:**
+    - Multiple integrations configured
+    - Integration triggered multiple times
+    - Form submitted multiple times
+    
+    **Solutions:**
+    - Review all active integrations
+    - Check for duplicate configurations
+    - Implement deduplication on receiver side
+  </Accordion>
+</AccordionGroup>
+
+## Integration Events Log
+
+Monitor integration execution:
+
+**View events:**
+- Go to Form Settings → Integrations
+- Click "View Events" or "History"
+- See all integration attempts
+
+**Event information:**
+- Integration type
+- Timestamp
+- Status (success/failure)
+- Error message (if failed)
+- Payload sent
+- Response received
+- Retry attempts
+
+**Cleanup:**
+Old integration events are automatically cleaned:
+
+```php
+// api/app/Console/Commands/CleanIntegrationEvents.php
+Artisan::command('clean:integration-events')
+```
+
+Source: `api/app/Console/Commands/CleanIntegrationEvents.php:1`
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Test First" icon="vial">
+    Always test integrations with sample data before going live
+  </Card>
+  
+  <Card title="Monitor Events" icon="chart-line">
+    Regularly check integration events for failures
+  </Card>
+  
+  <Card title="Use Conditions" icon="filter">
+    Apply conditional logic to reduce noise
+  </Card>
+  
+  <Card title="Secure Webhooks" icon="lock">
+    Always use HTTPS and authentication
+  </Card>
+  
+  <Card title="Handle Failures" icon="life-ring">
+    Implement error handling on receiving end
+  </Card>
+  
+  <Card title="Document Setup" icon="book">
+    Document your integration configurations
+  </Card>
+</CardGroup>
+
+## Advanced Use Cases
+
+### Multi-Step Workflows
+
+Combine multiple integrations:
+
+1. **Slack notification** → Alert team
+2. **Google Sheets** → Log data
+3. **Webhook** → Trigger CRM update
+4. **Email** → Send confirmation to user
+
+### Data Routing
+
+Route submissions based on content:
+
+```json
+{
+  "sales_leads": {
+    "condition": "department == 'sales'",
+    "integrations": ["salesforce_webhook", "sales_email"]
+  },
+  "support_tickets": {
+    "condition": "department == 'support'",
+    "integrations": ["zendesk_webhook", "support_email"]
+  }
+}
+```
+
+### Real-Time Dashboards
+
+Send data to analytics platforms:
+- Stream to data warehouse
+- Update real-time dashboards
+- Trigger alerts based on thresholds
+
+## Next Steps
+
+<CardGroup cols={3}>
+  <Card title="Form Logic" icon="code-branch" href="/features/form-logic">
+    Add conditional logic to integrations
+  </Card>
+  <Card title="Analytics" icon="chart-column" href="/features/analytics">
+    Track form performance and responses
+  </Card>
+  <Card title="Templates" icon="layer-group" href="/features/templates">
+    Explore forms with pre-configured integrations
+  </Card>
+</CardGroup>

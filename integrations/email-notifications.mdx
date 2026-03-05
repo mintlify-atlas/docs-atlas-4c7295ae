@@ -1,0 +1,436 @@
+---
+title: 'Email Notifications'
+description: 'Send custom email notifications when forms are submitted'
+icon: 'envelope'
+---
+
+Email notifications allow you to automatically send emails when someone submits your form. This is perfect for notifying your team, sending confirmations to users, or triggering email-based workflows.
+
+## Features
+
+- **Custom Recipients**: Send to one or multiple email addresses
+- **Custom Content**: Fully customizable email subject and body
+- **Field Mentions**: Insert form field values into email content
+- **Attachments**: Include submission data in email
+- **Reply-To**: Set custom reply-to addresses
+- **Conditional Logic**: Only send emails when conditions are met
+- **Edit Links**: Include links to edit submissions (Pro)
+
+## Setup
+
+<Steps>
+  <Step title="Add Email Integration">
+    In your form editor:
+    
+    1. Go to **Integrations** tab
+    2. Select **Email Notification**
+  </Step>
+  
+  <Step title="Configure Recipients">
+    Enter email addresses to receive notifications:
+    
+    **Single recipient:**
+    ```
+    [email protected]
+    ```
+    
+    **Multiple recipients (Pro):**
+    ```
+    [email protected]
+    [email protected]
+    [email protected]
+    ```
+    
+    Or comma-separated:
+    ```
+    [email protected], [email protected]
+    ```
+  </Step>
+  
+  <Step title="Set Sender Information">
+    Configure who the email appears from:
+    
+    - **Sender Name**: Display name (e.g., "OpnForm Notifications")
+    - **Sender Email** (Pro): Custom from address (e.g., [email protected])
+  </Step>
+  
+  <Step title="Compose Email">
+    Write your email content:
+    
+    - **Subject**: Email subject line
+    - **Email Content**: Main message body (supports HTML and mentions)
+    - **Include Submission Data**: Toggle to include all form fields
+    - **Include Hidden Fields**: Toggle to include hidden fields
+  </Step>
+  
+  <Step title="Configure Reply-To (Optional)">
+    Set a reply-to address or use a form field:
+    
+    ```
+    {{email}}
+    ```
+    
+    This allows recipients to reply directly to the form submitter.
+  </Step>
+  
+  <Step title="Test">
+    Submit a test form to verify emails are being sent correctly
+  </Step>
+</Steps>
+
+## Field Mentions
+
+You can insert form field values anywhere in your email using the `{{field_name}}` syntax.
+
+### Example Email Template
+
+**Subject:**
+```
+New inquiry from {{name}}
+```
+
+**Body:**
+```
+Hello team,
+
+You have received a new contact form submission:
+
+Name: {{name}}
+Email: {{email}}
+Phone: {{phone}}
+Message: {{message}}
+Priority: {{priority}}
+
+Please respond within 24 hours.
+
+Best regards,
+OpnForm Notification System
+```
+
+### Advanced: Reply-To Field
+
+Set the reply-to address to the submitter's email:
+
+```
+{{email}}
+```
+
+Now when recipients click "Reply", it will reply directly to the form submitter.
+
+## Free vs Pro Plans
+
+### Free Plan Limitations
+
+<Warning>
+  Free plan users have the following restrictions to prevent spam abuse:
+  
+  - **Single recipient**: Only one email address
+  - **Own email only**: Can only send to your own account email
+  - **One integration**: Only one email integration per form
+</Warning>
+
+### Pro Plan Benefits
+
+<Info>
+  Pro plan users get:
+  
+  - **Multiple recipients**: Send to unlimited email addresses
+  - **Any email address**: Send to team members, clients, anyone
+  - **Multiple integrations**: Create multiple email integrations per form
+  - **Custom sender email**: Use your own domain email address
+  - **Edit submission links**: Include links for submission editing
+</Info>
+
+## Validation Rules
+
+The email integration enforces validation to prevent abuse.
+
+From `api/app/Integrations/Handlers/EmailIntegration.php:19-68`:
+
+```php
+public static function getValidationRules(?Form $form): array
+{
+    $rules = [
+        'send_to' => ['required'],
+        'sender_name' => 'required',
+        'sender_email' => 'email|nullable',
+        'subject' => 'required',
+        'email_content' => 'required',
+        'include_submission_data' => 'boolean',
+        'include_hidden_fields_submission_data' => ['nullable', 'boolean'],
+        'reply_to' => 'nullable',
+        'link_edit_submission' => ['nullable', 'boolean']
+    ];
+
+    if ($form->is_pro || config('app.self_hosted')) {
+        return $rules;
+    }
+
+    // Free plan: single email only
+    $rules['send_to'][] = function ($attribute, $value, $fail) use ($form) {
+        if (count(explode("\n", trim($value))) > 1 || count(explode(',', $value)) > 1) {
+            $fail('You can only send to a single email address on the free plan.');
+        }
+    };
+
+    // Free plan: own email only
+    $rules['send_to'][] = function ($attribute, $value, $fail) {
+        $currentUser = Auth::user();
+        $userEmail = $currentUser->email;
+        $sendToEmail = trim($value);
+
+        if ($sendToEmail !== $userEmail) {
+            $fail("You can only send to your own email address ({$userEmail}).");
+        }
+    };
+
+    return $rules;
+}
+```
+
+## Anti-Abuse Protection
+
+To prevent phishing and spam abuse, OpnForm implements risk limits for new accounts.
+
+From `api/app/Integrations/Handlers/EmailIntegration.php:85-101`:
+
+```php
+private function riskLimitReached(): bool
+{
+    // Per-workspace limit for risky workspaces
+    if ($this->form->workspace->is_risky) {
+        if ($this->form->workspace->submissions_count >= self::RISKY_USERS_LIMIT) {
+            Log::channel('slack_alerts')->error('🚨 Dangerous new user detected!', [
+                'form_id' => $this->form->id,
+                'workspace_id' => $this->form->workspace->id,
+            ]);
+
+            return true;
+        }
+    }
+
+    return false;
+}
+```
+
+**Risky workspace limit**: 120 email submissions
+
+This prevents brand new accounts from sending large volumes of emails.
+
+## Email Content
+
+Email notifications support both plain text and HTML content.
+
+### Plain Text Example
+
+```
+Hi there,
+
+You have a new form submission from {{name}}.
+
+Details:
+- Email: {{email}}
+- Message: {{message}}
+
+Thanks!
+```
+
+### HTML Example
+
+```html
+<div style="font-family: Arial, sans-serif;">
+  <h2>New Form Submission</h2>
+  
+  <p>You have received a new contact form submission from <strong>{{name}}</strong>.</p>
+  
+  <table style="border-collapse: collapse; width: 100%;">
+    <tr>
+      <td style="border: 1px solid #ddd; padding: 8px;"><strong>Name</strong></td>
+      <td style="border: 1px solid #ddd; padding: 8px;">{{name}}</td>
+    </tr>
+    <tr>
+      <td style="border: 1px solid #ddd; padding: 8px;"><strong>Email</strong></td>
+      <td style="border: 1px solid #ddd; padding: 8px;">{{email}}</td>
+    </tr>
+    <tr>
+      <td style="border: 1px solid #ddd; padding: 8px;"><strong>Message</strong></td>
+      <td style="border: 1px solid #ddd; padding: 8px;">{{message}}</td>
+    </tr>
+  </table>
+  
+  <p><a href="https://opnform.com/forms/your-form">View all submissions</a></p>
+</div>
+```
+
+## Configuration Options
+
+<ParamField path="send_to" type="string" required>
+  Email address(es) to receive notifications. Multiple addresses on separate lines or comma-separated (Pro only).
+</ParamField>
+
+<ParamField path="sender_name" type="string" required>
+  Display name for the email sender (e.g., "OpnForm Notifications")
+</ParamField>
+
+<ParamField path="sender_email" type="string">
+  Custom sender email address (Pro only). Must be a valid email address.
+</ParamField>
+
+<ParamField path="subject" type="string" required>
+  Email subject line. Supports field mentions using `{{field_name}}`
+</ParamField>
+
+<ParamField path="email_content" type="string" required>
+  Email body content. Supports HTML and field mentions.
+</ParamField>
+
+<ParamField path="include_submission_data" type="boolean" default="true">
+  Include all form field values at the end of the email
+</ParamField>
+
+<ParamField path="include_hidden_fields_submission_data" type="boolean" default="false">
+  Include hidden fields in the submission data section
+</ParamField>
+
+<ParamField path="reply_to" type="string">
+  Reply-to email address. Can use field mentions like `{{email}}`
+</ParamField>
+
+<ParamField path="link_edit_submission" type="boolean" default="false">
+  Include a link to edit the submission (Pro only, requires editable submissions)
+</ParamField>
+
+## Conditional Logic
+
+Email notifications support conditional logic, allowing you to:
+
+- Send different emails based on form field values
+- Only send emails for high-priority submissions
+- Filter out test submissions
+- Route to different recipients based on selections
+
+### Example Use Cases
+
+**High-priority only:**
+```
+Only send email if:
+Priority equals "High"
+```
+
+**Different recipients by department:**
+- Integration 1: Send to sales@ if "Department" equals "Sales"
+- Integration 2: Send to support@ if "Department" equals "Support"
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Emails not being received">
+    **Check spam folder**: Email notifications may be filtered as spam
+    
+    **Verify email address**: Ensure recipient email addresses are correct
+    
+    **Check conditional logic**: Ensure conditions are met for emails to be sent
+    
+    **Review integration logs**: Check Form Settings → Integrations → Email → View Events
+    
+    **Free plan restrictions**: Verify you're following free plan limitations
+  </Accordion>
+  
+  <Accordion title="Field mentions not working">
+    **Check field name**: Use exact field name from form (case-sensitive)
+    
+    **Syntax**: Use `{{field_name}}` with double curly braces
+    
+    **Pro only for send_to**: Field mentions in the "Send to" field require Pro
+  </Accordion>
+  
+  <Accordion title="Multiple recipients not working">
+    **Pro required**: Multiple recipients require OpnForm Pro
+    
+    **Format**: Use new lines or commas to separate addresses:
+    ```
+    [email protected]
+    [email protected]
+    ```
+    or
+    ```
+    [email protected], [email protected]
+    ```
+  </Accordion>
+  
+  <Accordion title="Can't send to team email">
+    **Free plan limitation**: Free plans can only send to your own account email
+    
+    **Upgrade to Pro**: To send to team members, upgrade to a Pro plan
+  </Accordion>
+  
+  <Accordion title="Risk limit reached error">
+    **New workspace protection**: New workspaces are limited to 120 email submissions
+    
+    **Contact support**: Reach out to support to have the limit removed
+    
+    **Upgrade to Pro**: Pro accounts have higher trust levels
+  </Accordion>
+</AccordionGroup>
+
+## Best Practices
+
+<Card title="Use Clear Subject Lines" icon="heading">
+  Make subject lines descriptive and actionable:
+  
+  ✅ "New contact inquiry from {{name}} - {{priority}}"
+  
+  ❌ "Form submission"
+</Card>
+
+<Card title="Set Reply-To Field" icon="reply">
+  Allow recipients to reply directly to submitters:
+  
+  ```
+  Reply-To: {{email}}
+  ```
+</Card>
+
+<Card title="Include Context" icon="info-circle">
+  Add context to help recipients take action:
+  
+  ```
+  Submitted: {{timestamp}}
+  Form: Contact Us
+  Priority: {{priority}}
+  
+  Please respond within 24 hours.
+  ```
+</Card>
+
+<Card title="Use HTML for Rich Formatting" icon="code">
+  Create professional emails with HTML:
+  - Use tables for structured data
+  - Add buttons for calls-to-action
+  - Include your branding
+</Card>
+
+<Card title="Test Thoroughly" icon="vial">
+  Before going live:
+  - Send test submissions
+  - Check all field mentions render correctly
+  - Verify emails arrive in inbox (not spam)
+  - Test on mobile and desktop email clients
+</Card>
+
+## Self-Hosted Installations
+
+If you're running OpnForm on your own server:
+
+- Configure SMTP settings in `.env`
+- Free plan limitations are removed
+- No risk limits for email sending
+- Full control over email delivery
+
+See the [deployment documentation](/deployment) for email configuration.
+
+## Related Resources
+
+- [Webhooks](/integrations/webhooks) - For custom email services
+- [Conditional Logic](/features/logic) - Control when emails are sent
+- [Zapier](/integrations/zapier) - Connect to email services like SendGrid

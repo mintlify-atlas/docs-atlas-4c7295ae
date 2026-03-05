@@ -1,0 +1,742 @@
+---
+title: 'Form Customization'
+description: 'Customize the appearance and behavior of your forms to match your brand'
+icon: 'palette'
+---
+
+## Overview
+
+Make your forms truly yours with OpnForm's extensive customization options. Control every aspect of appearance from colors and fonts to layouts and themes.
+
+<CardGroup cols={2}>
+  <Card title="Brand Colors" icon="palette">
+    Apply your brand's color scheme
+  </Card>
+  <Card title="Custom Fonts" icon="font">
+    Use any Google Font
+  </Card>
+  <Card title="Themes" icon="brush">
+    Choose from multiple design themes
+  </Card>
+  <Card title="Layouts" icon="table-columns">
+    Control form width and structure
+  </Card>
+</CardGroup>
+
+## Accessing Customization
+
+<Steps>
+  <Step title="Open Form Editor">
+    Navigate to your form and click **Edit**
+  </Step>
+  
+  <Step title="Go to Design Tab">
+    Click the **Design** or **Customize** tab
+  </Step>
+  
+  <Step title="Adjust Settings">
+    Configure appearance options
+  </Step>
+  
+  <Step title="Preview Changes">
+    See updates in real-time preview
+  </Step>
+  
+  <Step title="Save & Publish">
+    Save changes and publish your form
+  </Step>
+</Steps>
+
+Source: `client/components/open/forms/components/form-components/FormCustomization.vue:1`
+
+## Basic Appearance
+
+### Presentation Style
+
+<Tabs>
+  <Tab title="Classic Mode">
+    **Traditional scrollable form**
+    
+    All fields visible on one page (or split with page breaks).
+    
+    **Best for:**
+    - Multi-column layouts
+    - Forms with many fields
+    - Professional/business contexts
+    - Embedded forms
+    
+    **Customization options:**
+    - Form width (centered or full)
+    - Field spacing
+    - Section grouping
+    - Multi-column layouts
+  </Tab>
+  
+  <Tab title="Focused Mode">
+    **One question at a time**
+    
+    Typeform-style presentation with progressive questions.
+    
+    **Best for:**
+    - Surveys and questionnaires
+    - Conversational forms
+    - Mobile-first experiences
+    - Higher engagement
+    
+    **Features:**
+    - Automatic progress bar
+    - Keyboard navigation
+    - Smooth transitions
+    - Distraction-free
+  </Tab>
+</Tabs>
+
+Source: `client/components/open/forms/components/form-components/FormCustomization.vue:9`
+
+### Form Themes
+
+Choose from pre-designed themes:
+
+<AccordionGroup>
+  <Accordion title="Default Theme">
+    Clean, modern design with subtle shadows and rounded corners.
+    
+    **Characteristics:**
+    - Soft shadows
+    - Rounded corners
+    - Good contrast
+    - Professional appearance
+  </Accordion>
+  
+  <Accordion title="Notion Theme">
+    Inspired by Notion's clean interface.
+    
+    **Characteristics:**
+    - Minimal styling
+    - Clean lines
+    - Ample white space
+    - Modern aesthetic
+  </Accordion>
+  
+  <Accordion title="Simple Theme">
+    No shadows for a flatter look.
+    
+    **Characteristics:**
+    - Flat design
+    - No shadows
+    - Crisp borders
+    - Straightforward
+  </Accordion>
+  
+  <Accordion title="Minimal Theme">
+    Extremely minimal with maximum simplicity.
+    
+    **Characteristics:**
+    - Minimal borders
+    - Lots of white space
+    - Very clean
+    - Focus on content
+  </Accordion>
+  
+  <Accordion title="Transparent Theme">
+    See-through backgrounds for overlaying on images.
+    
+    **Characteristics:**
+    - Transparent backgrounds
+    - Subtle borders
+    - Works with background images
+    - Modern and airy
+  </Accordion>
+</AccordionGroup>
+
+Source: `client/components/open/forms/components/form-components/FormCustomization.vue:12`
+
+## Color Customization
+
+### Accent Color
+
+Set your primary brand color:
+
+<CodeGroup>
+```json Color Configuration
+{
+  "color": "#3B82F6",  // Your brand color
+  "dark_mode": "auto",
+  "theme": "default"
+}
+```
+
+```javascript Reset to Default
+form.color = DEFAULT_COLOR  // #3B82F6
+```
+</CodeGroup>
+
+**Accent color affects:**
+- Submit buttons
+- Progress bars
+- Focus states
+- Links
+- Selected options
+- Checkbox/radio selections
+
+Source: `client/components/open/forms/components/form-components/FormCustomization.vue:25`
+
+### Color Modes
+
+<Tabs>
+  <Tab title="Auto (System)">
+    **Follow system preference**
+    
+    Automatically switches between light and dark based on user's device settings.
+    
+    ```json
+    {"dark_mode": "auto"}
+    ```
+    
+    Best for: Modern, user-friendly experience
+  </Tab>
+  
+  <Tab title="Light Mode">
+    **Always light theme**
+    
+    Form always displays with light background.
+    
+    ```json
+    {"dark_mode": "light"}
+    ```
+    
+    Best for: Traditional forms, high readability
+  </Tab>
+  
+  <Tab title="Dark Mode">
+    **Always dark theme**
+    
+    Form always displays with dark background.
+    
+    ```json
+    {"dark_mode": "dark"}
+    ```
+    
+    Best for: Modern apps, reducing eye strain
+  </Tab>
+</Tabs>
+
+Source: `client/components/open/forms/components/form-components/FormCustomization.vue:40`
+
+## Typography
+
+### Font Family
+
+<Info>
+  OpnForm integrates with Google Fonts, giving you access to hundreds of professional fonts.
+</Info>
+
+**Setting a custom font:**
+
+<Steps>
+  <Step title="Open Font Picker">
+    Click on the font family button in customization panel
+  </Step>
+  
+  <Step title="Search Fonts">
+    Browse or search Google Fonts library
+  </Step>
+  
+  <Step title="Preview Font">
+    See how the font looks with your content
+  </Step>
+  
+  <Step title="Apply Font">
+    Click apply to use the selected font
+  </Step>
+</Steps>
+
+```javascript
+// Font configuration
+form.font_family = 'Inter'
+// or
+form.font_family = 'Roboto'
+// or
+form.font_family = 'Playfair Display'
+```
+
+Source: `client/components/open/forms/components/form-components/FormCustomization.vue:59`
+
+### Text Options
+
+<AccordionGroup>
+  <Accordion title="Language Selection" icon="language">
+    **Multi-language support**
+    
+    OpnForm supports multiple languages for form UI elements:
+    
+    - English
+    - Spanish
+    - French
+    - German
+    - Portuguese
+    - And more...
+    
+    ```json
+    {"language": "es"}  // Spanish
+    ```
+    
+    Source: `client/components/open/forms/components/form-components/FormCustomization.vue:79`
+  </Accordion>
+  
+  <Accordion title="Right-to-Left Layout" icon="align-right">
+    **RTL support for Arabic, Hebrew, etc.**
+    
+    Enable right-to-left text direction:
+    
+    ```json
+    {"layout_rtl": true}
+    ```
+    
+    **Affects:**
+    - Text alignment
+    - Form layout direction
+    - Icon positions
+    - Navigation flow
+    
+    Source: `client/components/open/forms/components/form-components/FormCustomization.vue:91`
+  </Accordion>
+  
+  <Accordion title="Uppercase Labels" icon="font">
+    **Transform field labels to uppercase**
+    
+    ```json
+    {"uppercase_labels": true}
+    ```
+    
+    Gives a more formal, structured appearance.
+    
+    Source: `client/components/open/forms/components/form-components/FormCustomization.vue:96`
+  </Accordion>
+</AccordionGroup>
+
+## Layout & Sizing
+
+### Input Size
+
+Control the size of form inputs:
+
+<Tabs>
+  <Tab title="Small (S)">
+    **Compact inputs**
+    
+    ```json
+    {"size": "sm"}
+    ```
+    
+    Best for: Dense forms, tables, embedded contexts
+  </Tab>
+  
+  <Tab title="Medium (M)">
+    **Standard size (default)**
+    
+    ```json
+    {"size": "md"}
+    ```
+    
+    Best for: Most forms, balanced appearance
+  </Tab>
+  
+  <Tab title="Large (L)">
+    **Larger, easier to tap**
+    
+    ```json
+    {"size": "lg"}
+    ```
+    
+    Best for: Mobile-first, accessibility, public forms
+  </Tab>
+</Tabs>
+
+Source: `client/components/open/forms/components/form-components/FormCustomization.vue:107`
+
+### Border Radius
+
+Control the roundness of corners:
+
+<Tabs>
+  <Tab title="None (Square)">
+    **Sharp corners**
+    
+    ```json
+    {"border_radius": "none"}
+    ```
+    
+    Modern, geometric look
+  </Tab>
+  
+  <Tab title="Small (Rounded)">
+    **Subtle rounding**
+    
+    ```json
+    {"border_radius": "small"}
+    ```
+    
+    Soft, friendly appearance
+  </Tab>
+  
+  <Tab title="Full (Pill)">
+    **Maximum roundness**
+    
+    ```json
+    {"border_radius": "full"}
+    ```
+    
+    Playful, modern aesthetic
+  </Tab>
+</Tabs>
+
+<Note>
+  Border radius option not available for transparent theme.
+</Note>
+
+Source: `client/components/open/forms/components/form-components/FormCustomization.vue:122`
+
+### Form Width
+
+<Tabs>
+  <Tab title="Centered">
+    **Constrained width, centered**
+    
+    ```json
+    {"width": "centered"}
+    ```
+    
+    **Benefits:**
+    - Better readability
+    - Professional look
+    - Works on all screen sizes
+    - Focus on content
+    
+    Typical max-width: 640-800px
+  </Tab>
+  
+  <Tab title="Full Width">
+    **Edge-to-edge layout**
+    
+    ```json
+    {"width": "full"}
+    ```
+    
+    **Benefits:**
+    - Maximum space usage
+    - Multi-column layouts
+    - Embedded contexts
+    - Dashboard integration
+  </Tab>
+</Tabs>
+
+<Note>
+  Width setting only available in Classic Mode. Focused Mode is always centered.
+</Note>
+
+Source: `client/components/open/forms/components/form-components/FormCustomization.vue:140`
+
+## Advanced Customization
+
+### Custom SEO
+
+Optimize your form for search engines:
+
+<AccordionGroup>
+  <Accordion title="Meta Title" icon="heading">
+    Custom page title for SEO:
+    
+    ```html
+    <title>Contact Us - Acme Corp</title>
+    ```
+  </Accordion>
+  
+  <Accordion title="Meta Description" icon="file-lines">
+    Description shown in search results:
+    
+    ```html
+    <meta name="description" content="Get in touch with our team...">
+    ```
+  </Accordion>
+  
+  <Accordion title="Open Graph Tags" icon="share-nodes">
+    Social media preview customization:
+    
+    ```html
+    <meta property="og:title" content="...">
+    <meta property="og:image" content="...">
+    ```
+  </Accordion>
+</AccordionGroup>
+
+### Custom Code
+
+<Warning>
+  Custom code requires a custom domain (cloud) or enabled feature (self-hosted).
+</Warning>
+
+Add custom HTML, CSS, or JavaScript:
+
+<CodeGroup>
+```html Custom CSS
+<style>
+  /* Override form styles */
+  .form-container {
+    background: linear-gradient(to right, #667eea, #764ba2);
+  }
+  
+  .submit-button {
+    border-radius: 25px;
+    text-transform: uppercase;
+  }
+</style>
+```
+
+```html Custom JavaScript
+<script>
+  // Add custom behavior
+  document.addEventListener('DOMContentLoaded', function() {
+    console.log('Form loaded!');
+    
+    // Track custom events
+    // Add animations
+    // Integrate third-party tools
+  });
+</script>
+```
+
+```html Custom HTML
+<!-- Add custom elements -->
+<div class="custom-banner">
+  <img src="/banner.png" alt="Special offer">
+</div>
+```
+</CodeGroup>
+
+Source: `client/components/open/forms/components/form-components/FormCustomCode.vue:1`
+
+### Custom Domain
+
+Use your own domain for forms:
+
+**Benefits:**
+- Professional branding
+- Better SEO
+- Custom SSL
+- White-label experience
+- Required for custom code
+
+**Setup:**
+1. Configure DNS records
+2. Add domain in workspace settings
+3. Verify ownership
+4. Forms available at your domain
+
+## Form-Specific Elements
+
+### Submit Button
+
+Customize the submit button:
+
+<ResponseField name="button_text" type="string" default="Submit">
+  Custom button text
+</ResponseField>
+
+<ResponseField name="button_position" type="string" default="center">
+  Button alignment (left, center, right)
+</ResponseField>
+
+<ResponseField name="show_progress_bar" type="boolean" default={true}>
+  Display progress indicator (focused mode)
+</ResponseField>
+
+### Success Message
+
+Customize what users see after submission:
+
+```json
+{
+  "submission_confirmation": {
+    "type": "message",
+    "title": "Thank You!",
+    "message": "We've received your submission.",
+    "show_social_links": true
+  }
+}
+```
+
+**Or redirect to URL:**
+```json
+{
+  "submission_confirmation": {
+    "type": "redirect",
+    "redirect_url": "https://example.com/thank-you"
+  }
+}
+```
+
+### Branding
+
+<Tabs>
+  <Tab title="Add Logo">
+    **Display your logo**
+    
+    Upload logo image to appear at top of form.
+    
+    **Recommended:**
+    - Format: PNG with transparency
+    - Max height: 80px
+    - Optimal: 200-400px wide
+  </Tab>
+  
+  <Tab title="Remove OpnForm Branding">
+    **White-label option**
+    
+    Available on Pro/Enterprise plans:
+    - Remove "Powered by OpnForm"
+    - Complete white-label
+    - Your branding only
+  </Tab>
+</Tabs>
+
+## Background Customization
+
+### Background Options
+
+<AccordionGroup>
+  <Accordion title="Solid Color" icon="fill">
+    Use a solid color background:
+    
+    ```json
+    {
+      "background_color": "#f3f4f6"
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Gradient" icon="gradient">
+    Apply gradient backgrounds:
+    
+    ```json
+    {
+      "background": "linear-gradient(to right, #667eea, #764ba2)"
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Image" icon="image">
+    Use background image:
+    
+    ```json
+    {
+      "background_image": "https://example.com/bg.jpg",
+      "background_overlay": 0.5
+    }
+    ```
+    
+    **Tips:**
+    - Use high-res images
+    - Add overlay for readability
+    - Optimize file size
+  </Accordion>
+</AccordionGroup>
+
+## Responsive Design
+
+### Mobile Optimization
+
+All customizations are automatically mobile-responsive:
+
+<CardGroup cols={2}>
+  <Card title="Adaptive Layouts" icon="mobile">
+    Forms automatically adapt to screen size
+  </Card>
+  
+  <Card title="Touch-Friendly" icon="hand-pointer">
+    All elements optimized for touch
+  </Card>
+  
+  <Card title="Readable Text" icon="text-size">
+    Fonts scale appropriately
+  </Card>
+  
+  <Card title="Fast Loading" icon="bolt">
+    Optimized for mobile networks
+  </Card>
+</CardGroup>
+
+### Testing Responsive Design
+
+<Tip>
+  Always test your customized forms on:
+  - Mobile phones (iOS and Android)
+  - Tablets
+  - Desktop browsers
+  - Different orientations (portrait/landscape)
+</Tip>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Brand Consistency" icon="palette">
+    Use your exact brand colors and fonts
+  </Card>
+  
+  <Card title="Contrast" icon="circle-half-stroke">
+    Ensure good contrast for readability
+  </Card>
+  
+  <Card title="Mobile First" icon="mobile-screen">
+    Design for mobile, then enhance for desktop
+  </Card>
+  
+  <Card title="Test Thoroughly" icon="vial">
+    Test on multiple devices and browsers
+  </Card>
+  
+  <Card title="Keep It Simple" icon="minimize">
+    Don't over-customize - clarity is key
+  </Card>
+  
+  <Card title="Accessibility" icon="universal-access">
+    Maintain good color contrast and font sizes
+  </Card>
+</CardGroup>
+
+## Customization Limits
+
+<Note>
+  Some customization features vary by plan:
+  
+  **Free Plan:**
+  - Basic themes
+  - Accent color
+  - Standard fonts
+  
+  **Pro Plan:**
+  - All themes
+  - Custom fonts
+  - Custom domain
+  - Remove branding
+  
+  **Enterprise:**
+  - Everything in Pro
+  - Custom code
+  - Advanced customization
+  - White-label
+</Note>
+
+## Next Steps
+
+<CardGroup cols={3}>
+  <Card title="Form Builder" icon="hammer" href="/features/form-builder">
+    Build your form structure first
+  </Card>
+  <Card title="Templates" icon="layer-group" href="/features/templates">
+    Start with pre-styled templates
+  </Card>
+  <Card title="Analytics" icon="chart-column" href="/features/analytics">
+    Track how design changes affect conversions
+  </Card>
+</CardGroup>

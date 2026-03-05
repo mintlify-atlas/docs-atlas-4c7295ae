@@ -1,0 +1,208 @@
+---
+title: 'Update Submission'
+description: 'Update an existing form submission'
+---
+
+## Endpoint
+
+<ParamField path="form_id" type="string" required>
+  The unique identifier of the form
+</ParamField>
+
+<ParamField path="submission_id" type="string" required>
+  The unique identifier of the submission to update
+</ParamField>
+
+```http
+PUT /api/open/forms/{form_id}/submissions/{submission_id}
+```
+
+## Authentication
+
+Requires authentication via Bearer token in the Authorization header.
+
+## Authorization
+
+You must have permission to update submissions for this form. This typically means:
+- You are the form owner
+- You are a workspace member with appropriate permissions
+
+## Request Body
+
+The request body should contain the updated field values using field IDs (UUIDs) as keys.
+
+<ParamField body="[field_id]" type="mixed">
+  Field values keyed by field UUID. The value type depends on the field type:
+  - Text, email, URL, phone: `string`
+  - Number, rating, scale, slider: `number`
+  - Checkbox: `boolean`
+  - Select: `string` (option name)
+  - Multi-select: `array` of strings (option names)
+  - Date: `string` (ISO 8601 date) or `array` of two dates for date ranges
+  - Files: `array` of storage file paths
+  - Signature: `string` (storage file path)
+  - Rich text: `string` (HTML - will be sanitized)
+  - Matrix: `object` with row keys and column values
+</ParamField>
+
+<ParamField body="completion_time" type="integer" optional>
+  Updated completion time in seconds
+</ParamField>
+
+<ParamField body="g-recaptcha-response" type="string" conditional>
+  Required if the form uses reCAPTCHA
+</ParamField>
+
+<ParamField body="h-captcha-response" type="string" conditional>
+  Required if the form uses hCaptcha
+</ParamField>
+
+## Response
+
+<ResponseField name="message" type="string">
+  Success message: "Record successfully updated."
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  The updated submission object
+  
+  <Expandable title="Submission Object">
+    <ResponseField name="id" type="integer">
+      Unique submission ID
+    </ResponseField>
+    
+    <ResponseField name="form_id" type="integer">
+      ID of the parent form
+    </ResponseField>
+    
+    <ResponseField name="submission_id" type="string">
+      Public submission identifier
+    </ResponseField>
+    
+    <ResponseField name="data" type="object">
+      Updated submission field data
+    </ResponseField>
+    
+    <ResponseField name="completion_time" type="integer">
+      Time taken to complete the form in seconds
+    </ResponseField>
+    
+    <ResponseField name="status" type="string">
+      Submission status: `completed` or `partial`
+    </ResponseField>
+    
+    <ResponseField name="created_at" type="string">
+      ISO 8601 timestamp of submission creation
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X PUT "https://api.opnform.com/api/open/forms/123/submissions/1234" \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "field-uuid-name": "Jane Doe",
+    "field-uuid-email": "jane@example.com",
+    "completion_time": 60
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://api.opnform.com/api/open/forms/123/submissions/1234',
+  {
+    method: 'PUT',
+    headers: {
+      'Authorization': 'Bearer YOUR_API_TOKEN',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      'field-uuid-name': 'Jane Doe',
+      'field-uuid-email': 'jane@example.com',
+      'completion_time': 60
+    })
+  }
+);
+const data = await response.json();
+```
+
+```python Python
+import requests
+
+response = requests.put(
+    'https://api.opnform.com/api/open/forms/123/submissions/1234',
+    json={
+        'field-uuid-name': 'Jane Doe',
+        'field-uuid-email': 'jane@example.com',
+        'completion_time': 60
+    },
+    headers={'Authorization': 'Bearer YOUR_API_TOKEN'}
+)
+data = response.json()
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 Response
+{
+  "message": "Record successfully updated.",
+  "data": {
+    "id": 1234,
+    "form_id": 123,
+    "submission_id": "a7b8c9d0-1234-5678-90ab-cdef12345678",
+    "data": {
+      "field-uuid-1": "Jane Doe",
+      "field-uuid-2": "jane@example.com",
+      "status": "completed",
+      "created_at": "2024-03-05 10:30:00",
+      "id": 1234,
+      "submission_id": "a7b8c9d0-1234-5678-90ab-cdef12345678"
+    },
+    "completion_time": 60,
+    "status": "completed",
+    "created_at": "2024-03-05T10:30:00.000000Z"
+  }
+}
+```
+
+```json 403 Forbidden
+{
+  "message": "This action is unauthorized."
+}
+```
+
+```json 404 Not Found
+{
+  "message": "No query results for model [App\\Models\\Forms\\FormSubmission]."
+}
+```
+</ResponseExample>
+
+## Behavior
+
+### Complete Update
+
+- The entire submission is reprocessed through the submission pipeline
+- All validation rules are applied
+- Form logic and conditional fields are evaluated
+- Integrations and webhooks are triggered
+- The submission data is completely replaced (not merged)
+
+### Validation
+
+The update endpoint validates:
+- All required fields (based on current form configuration)
+- Field types and formats
+- File upload constraints
+- CAPTCHA (if enabled)
+- Custom validation rules
+
+## Notes
+
+- You must provide all field values in the update request (partial updates are not supported)
+- The submission's `created_at` timestamp is not changed
+- File URLs in the response are signed and expire after 10 minutes
+- Rich text content is automatically sanitized for security
+- The `submission_id` parameter is the internal numeric ID, not the public UUID identifier

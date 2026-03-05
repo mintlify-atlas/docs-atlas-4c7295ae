@@ -1,0 +1,365 @@
+---
+title: OIDC Single Sign-On
+description: Configure OpenID Connect (OIDC) for enterprise SSO
+---
+
+OpnForm Enterprise supports OIDC (OpenID Connect) single sign-on for organization-wide authentication with identity providers like Okta, Auth0, Azure AD, and Google Workspace.
+
+## Overview
+
+OIDC SSO allows organizations to:
+- Centralize user authentication
+- Enforce organization-wide security policies
+- Automatically provision and deprovision user access
+- Require users to authenticate with corporate identity provider
+
+## Environment Variables
+
+<ParamField path="OIDC_FORCE_LOGIN" type="boolean" default="false">
+  When enabled and at least one OIDC connection exists, password-based login will be disabled, forcing all users to authenticate via OIDC.
+</ParamField>
+
+## Configuration Settings
+
+OIDC is configured per organization in the OpnForm application interface, not via environment variables.
+
+### Default Scopes
+
+OpnForm requests these OIDC scopes by default:
+- `openid` - Required for OIDC
+- `profile` - User profile information
+- `email` - User email address
+
+### Blocked Email Providers
+
+For security, OpnForm blocks OIDC connections using common consumer email providers. Users must use their organization's email domain.
+
+**Blocked domains include:**
+- Gmail (`gmail.com`, `googlemail.com`)
+- Microsoft (`outlook.com`, `hotmail.com`, `live.com`, `msn.com`)
+- Yahoo (`yahoo.com`, `yahoo.co.uk`, `ymail.com`, `rocketmail.com`)
+- Apple (`icloud.com`, `me.com`, `mac.com`)
+- ProtonMail (`protonmail.com`, `proton.me`)
+- AOL (`aol.com`)
+- Other consumer providers (see `config/oidc.php` for full list)
+
+## Domain Validation
+
+OIDC connections require domain validation:
+
+<Check>
+  - Domain must match user's email domain
+  - Supports root domain matching (user: `user@mail.company.com`, domain: `company.com`)
+  - Supports subdomain matching (user: `user@company.com`, domain: `mail.company.com`)
+  - Rejects common consumer email providers
+</Check>
+
+### Valid Domain Examples
+
+```bash
+# User email: user@company.com
+# Valid domains:
+company.com
+mail.company.com
+app.company.com
+
+# User email: user@mail.company.com  
+# Valid domains:
+company.com
+mail.company.com
+```
+
+## Identity Provider Setup
+
+### Okta
+
+<Steps>
+  <Step title="Create OIDC Application">
+    1. Log in to Okta Admin Console
+    2. Navigate to **Applications** → **Create App Integration**
+    3. Select **OIDC - OpenID Connect**
+    4. Choose **Web Application**
+  </Step>
+  
+  <Step title="Configure Application Settings">
+    - **App integration name**: OpnForm
+    - **Grant types**: Authorization Code
+    - **Sign-in redirect URIs**: `https://yourdomain.com/oidc/callback`
+    - **Sign-out redirect URIs**: `https://yourdomain.com`
+    - **Assignments**: Limit to Everyone or specific groups
+  </Step>
+  
+  <Step title="Copy Credentials">
+    - **Client ID**: Copy from General tab
+    - **Client Secret**: Copy from General tab
+    - **Issuer URL**: Found in Okta domain (e.g., `https://dev-12345.okta.com`)
+  </Step>
+  
+  <Step title="Configure in OpnForm">
+    Navigate to Organization Settings → SSO → Add OIDC Connection:
+    - **Provider**: Okta
+    - **Client ID**: Paste from step 3
+    - **Client Secret**: Paste from step 3
+    - **Discovery URL**: `https://dev-12345.okta.com/.well-known/openid-configuration`
+    - **Domain**: Your organization domain (e.g., `company.com`)
+  </Step>
+</Steps>
+
+### Azure AD / Microsoft Entra ID
+
+<Steps>
+  <Step title="Register Application">
+    1. Go to [Azure Portal](https://portal.azure.com/)
+    2. Navigate to **Azure Active Directory** → **App registrations**
+    3. Click **New registration**
+    4. Configure:
+       - **Name**: OpnForm
+       - **Supported account types**: Accounts in this organizational directory only
+       - **Redirect URI**: Web → `https://yourdomain.com/oidc/callback`
+  </Step>
+  
+  <Step title="Create Client Secret">
+    1. Go to **Certificates & secrets**
+    2. Click **New client secret**
+    3. Add description and expiration
+    4. Copy the secret value (you can't view it again)
+  </Step>
+  
+  <Step title="Configure API Permissions">
+    1. Go to **API permissions**
+    2. Add permissions:
+       - Microsoft Graph → Delegated → `openid`
+       - Microsoft Graph → Delegated → `profile`
+       - Microsoft Graph → Delegated → `email`
+    3. Grant admin consent
+  </Step>
+  
+  <Step title="Get Application Details">
+    From the **Overview** tab:
+    - **Application (client) ID**
+    - **Directory (tenant) ID**
+  </Step>
+  
+  <Step title="Configure in OpnForm">
+    - **Provider**: Azure AD
+    - **Client ID**: Application (client) ID
+    - **Client Secret**: Secret value from step 2
+    - **Discovery URL**: `https://login.microsoftonline.com/{tenant-id}/v2.0/.well-known/openid-configuration`
+    - **Domain**: Your organization domain
+  </Step>
+</Steps>
+
+### Google Workspace
+
+<Steps>
+  <Step title="Create OAuth Application">
+    1. Go to [Google Cloud Console](https://console.cloud.google.com/)
+    2. Navigate to **APIs & Services** → **Credentials**
+    3. Click **Create Credentials** → **OAuth 2.0 Client ID**
+    4. Configure:
+       - **Application type**: Web application
+       - **Authorized redirect URIs**: `https://yourdomain.com/oidc/callback`
+  </Step>
+  
+  <Step title="Configure OAuth Consent Screen">
+    1. Go to **OAuth consent screen**
+    2. Select **Internal** (for Google Workspace)
+    3. Fill in application details
+    4. Add scopes: `openid`, `profile`, `email`
+  </Step>
+  
+  <Step title="Copy Credentials">
+    - **Client ID**
+    - **Client Secret**
+  </Step>
+  
+  <Step title="Configure in OpnForm">
+    - **Provider**: Google
+    - **Client ID**: From step 3
+    - **Client Secret**: From step 3
+    - **Discovery URL**: `https://accounts.google.com/.well-known/openid-configuration`
+    - **Domain**: Your Google Workspace domain
+  </Step>
+</Steps>
+
+### Auth0
+
+<Steps>
+  <Step title="Create Application">
+    1. Log in to [Auth0 Dashboard](https://manage.auth0.com/)
+    2. Navigate to **Applications** → **Create Application**
+    3. Choose **Regular Web Application**
+  </Step>
+  
+  <Step title="Configure Settings">
+    - **Allowed Callback URLs**: `https://yourdomain.com/oidc/callback`
+    - **Allowed Logout URLs**: `https://yourdomain.com`
+    - **Allowed Web Origins**: `https://yourdomain.com`
+  </Step>
+  
+  <Step title="Copy Credentials">
+    From the **Settings** tab:
+    - **Client ID**
+    - **Client Secret**
+    - **Domain** (e.g., `your-tenant.auth0.com`)
+  </Step>
+  
+  <Step title="Configure in OpnForm">
+    - **Provider**: Auth0
+    - **Client ID**: From step 3
+    - **Client Secret**: From step 3
+    - **Discovery URL**: `https://your-tenant.auth0.com/.well-known/openid-configuration`
+    - **Domain**: Your organization domain
+  </Step>
+</Steps>
+
+## Force OIDC Login
+
+To require all users to authenticate via OIDC:
+
+<Steps>
+  <Step title="Enable Force Login">
+    Add to `api/.env`:
+    ```bash
+    OIDC_FORCE_LOGIN=true
+    ```
+  </Step>
+  
+  <Step title="Create OIDC Connection">
+    Configure at least one OIDC connection in OpnForm organization settings.
+  </Step>
+  
+  <Step title="Verify Configuration">
+    - Password login will be disabled
+    - Users will be redirected to OIDC provider
+    - Email/password registration will be hidden
+  </Step>
+</Steps>
+
+<Warning>
+  Before enabling `OIDC_FORCE_LOGIN=true`, ensure:
+  - At least one admin has successfully authenticated via OIDC
+  - OIDC connection is fully tested and working
+  - You have emergency access to disable the setting if needed
+</Warning>
+
+## Security Best Practices
+
+<Check>
+  - Use organization email domains only (consumer providers are blocked)
+  - Enable MFA at the identity provider level
+  - Regularly rotate client secrets
+  - Monitor OIDC authentication logs
+  - Implement session timeout policies
+  - Use HTTPS for all redirect URIs
+  - Restrict OIDC application access to authorized users
+</Check>
+
+## User Provisioning
+
+OIDC authentication in OpnForm:
+
+1. **First Login**: User authenticates via OIDC → OpnForm creates account
+2. **Subsequent Logins**: User authenticates → OpnForm updates profile info
+3. **Email Verification**: Not required for OIDC users (trusted identity provider)
+4. **Domain Validation**: User's email domain must match OIDC connection domain
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Domain Validation Failed">
+    - Verify user's email domain matches configured OIDC domain
+    - Check domain isn't a blocked consumer provider
+    - Ensure domain format is correct (no protocol, no paths)
+    - Try using root domain instead of subdomain (or vice versa)
+  </Accordion>
+  
+  <Accordion title="Invalid Client ID or Secret">
+    - Verify credentials are copied correctly (no extra spaces)
+    - Check using correct environment credentials (dev vs prod)
+    - Regenerate client secret if compromised
+    - Ensure client secret hasn't expired (Azure AD secrets expire)
+  </Accordion>
+  
+  <Accordion title="Redirect URI Mismatch">
+    - Ensure redirect URI in IdP matches exactly: `https://yourdomain.com/oidc/callback`
+    - Check for trailing slashes
+    - Verify protocol (http vs https)
+    - Confirm domain and port match
+  </Accordion>
+  
+  <Accordion title="Discovery URL Not Found">
+    Test discovery URL directly:
+    ```bash
+    curl https://your-provider.com/.well-known/openid-configuration
+    ```
+    
+    Should return JSON with:
+    - `issuer`
+    - `authorization_endpoint`
+    - `token_endpoint`
+    - `userinfo_endpoint`
+  </Accordion>
+  
+  <Accordion title="Scope Errors">
+    - Verify required scopes are granted: `openid`, `profile`, `email`
+    - Check admin consent is granted (Azure AD)
+    - Ensure scopes are enabled in IdP application settings
+    - Re-authorize application after scope changes
+  </Accordion>
+</AccordionGroup>
+
+## Testing OIDC Configuration
+
+<Steps>
+  <Step title="Verify Discovery Endpoint">
+    ```bash
+    curl https://your-idp.com/.well-known/openid-configuration
+    ```
+  </Step>
+  
+  <Step title="Test Login Flow">
+    1. Log out of OpnForm
+    2. Click "Sign in with OIDC" (or automatic redirect if force login enabled)
+    3. Authenticate with identity provider
+    4. Verify successful redirect and account creation
+  </Step>
+  
+  <Step title="Check User Profile">
+    - Verify email address is populated
+    - Check name/profile information synced
+    - Confirm user has appropriate workspace access
+  </Step>
+  
+  <Step title="Monitor Logs">
+    ```bash
+    tail -f api/storage/logs/laravel.log | grep -i oidc
+    ```
+  </Step>
+</Steps>
+
+## Example Configuration
+
+```php
+// config/oidc.php
+return [
+    'default_scopes' => ['openid', 'profile', 'email'],
+    'force_login' => env('OIDC_FORCE_LOGIN', false),
+    'blocked_email_providers' => [
+        'gmail.com',
+        'outlook.com',
+        // ... more consumer providers
+    ],
+];
+```
+
+## Related Documentation
+
+<CardGroup cols={2}>
+  <Card title="OAuth Setup" icon="key" href="/configuration/oauth-setup">
+    Configure social login providers
+  </Card>
+  <Card title="Disable 2FA" icon="shield" href="/configuration/disable-2fa">
+    Manage two-factor authentication
+  </Card>
+</CardGroup>

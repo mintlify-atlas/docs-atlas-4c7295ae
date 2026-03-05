@@ -1,0 +1,590 @@
+---
+title: Code Style
+description: Follow OpnForm's coding standards and style guidelines
+---
+
+OpnForm maintains consistent code style across the project using automated tools. This guide covers the coding standards for both the API (PHP/Laravel) and client (JavaScript/Vue).
+
+## Code Style Philosophy
+
+- **Consistency**: Follow existing patterns in the codebase
+- **Readability**: Write code that's easy to understand
+- **Simplicity**: Prefer simple solutions over complex ones
+- **Documentation**: Comment complex logic and business rules
+
+## API Code Style (PHP/Laravel)
+
+### Laravel Pint
+
+OpnForm uses [Laravel Pint](https://laravel.com/docs/11.x/pint) for PHP code formatting. Pint automatically fixes code style issues based on the PSR-12 coding standard.
+
+#### Running Pint
+
+```bash
+# Fix code style in all files
+docker exec opnform-api ./vendor/bin/pint
+
+# Check without fixing
+docker exec opnform-api ./vendor/bin/pint --test
+
+# Fix specific directory
+docker exec opnform-api ./vendor/bin/pint app/Http/Controllers
+
+# Fix specific file
+docker exec opnform-api ./vendor/bin/pint app/Models/Form.php
+```
+
+#### Pint Configuration
+
+Pint is configured in `api/pint.json`:
+
+```json
+{
+  "preset": "psr12"
+}
+```
+
+The PSR-12 preset enforces:
+- 4 spaces for indentation
+- No trailing whitespace
+- Unix line endings (LF)
+- Files must end with a newline
+- Opening braces on the same line for methods
+
+### PHP Coding Standards
+
+#### Naming Conventions
+
+```php
+// Classes: PascalCase
+class FormController extends Controller
+{
+    // Methods: camelCase
+    public function createForm(Request $request)
+    {
+        // Variables: camelCase
+        $formTitle = $request->input('title');
+        $workspaceId = $request->input('workspace_id');
+
+        // Constants: UPPER_SNAKE_CASE
+        const MAX_FORMS_PER_USER = 100;
+    }
+}
+
+// Database columns: snake_case
+$form->created_at;
+$form->workspace_id;
+$form->is_published;
+```
+
+#### Type Hints and Return Types
+
+Always use type hints and return types:
+
+```php
+// Good
+public function createForm(array $data): Form
+{
+    return Form::create($data);
+}
+
+public function getFormCount(): int
+{
+    return Form::count();
+}
+
+// Bad
+public function createForm($data)
+{
+    return Form::create($data);
+}
+```
+
+#### DocBlocks
+
+Use DocBlocks for complex methods:
+
+```php
+/**
+ * Create a new form with validation.
+ *
+ * @param  array  $data  Form attributes
+ * @param  User  $user  The form owner
+ * @return Form
+ * @throws \Illuminate\Validation\ValidationException
+ */
+public function createForm(array $data, User $user): Form
+{
+    // Implementation
+}
+```
+
+#### Eloquent Models
+
+Follow Laravel conventions:
+
+```php
+class Form extends Model
+{
+    // Fillable attributes
+    protected $fillable = [
+        'title',
+        'description',
+        'workspace_id',
+    ];
+
+    // Casts
+    protected $casts = [
+        'is_published' => 'boolean',
+        'properties' => 'array',
+        'created_at' => 'datetime',
+    ];
+
+    // Relationships
+    public function workspace(): BelongsTo
+    {
+        return $this->belongsTo(Workspace::class);
+    }
+
+    public function submissions(): HasMany
+    {
+        return $this->hasMany(FormSubmission::class);
+    }
+}
+```
+
+#### Controllers
+
+Keep controllers thin:
+
+```php
+class FormController extends Controller
+{
+    public function store(StoreFormRequest $request)
+    {
+        // Validation happens in StoreFormRequest
+        
+        $form = Form::create([
+            'title' => $request->input('title'),
+            'workspace_id' => $request->input('workspace_id'),
+            'user_id' => auth()->id(),
+        ]);
+
+        return response()->json($form, 201);
+    }
+}
+```
+
+#### Service Classes
+
+For complex business logic, use service classes:
+
+```php
+class FormSubmissionService
+{
+    public function __construct(
+        private FormValidator $validator,
+        private NotificationService $notificationService
+    ) {}
+
+    public function processSubmission(Form $form, array $data): FormSubmission
+    {
+        $this->validator->validate($form, $data);
+        
+        $submission = $form->submissions()->create($data);
+        
+        $this->notificationService->sendSubmissionNotification($form, $submission);
+        
+        return $submission;
+    }
+}
+```
+
+## Client Code Style (JavaScript/Vue)
+
+### ESLint
+
+OpnForm uses [ESLint](https://eslint.org/) for JavaScript and Vue linting.
+
+#### Running ESLint
+
+```bash
+# Lint all files
+docker exec opnform-client npm run lint
+
+# Lint and auto-fix
+docker exec opnform-client npm run lint:fix
+
+# Lint specific files
+docker exec opnform-client npm run lint -- "components/**/*.vue"
+```
+
+#### ESLint Configuration
+
+ESLint is configured in `client/eslint.config.cjs` with the following rules:
+
+- **No semicolons**: JavaScript code should not use semicolons
+- **Vue 3 best practices**: Enforced by `eslint-plugin-vue`
+- **Unused variables**: Warning, except for variables prefixed with `_`
+- **Prettier integration**: Ensures ESLint works with Prettier
+
+### JavaScript Coding Standards
+
+#### Naming Conventions
+
+```javascript
+// Components: PascalCase
+const FormBuilder = defineComponent({ /* ... */ })
+
+// Composables: camelCase with 'use' prefix
+const useFormValidation = () => { /* ... */ }
+
+// Variables and functions: camelCase
+const formTitle = ref('')
+const createForm = async () => { /* ... */ }
+
+// Constants: UPPER_SNAKE_CASE
+const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB
+```
+
+#### Vue 3 Composition API
+
+Use the Composition API with `<script setup>`:
+
+```vue
+<script setup>
+import { ref, computed, onMounted } from 'vue'
+
+// Props
+const props = defineProps({
+  form: {
+    type: Object,
+    required: true
+  },
+  readonly: {
+    type: Boolean,
+    default: false
+  }
+})
+
+// Emits
+const emit = defineEmits(['save', 'cancel'])
+
+// Reactive state
+const isLoading = ref(false)
+const title = ref(props.form.title)
+
+// Computed properties
+const isValid = computed(() => title.value.length > 0)
+
+// Methods
+const saveForm = async () => {
+  isLoading.value = true
+  try {
+    await api.forms.update(props.form.id, { title: title.value })
+    emit('save')
+  } finally {
+    isLoading.value = false
+  }
+}
+
+// Lifecycle
+onMounted(() => {
+  console.log('Component mounted')
+})
+</script>
+
+<template>
+  <div>
+    <input v-model="title" :disabled="readonly">
+    <button @click="saveForm" :disabled="!isValid || isLoading">
+      Save
+    </button>
+  </div>
+</template>
+```
+
+#### Composables
+
+Create reusable logic with composables:
+
+```javascript
+// composables/useFormValidation.js
+export const useFormValidation = () => {
+  const validateEmail = (email) => {
+    const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    return regex.test(email)
+  }
+
+  const validateRequired = (value) => {
+    return value !== null && value !== undefined && value !== ''
+  }
+
+  return {
+    validateEmail,
+    validateRequired
+  }
+}
+```
+
+Usage:
+
+```vue
+<script setup>
+import { useFormValidation } from '~/composables/useFormValidation'
+
+const { validateEmail } = useFormValidation()
+
+const email = ref('')
+const isEmailValid = computed(() => validateEmail(email.value))
+</script>
+```
+
+#### Pinia Stores
+
+Use Pinia for state management:
+
+```javascript
+// stores/form.js
+import { defineStore } from 'pinia'
+
+export const useFormStore = defineStore('form', {
+  state: () => ({
+    forms: [],
+    currentForm: null,
+    isLoading: false
+  }),
+
+  getters: {
+    publishedForms: (state) => state.forms.filter(f => f.is_published),
+    formCount: (state) => state.forms.length
+  },
+
+  actions: {
+    async fetchForms() {
+      this.isLoading = true
+      try {
+        const response = await api.forms.list()
+        this.forms = response.data
+      } finally {
+        this.isLoading = false
+      }
+    },
+
+    setCurrentForm(form) {
+      this.currentForm = form
+    }
+  }
+})
+```
+
+#### No Semicolons
+
+OpnForm follows the "no semicolons" style:
+
+```javascript
+// Good
+const form = ref(null)
+const title = 'My Form'
+
+const saveForm = async () => {
+  await api.forms.save(form.value)
+}
+
+// Bad
+const form = ref(null);
+const title = 'My Form';
+
+const saveForm = async () => {
+  await api.forms.save(form.value);
+};
+```
+
+### Vue Template Style
+
+#### Component Names
+
+Use PascalCase for component names:
+
+```vue
+<template>
+  <FormBuilder :form="currentForm" />
+  <FormSubmissionList :submissions="submissions" />
+</template>
+```
+
+#### Props and Events
+
+Use kebab-case in templates:
+
+```vue
+<template>
+  <FormField
+    :field-type="fieldType"
+    :is-required="true"
+    @field-updated="handleUpdate"
+  />
+</template>
+```
+
+#### Directives
+
+Use shorthand syntax:
+
+```vue
+<template>
+  <!-- Good -->
+  <input v-model="title" @input="handleInput">
+  <button :disabled="isLoading" @click="save">
+    {{ buttonText }}
+  </button>
+
+  <!-- Avoid -->
+  <input v-model="title" v-on:input="handleInput">
+  <button v-bind:disabled="isLoading" v-on:click="save">
+    {{ buttonText }}
+  </button>
+</template>
+```
+
+## Prettier
+
+OpnForm uses [Prettier](https://prettier.io/) for consistent code formatting. ESLint is configured to work with Prettier automatically.
+
+### Prettier Configuration
+
+Prettier settings are defined in `client/package.json` or a `.prettierrc` file:
+
+- Print width: 80 characters
+- Tab width: 2 spaces
+- Single quotes: Yes
+- Trailing commas: ES5
+- Semicolons: No
+
+## Git Commit Messages
+
+Follow [Conventional Commits](https://www.conventionalcommits.org/):
+
+```bash
+# Feature
+git commit -m "feat: add email validation to form fields"
+
+# Bug fix
+git commit -m "fix: resolve form submission timeout issue"
+
+# Documentation
+git commit -m "docs: update API endpoint documentation"
+
+# Refactoring
+git commit -m "refactor: simplify form validation logic"
+
+# Tests
+git commit -m "test: add tests for form builder component"
+
+# Chores
+git commit -m "chore: update dependencies"
+```
+
+## Pre-commit Checklist
+
+Before committing, ensure:
+
+<Steps>
+  <Step title="Run code style fixers">
+    ```bash
+    # API
+    docker exec opnform-api ./vendor/bin/pint
+
+    # Client
+    docker exec opnform-client npm run lint:fix
+    ```
+  </Step>
+
+  <Step title="Run tests">
+    ```bash
+    # API
+    docker exec opnform-api ./vendor/bin/pest
+
+    # Client
+    docker exec opnform-client npm run test -- --run
+    ```
+  </Step>
+
+  <Step title="Review your changes">
+    ```bash
+    git diff
+    ```
+  </Step>
+
+  <Step title="Commit with a clear message">
+    ```bash
+    git add .
+    git commit -m "feat: your feature description"
+    ```
+  </Step>
+</Steps>
+
+## IDE Setup
+
+### Visual Studio Code
+
+Install the following extensions:
+
+- **PHP Intelephense**: PHP language support
+- **Laravel Extension Pack**: Laravel development tools
+- **Volar**: Vue 3 language support
+- **ESLint**: JavaScript linting
+- **Prettier**: Code formatting
+
+#### Recommended VS Code Settings
+
+```json
+{
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "[php]": {
+    "editor.defaultFormatter": "bmewburn.vscode-intelephense-client"
+  },
+  "[vue]": {
+    "editor.defaultFormatter": "Vue.volar"
+  },
+  "eslint.validate": [
+    "javascript",
+    "javascriptreact",
+    "vue"
+  ],
+  "volar.takeOverMode.enabled": true
+}
+```
+
+### PHPStorm / WebStorm
+
+1. Enable **PHP Code Sniffer** with PSR-12 standard
+2. Enable **ESLint** integration
+3. Configure **Prettier** as the default formatter
+4. Enable **Vue.js** plugin
+
+## Code Review Checklist
+
+When reviewing code:
+
+- [ ] Code follows style guidelines (Pint/ESLint passes)
+- [ ] Tests pass and new tests are included
+- [ ] No console logs or debug code left in
+- [ ] Error handling is implemented
+- [ ] Code is readable and well-documented
+- [ ] No breaking changes without migration path
+- [ ] Performance implications considered
+
+## Additional Resources
+
+- [Laravel Best Practices](https://github.com/alexeymezenin/laravel-best-practices)
+- [Vue 3 Style Guide](https://vuejs.org/style-guide/)
+- [Nuxt 3 Documentation](https://nuxt.com/docs)
+- [PSR-12 Coding Standard](https://www.php-fig.org/psr/psr-12/)
+
+## Next Steps
+
+- Review the [development workflow](/contributing/development-workflow)
+- Learn about [testing practices](/contributing/testing)
+- Join our [Discord community](https://discord.gg/YTSjU2a9TS) for code review help

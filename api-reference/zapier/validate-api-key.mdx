@@ -1,0 +1,63 @@
+---
+title: "Validate API Key"
+openapi: "GET /external/zapier/validate"
+---
+
+# Validate API Key
+
+Validate the authenticity of an API key. This endpoint is primarily used by Zapier during the authentication setup process.
+
+## Authentication
+
+Requires a Personal Access Token.
+
+```http
+Authorization: Bearer <token>
+```
+
+## Request
+
+```http
+GET /external/zapier/validate HTTP/1.1
+Host: api.opnform.com
+Authorization: Bearer <token>
+```
+
+## Response
+
+`200 OK` – API key is valid. Returns basic user information.
+
+```json
+{
+  "name": "John Doe",
+  "email": "john@example.com"
+}
+```
+
+`401 Unauthorized` – Invalid or missing API key.
+
+## Use Case
+
+This endpoint is used by Zapier's authentication test to verify that:
+
+1. The provided API key is valid
+2. The key has the correct format
+3. The associated user account is active
+
+<Info>
+When setting up the OpnForm integration in Zapier, this endpoint is called automatically to test your API key. You typically don't need to call this endpoint directly.
+</Info>
+
+## Example
+
+```bash
+curl "https://api.opnform.com/external/zapier/validate" \
+  -H "Authorization: Bearer <token>"
+```
+
+## Integration Flow
+
+1. User creates a Personal Access Token in OpnForm
+2. User enters the token in Zapier
+3. Zapier calls this endpoint to validate the token
+4. If successful, Zapier saves the authentication and allows the user to continue setup

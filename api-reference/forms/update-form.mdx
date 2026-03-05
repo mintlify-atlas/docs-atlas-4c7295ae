@@ -1,0 +1,306 @@
+---
+title: 'Update Form'
+api: 'PUT /api/open/forms/{form}'
+description: 'Update an existing form'
+---
+
+Update a form's configuration, fields, and settings. All fields from the create request are supported.
+
+## Path Parameters
+
+<ParamField path="form" type="string" required>
+  Form ID or slug
+</ParamField>
+
+## Request Body
+
+Accepts all the same fields as the [Create Form](/api-reference/forms/create-form) endpoint. All fields are optional - only include the fields you want to update.
+
+### Basic Information
+
+<ParamField body="title" type="string">
+  Form title (max 60 characters)
+</ParamField>
+
+<ParamField body="description" type="string">
+  Form description (max 2000 characters)
+</ParamField>
+
+<ParamField body="properties" type="array">
+  Array of form field definitions. When updating, removed fields will be tracked in `removed_properties`.
+</ParamField>
+
+<ParamField body="visibility" type="string">
+  Form visibility: `public`, `draft`, or `closed`
+</ParamField>
+
+<ParamField body="tags" type="array">
+  Array of tags for organizing forms
+</ParamField>
+
+### Customization
+
+<ParamField body="language" type="string">
+  Form language code
+</ParamField>
+
+<ParamField body="theme" type="string">
+  Form theme: `default`, `simple`, `notion`, `minimal`, or `transparent`
+</ParamField>
+
+<ParamField body="dark_mode" type="string">
+  Dark mode setting: `auto`, `light`, or `dark`
+</ParamField>
+
+<ParamField body="color" type="string">
+  Primary color (hex code)
+</ParamField>
+
+<ParamField body="size" type="string">
+  Form size: `sm`, `md`, or `lg`
+</ParamField>
+
+<ParamField body="border_radius" type="string">
+  Border radius: `none`, `small`, or `full`
+</ParamField>
+
+<ParamField body="width" type="string">
+  Form width: `centered` or `full`
+</ParamField>
+
+<ParamField body="presentation_style" type="string">
+  Presentation style: `classic` or `focused`
+</ParamField>
+
+<ParamField body="font_family" type="string">
+  Custom font family
+</ParamField>
+
+<ParamField body="layout_rtl" type="boolean">
+  Enable right-to-left layout
+</ParamField>
+
+<ParamField body="uppercase_labels" type="boolean">
+  Display labels in uppercase
+</ParamField>
+
+<ParamField body="no_branding" type="boolean">
+  Remove OpnForm branding (Pro feature)
+</ParamField>
+
+<ParamField body="transparent_background" type="boolean">
+  Use transparent background
+</ParamField>
+
+<ParamField body="cover_picture" type="string">
+  URL of the cover image
+</ParamField>
+
+<ParamField body="cover_settings" type="object">
+  Cover image settings including focal point and brightness
+</ParamField>
+
+<ParamField body="logo_picture" type="string">
+  URL of the logo image
+</ParamField>
+
+<ParamField body="custom_code" type="string">
+  Custom JavaScript code
+</ParamField>
+
+<ParamField body="custom_css" type="string">
+  Custom CSS styles
+</ParamField>
+
+<ParamField body="translations" type="object">
+  Custom translations
+</ParamField>
+
+### Submission Settings
+
+<ParamField body="submit_button_text" type="string">
+  Custom submit button text (max 50 characters)
+</ParamField>
+
+<ParamField body="submitted_text" type="string">
+  Message displayed after submission (max 10000 characters)
+</ParamField>
+
+<ParamField body="redirect_url" type="string">
+  URL to redirect after submission
+</ParamField>
+
+<ParamField body="re_fillable" type="boolean">
+  Allow users to submit multiple times
+</ParamField>
+
+<ParamField body="re_fill_button_text" type="string">
+  Text for the re-fill button (max 50 characters)
+</ParamField>
+
+<ParamField body="database_fields_update" type="array">
+  Fields to update when re-submitting
+</ParamField>
+
+<ParamField body="clear_empty_fields_on_update" type="boolean">
+  Clear empty fields on update
+</ParamField>
+
+<ParamField body="editable_submissions" type="boolean">
+  Allow users to edit their submissions
+</ParamField>
+
+<ParamField body="editable_submissions_button_text" type="string">
+  Text for the edit button (1-50 characters)
+</ParamField>
+
+<ParamField body="confetti_on_submission" type="boolean">
+  Show confetti animation on submission
+</ParamField>
+
+<ParamField body="show_progress_bar" type="boolean">
+  Display progress bar for multi-page forms
+</ParamField>
+
+<ParamField body="auto_save" type="boolean">
+  Enable auto-save for partial submissions
+</ParamField>
+
+<ParamField body="auto_focus" type="boolean">
+  Auto-focus first field on load
+</ParamField>
+
+<ParamField body="enable_partial_submissions" type="boolean">
+  Allow saving incomplete submissions
+</ParamField>
+
+<ParamField body="enable_ip_tracking" type="boolean">
+  Track submitter IP addresses
+</ParamField>
+
+### Form Limits
+
+<ParamField body="closes_at" type="string">
+  ISO 8601 timestamp when the form closes
+</ParamField>
+
+<ParamField body="closed_text" type="string">
+  Message displayed when form is closed
+</ParamField>
+
+<ParamField body="max_submissions_count" type="integer">
+  Maximum number of submissions allowed (min: 1)
+</ParamField>
+
+<ParamField body="max_submissions_reached_text" type="string">
+  Message displayed when max submissions reached
+</ParamField>
+
+### Security & Privacy
+
+<ParamField body="can_be_indexed" type="boolean">
+  Allow search engines to index the form
+</ParamField>
+
+<ParamField body="password" type="string">
+  Password to protect the form
+</ParamField>
+
+<ParamField body="use_captcha" type="boolean">
+  Enable CAPTCHA protection
+</ParamField>
+
+<ParamField body="captcha_provider" type="string">
+  CAPTCHA provider: `recaptcha` or `hcaptcha`
+</ParamField>
+
+### SEO
+
+<ParamField body="seo_meta" type="object">
+  Custom SEO metadata (title, description, image)
+</ParamField>
+
+<ParamField body="custom_domain" type="string">
+  Custom domain for the form
+</ParamField>
+
+<ParamField body="slug" type="string">
+  Custom slug for the form URL (self-hosted only)
+</ParamField>
+
+### Additional Settings
+
+<ParamField body="settings" type="object">
+  Additional form settings (e.g., navigation_arrows)
+</ParamField>
+
+## Response
+
+Returns the updated form object along with a success message.
+
+<ResponseField name="message" type="string">
+  Success message indicating if any Pro features were cleaned
+</ResponseField>
+
+<ResponseField name="form" type="object">
+  The updated form object with all properties
+</ResponseField>
+
+## Example Request
+
+```bash
+curl -X PUT "https://api.opnform.com/api/open/forms/1" \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Updated Contact Form",
+    "description": "Send us a message and we will get back to you",
+    "color": "#10B981",
+    "confetti_on_submission": false,
+    "submitted_text": "Thanks for reaching out! We will respond within 24 hours."
+  }'
+```
+
+## Example Response
+
+```json
+{
+  "message": "Form updated.",
+  "form": {
+    "id": 1,
+    "workspace_id": 1,
+    "slug": "contact-form-abc123",
+    "title": "Updated Contact Form",
+    "description": "Send us a message and we will get back to you",
+    "visibility": "public",
+    "properties": [
+      {
+        "id": "name",
+        "name": "Name",
+        "type": "text",
+        "required": true
+      },
+      {
+        "id": "email",
+        "name": "Email",
+        "type": "email",
+        "required": true
+      }
+    ],
+    "theme": "default",
+    "color": "#10B981",
+    "confetti_on_submission": false,
+    "submitted_text": "Thanks for reaching out! We will respond within 24 hours.",
+    "share_url": "https://opnform.com/forms/contact-form-abc123",
+    "created_at": "2024-01-15T10:30:00Z",
+    "updated_at": "2024-01-22T16:20:00Z"
+  }
+}
+```
+
+## Notes
+
+- When updating the `properties` array, any fields removed from the array will be automatically tracked in the `removed_properties` field
+- The form's `slug` can only be updated in self-hosted installations
+- If you use Pro features without a Pro subscription, they will be disabled and a warning will be included in the response message
+- The response will indicate if the form is in draft mode with an additional note that others won't be able to see it

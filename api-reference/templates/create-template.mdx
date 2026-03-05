@@ -1,0 +1,153 @@
+---
+title: "Create Template"
+openapi: "POST /templates"
+---
+
+# Create Template
+
+Create a new form template. Requires authentication and proper authorization.
+
+## Authentication & Authorization
+
+Requires a Personal Access Token. You must have permission to create templates.
+
+```http
+Authorization: Bearer <token>
+```
+
+## Request
+
+```http
+POST /templates HTTP/1.1
+Host: api.opnform.com
+Content-Type: application/json
+Authorization: Bearer <token>
+```
+
+### Body Parameters
+
+| Field              | Type    | Required | Description                                              |
+| ------------------ | ------- | -------- | -------------------------------------------------------- |
+| form               | object  | Yes      | Complete form structure to use as template               |
+| name               | string  | Yes      | Template name (max 60 characters)                       |
+| slug               | string  | Yes      | URL-friendly identifier (alphanumeric and dashes only)  |
+| short_description  | string  | Yes      | Brief description (max 1000 characters)                 |
+| description        | string  | Yes      | Full HTML description                                    |
+| image_url          | string  | Yes      | URL to template preview image                            |
+| publicly_listed    | boolean | No       | Whether template is visible to all users (default: false)|
+| types              | array   | No       | Template type tags (e.g., ["contact", "survey"])       |
+| industries         | array   | No       | Industry tags (e.g., ["business", "education"])        |
+| related_templates  | array   | No       | Slugs of related templates                               |
+| questions          | array   | No       | FAQ entries (see structure below)                        |
+
+### Form Object Structure
+
+The `form` parameter should contain a complete form configuration. Form-specific fields like `workspace_id`, `submissions_count`, and other metadata will be automatically stripped.
+
+### Questions Array Structure
+
+Each question object should have:
+
+```json
+{
+  "question": "When should I use this?",
+  "answer": "<p>HTML formatted answer</p>"
+}
+```
+
+## Example Request
+
+```json
+{
+  "form": {
+    "title": "Customer Feedback",
+    "description": "Help us improve",
+    "properties": [
+      {
+        "id": "field-1",
+        "type": "rating",
+        "name": "Overall Satisfaction",
+        "required": true,
+        "rating_max_value": 5
+      },
+      {
+        "id": "field-2",
+        "type": "long_text",
+        "name": "Comments",
+        "required": false
+      }
+    ],
+    "submit_button_text": "Submit Feedback",
+    "color": "#3B82F6",
+    "theme": "default"
+  },
+  "name": "Customer Feedback Form",
+  "slug": "customer-feedback-form",
+  "short_description": "Collect valuable feedback from your customers",
+  "description": "<p>This template helps you gather customer feedback with ratings and comments.</p>",
+  "image_url": "https://example.com/feedback-template.png",
+  "publicly_listed": true,
+  "types": ["feedback", "survey"],
+  "industries": ["business", "ecommerce"],
+  "questions": [
+    {
+      "question": "What makes this template useful?",
+      "answer": "<p>It provides a simple way to collect structured feedback.</p>"
+    }
+  ]
+}
+```
+
+## Response
+
+`200 OK` – Template created successfully.
+
+```json
+{
+  "message": "Template was created.",
+  "template_id": 42,
+  "data": {
+    "id": 42,
+    "creator_id": 123,
+    "name": "Customer Feedback Form",
+    "slug": "customer-feedback-form",
+    "description": "<p>This template helps you gather customer feedback with ratings and comments.</p>",
+    "short_description": "Collect valuable feedback from your customers",
+    "image_url": "https://example.com/feedback-template.png",
+    "structure": {...},
+    "publicly_listed": true,
+    "industries": ["business", "ecommerce"],
+    "types": ["feedback", "survey"],
+    "questions": [...],
+    "is_new": true,
+    "share_url": "https://opnform.com/form-templates/customer-feedback-form",
+    "created_at": "2024-03-05T15:30:00.000000Z",
+    "updated_at": "2024-03-05T15:30:00.000000Z"
+  }
+}
+```
+
+`403 Forbidden` – You don't have permission to create templates.
+
+`422 Unprocessable Entity` – Validation failed. Check that all required fields are provided and the slug is unique.
+
+<Warning>
+The `slug` must be unique across all templates. If you try to create a template with an existing slug, the request will fail with a 422 error.
+</Warning>
+
+## Example
+
+```bash
+curl -X POST "https://api.opnform.com/templates" \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "form": {...},
+    "name": "Customer Feedback Form",
+    "slug": "customer-feedback-form",
+    "short_description": "Collect valuable feedback",
+    "description": "<p>Full description here</p>",
+    "image_url": "https://example.com/image.png",
+    "publicly_listed": true
+  }'
+```

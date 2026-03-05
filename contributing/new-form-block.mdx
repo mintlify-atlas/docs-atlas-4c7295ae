@@ -1,0 +1,370 @@
+---
+title: Creating a New Form Block
+description: Learn how to add custom form field types to OpnForm
+---
+
+## Overview
+
+OpnForm's form blocks are Vue components that extend the base input system. This guide will walk you through creating a new custom field type.
+
+## Architecture
+
+Form blocks in OpnForm follow a consistent architecture:
+
+- **Location**: `client/components/forms/`
+  - Core inputs: `client/components/forms/core/`
+  - Heavy/complex inputs: `client/components/forms/heavy/`
+- **Base Composable**: `client/components/forms/useFormInput.js`
+- **Theme System**: `client/lib/forms/themes/`
+
+## Core Concepts
+
+### The `useFormInput` Composable
+
+All form blocks use the `useFormInput` composable which provides:
+
+- **Two-way binding** via `compVal`
+- **Form integration** with validation
+- **Theming support** via Tailwind Variants
+- **Standardized props** via `inputProps`
+
+### Input Wrapper
+
+Every input should be wrapped in `<InputWrapper>` which handles:
+- Label rendering
+- Help text
+- Error messages
+- Consistent spacing
+
+## Step-by-Step Guide
+
+### 1. Choose Component Location
+
+Decide where your component belongs:
+
+- **Core** (`client/components/forms/core/`): Simple, lightweight inputs
+  - Examples: TextInput, CheckboxInput, ToggleSwitchInput
+- **Heavy** (`client/components/forms/heavy/`): Complex inputs with external dependencies
+  - Examples: DateInput (uses v-calendar), RichTextInput (uses TipTap)
+
+### 2. Create the Component
+
+Create your new component file, for example `RatingInput.vue`:
+
+```vue
+<template>
+  <InputWrapper v-bind="inputWrapperProps">
+    <template #label>
+      <slot name="label" />
+    </template>
+
+    <!-- Your custom input UI -->
+    <div class="flex gap-2">
+      <button
+        v-for="star in maxStars"
+        :key="star"
+        :class="ui.star({ active: star <= compVal })"
+        @click="compVal = star"
+        :disabled="disabled"
+      >
+        ★
+      </button>
+    </div>
+
+    <template #help>
+      <slot name="help" />
+    </template>
+
+    <template #error>
+      <slot name="error" />
+    </template>
+  </InputWrapper>
+</template>
+
+<script>
+import { inputProps, useFormInput } from '../useFormInput.js'
+import { ratingInputTheme } from "~/lib/forms/themes/rating-input.theme.js"
+
+export default {
+  name: 'RatingInput',
+  
+  props: {
+    ...inputProps,
+    maxStars: { type: Number, default: 5 },
+  },
+
+  setup(props, context) {
+    const formInput = useFormInput(props, context, {
+      variants: ratingInputTheme
+    })
+
+    return {
+      ...formInput,
+      props
+    }
+  },
+}
+</script>
+```
+
+### 3. Create Theme Configuration
+
+Create a theme file at `client/lib/forms/themes/rating-input.theme.js`:
+
+```javascript
+export const ratingInputTheme = {
+  slots: {
+    star: {
+      base: 'text-2xl transition-colors cursor-pointer',
+      variants: {
+        active: {
+          true: 'text-yellow-400',
+          false: 'text-gray-300'
+        },
+        disabled: {
+          true: 'opacity-50 cursor-not-allowed'
+        }
+      }
+    }
+  }
+}
+```
+
+### 4. Key Props to Support
+
+Your input should support these standard props from `inputProps`:
+
+```javascript
+{
+  name: String,        // Field identifier (required)
+  label: String,       // Display label
+  help: String,        // Help text
+  placeholder: String, // Placeholder text
+  required: Boolean,   // Is field required
+  disabled: Boolean,   // Is field disabled
+  form: Object,        // Form object for validation
+  theme: String,       // Theme variant (default, simple, notion)
+  color: String,       // Primary color
+  // ... and more
+}
+```
+
+### 5. Implement Two-Way Binding
+
+Use `compVal` for reactive two-way binding:
+
+```javascript
+// Read value
+const currentValue = compVal.value
+
+// Set value (automatically syncs with form)
+compVal.value = newValue
+```
+
+## Real-World Examples
+
+### Simple Input: CheckboxInput
+
+Location: `client/components/forms/core/CheckboxInput.vue:1`
+
+```vue
+<template>
+  <InputWrapper v-bind="inputWrapperProps">
+    <div class="flex space-x-2 items-center">
+      <VCheckbox
+        v-model="compVal"
+        :disabled="disabled"
+        :name="name"
+      />
+      <slot name="label">
+        <InputLabel :label="label" :required="required" />
+      </slot>
+    </div>
+  </InputWrapper>
+</template>
+
+<script>
+import { inputProps, useFormInput } from '../useFormInput.js'
+import { checkboxInputTheme } from "~/lib/forms/themes/checkbox-input.theme.js"
+
+export default {
+  name: 'CheckboxInput',
+  props: {
+    ...inputProps,
+    value: { type: [Boolean, String, Number, Object], required: false },
+  },
+  setup(props, context) {
+    return useFormInput(props, context, {
+      variants: checkboxInputTheme
+    })
+  },
+}
+</script>
+```
+
+### Complex Input: DateInput
+
+Location: `client/components/forms/heavy/DateInput.vue:1`
+
+Key features:
+- External library integration (v-calendar)
+- Advanced prop handling (date ranges, time format)
+- Custom formatting logic
+
+```vue
+<script setup>
+import { inputProps, useFormInput } from '../useFormInput.js'
+import { DatePicker } from 'v-calendar'
+import { dateInputTheme } from '~/lib/forms/themes/date-input.theme.js'
+
+const props = defineProps({
+  ...inputProps,
+  withTime: { type: Boolean, default: false },
+  dateRange: { type: Boolean, default: false },
+  dateFormat: { type: String, default: 'dd/MM/yyyy' },
+})
+
+const { ui, compVal, inputWrapperProps } = useFormInput(props, getCurrentInstance(), {
+  variants: dateInputTheme
+})
+
+// Custom logic for date formatting and handling
+const modeledValue = computed({
+  get() {
+    return props.dateRange 
+      ? { start: fromDate.value, end: toDate.value } 
+      : fromDate.value
+  },
+  set(value) {
+    if (props.dateRange) {
+      fromDate.value = format(value.start, props.outputDateFormat)
+      toDate.value = format(value.end, props.outputDateFormat)
+    } else {
+      fromDate.value = format(value, props.outputDateFormat)
+    }
+  }
+})
+</script>
+```
+
+## Advanced Features
+
+### Custom Events
+
+Emit custom events from your input:
+
+```javascript
+const onSpecialAction = () => {
+  context.emit('special-action', someData)
+}
+```
+
+### Validation Integration
+
+The `useFormInput` composable automatically integrates with form validation:
+
+```javascript
+const { hasError, hasValidation } = useFormInput(props, context)
+
+// hasError is true when field has validation errors
+// Use it to style your input accordingly
+```
+
+### Theme Variants
+
+Support multiple themes using Tailwind Variants:
+
+```javascript
+export const myInputTheme = {
+  slots: {
+    input: {
+      base: 'border rounded px-3 py-2',
+      variants: {
+        theme: {
+          default: 'border-gray-300',
+          simple: 'border-gray-200',
+          notion: 'border-transparent hover:border-gray-300'
+        },
+        hasError: {
+          true: 'border-red-500'
+        }
+      }
+    }
+  }
+}
+```
+
+## Testing Your Component
+
+### 1. Add to Form Builder
+
+Register your component in the form builder's field type registry.
+
+### 2. Test Cases
+
+Ensure your component handles:
+- ✅ Initial value population
+- ✅ Value updates
+- ✅ Validation errors
+- ✅ Disabled state
+- ✅ Required field indication
+- ✅ All theme variants
+- ✅ Responsive design
+
+### 3. Accessibility
+
+Make sure your input is accessible:
+- Proper ARIA labels
+- Keyboard navigation
+- Focus states
+- Screen reader compatibility
+
+## Common Patterns
+
+### File Upload Handling
+
+See `TextInput.vue:83` for file input pattern:
+
+```javascript
+const onChange = (event) => {
+  if (props.nativeType !== 'file') return
+  const file = event.target.files[0]
+  props.form[props.name] = file
+}
+```
+
+### Character Counting
+
+See `TextInput.vue:106`:
+
+```javascript
+const charCount = computed(() => {
+  return compVal.value ? compVal.value.length : 0
+})
+```
+
+### Enter Key Prevention
+
+See `TextInput.vue:91`:
+
+```javascript
+const onEnterPress = (event) => {
+  if (props.preventEnter) {
+    event.preventDefault()
+  }
+  context.emit('input-filled')
+}
+```
+
+## Next Steps
+
+- Review existing components in `client/components/forms/core/` for inspiration
+- Study the `useFormInput.js:1` composable to understand all available features
+- Check `client/lib/forms/themes/` for theming examples
+- Test your component with all theme variants
+
+## Related Resources
+
+- [Form Structure](/front-end/forms)
+- [Data Fetching Patterns](/front-end/data-fetching)
+- [Tailwind Variants Documentation](https://www.tailwind-variants.org/)

@@ -1,0 +1,184 @@
+---
+title: 'Update Workspace'
+api: 'PUT /api/open/workspaces/{workspace}'
+description: 'Update an existing workspace'
+---
+
+## Overview
+
+Updates the name and icon of an existing workspace. Requires update permissions for the workspace.
+
+## Authentication
+
+Requires authentication via API token or session cookie.
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token for API authentication
+</ParamField>
+
+## Path Parameters
+
+<ParamField path="workspace" type="integer" required>
+  The ID of the workspace to update
+</ParamField>
+
+## Request Body
+
+<ParamField body="name" type="string" required>
+  New name for the workspace (required)
+</ParamField>
+
+<ParamField body="emoji" type="string">
+  New emoji icon for the workspace (optional)
+</ParamField>
+
+## Response
+
+Returns a success message with the updated workspace details.
+
+<ResponseField name="message" type="string" required>
+  Success message confirming workspace update
+</ResponseField>
+
+<ResponseField name="workspace" type="object" required>
+  The updated workspace object
+</ResponseField>
+
+<ResponseField name="workspace.id" type="integer" required>
+  Unique identifier for the workspace
+</ResponseField>
+
+<ResponseField name="workspace.name" type="string" required>
+  Updated name of the workspace
+</ResponseField>
+
+<ResponseField name="workspace.icon" type="string">
+  Updated emoji icon for the workspace
+</ResponseField>
+
+<ResponseField name="workspace.is_pro" type="boolean" required>
+  Whether the workspace has a Pro subscription
+</ResponseField>
+
+<ResponseField name="workspace.is_trialing" type="boolean" required>
+  Whether the workspace is in trial period
+</ResponseField>
+
+<ResponseField name="workspace.is_enterprise" type="boolean" required>
+  Whether the workspace has an Enterprise subscription
+</ResponseField>
+
+<ResponseField name="workspace.is_yearly_plan" type="boolean" required>
+  Whether the workspace is on a yearly billing plan
+</ResponseField>
+
+<ResponseField name="workspace.max_file_size" type="number" required>
+  Maximum file upload size in MB
+</ResponseField>
+
+<ResponseField name="workspace.users_count" type="integer" required>
+  Number of users in the workspace
+</ResponseField>
+
+<ResponseField name="workspace.is_admin" type="boolean" required>
+  Whether the authenticated user is an admin of this workspace
+</ResponseField>
+
+<ResponseField name="workspace.is_readonly" type="boolean" required>
+  Whether the authenticated user has read-only access to this workspace
+</ResponseField>
+
+<ResponseField name="workspace.settings" type="object">
+  Workspace settings
+</ResponseField>
+
+<ResponseField name="workspace.custom_domains" type="array">
+  Array of custom domains configured for the workspace
+</ResponseField>
+
+<ResponseField name="workspace.created_at" type="string">
+  ISO 8601 timestamp of when the workspace was created
+</ResponseField>
+
+<ResponseField name="workspace.updated_at" type="string">
+  ISO 8601 timestamp of when the workspace was last updated
+</ResponseField>
+
+## Example Request
+
+```bash cURL
+curl -X PUT https://api.opnform.com/api/open/workspaces/42 \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Sales Team (Updated)",
+    "emoji": "💼"
+  }'
+```
+
+## Example Response
+
+```json
+{
+  "message": "Workspace updated.",
+  "workspace": {
+    "id": 42,
+    "name": "Sales Team (Updated)",
+    "icon": "💼",
+    "is_pro": true,
+    "is_trialing": false,
+    "is_enterprise": false,
+    "is_yearly_plan": false,
+    "max_file_size": 50,
+    "users_count": 8,
+    "is_admin": true,
+    "is_readonly": false,
+    "settings": {
+      "custom_code": null,
+      "custom_css": null
+    },
+    "custom_domains": [],
+    "created_at": "2024-01-15T10:30:00.000000Z",
+    "updated_at": "2024-03-05T16:35:22.000000Z"
+  }
+}
+```
+
+## Error Responses
+
+### Missing Name
+
+```json
+{
+  "message": "The name field is required.",
+  "errors": {
+    "name": [
+      "The name field is required."
+    ]
+  }
+}
+```
+
+### Unauthorized
+
+```json
+{
+  "message": "This action is unauthorized."
+}
+```
+
+### Workspace Not Found
+
+```json
+{
+  "message": "No query results for model [App\\Models\\Workspace] 999"
+}
+```
+
+## Notes
+
+- You must have update permissions for the workspace (typically admin or editor role)
+- The `name` field is required; omitting it will return a validation error
+- The `emoji` field is optional; if omitted, the existing icon will be cleared
+- This endpoint only updates the workspace name and icon; use specific endpoints for updating custom domains, email settings, or custom code
+- The `updated_at` timestamp will be automatically updated

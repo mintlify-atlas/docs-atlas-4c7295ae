@@ -1,0 +1,299 @@
+---
+title: "Update Workspace User Role"
+api: "PUT /api/open/workspaces/{workspaceId}/users/{userId}/role"
+description: "Change a user's role and permissions within a workspace"
+---
+
+This endpoint updates a user's role in a workspace, changing their permissions and access level.
+
+## Authentication
+
+Requires authentication via Bearer token or Sanctum session.
+
+## Authorization
+
+The authenticated user must have the `adminAction` permission for the workspace. This requires:
+- User must be an **admin** in the workspace
+- Only admins can change user roles
+
+## Path Parameters
+
+<ParamField path="workspaceId" type="string" required>
+  The ID of the workspace
+</ParamField>
+
+<ParamField path="userId" type="string" required>
+  The ID of the user whose role should be updated
+</ParamField>
+
+## Body Parameters
+
+<ParamField body="role" type="string" required>
+  The new role for the user. Must be one of:
+  - `admin` - Full access including user management
+  - `user` - Can create/edit forms but cannot manage users
+  - `readonly` - Can only view forms and submissions
+</ParamField>
+
+## Response
+
+<ResponseField name="message" type="string">
+  Success message confirming the role change
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X PUT https://api.opnform.com/api/open/workspaces/123/users/456/role \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "role": "admin"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://api.opnform.com/api/open/workspaces/123/users/456/role',
+  {
+    method: 'PUT',
+    headers: {
+      'Authorization': 'Bearer YOUR_API_TOKEN',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      role: 'admin'
+    })
+  }
+);
+
+const data = await response.json();
+console.log(data.message);
+```
+
+```python Python
+import requests
+
+response = requests.put(
+    'https://api.opnform.com/api/open/workspaces/123/users/456/role',
+    headers={'Authorization': 'Bearer YOUR_API_TOKEN'},
+    json={'role': 'admin'}
+)
+
+data = response.json()
+print(data['message'])
+```
+
+```json Promote to Admin
+{
+  "role": "admin"
+}
+```
+
+```json Demote to Readonly
+{
+  "role": "readonly"
+}
+```
+
+```json Change to Regular User
+{
+  "role": "user"
+}
+```
+</RequestExample>
+
+<ResponseExample>
+```json Success
+{
+  "message": "User role changed successfully."
+}
+```
+
+```json Invalid Role
+{
+  "message": "The selected role is invalid.",
+  "errors": {
+    "role": [
+      "The selected role is invalid."
+    ]
+  }
+}
+```
+
+```json User Not Found
+{
+  "message": "The requested resource was not found."
+}
+```
+
+```json Unauthorized
+{
+  "message": "This action is unauthorized."
+}
+```
+</ResponseExample>
+
+## User Roles
+
+See [List Workspace Users](/api-reference/workspace-users/list-workspace-users#user-roles) for detailed information about role permissions.
+
+## Common Use Cases
+
+### Promote User to Admin
+
+Grant full administrative access to a trusted team member:
+
+```json
+{
+  "role": "admin"
+}
+```
+
+**New permissions:**
+- Can invite and remove users
+- Can change user roles
+- Can access billing settings
+- Can delete the workspace
+
+### Demote Admin to Regular User
+
+Remove administrative privileges while maintaining editing access:
+
+```json
+{
+  "role": "user"
+}
+```
+
+**Removed permissions:**
+- Cannot invite or remove users
+- Cannot change user roles
+- Cannot access billing settings
+- Cannot delete the workspace
+
+### Restrict User to Readonly
+
+Limit a user to view-only access:
+
+```json
+{
+  "role": "readonly"
+}
+```
+
+**Removed permissions:**
+- Cannot create or edit forms
+- Cannot delete submissions
+- Cannot configure integrations
+- Cannot manage users
+
+## Important Notes
+
+### Immediate Effect
+
+- Role changes take effect immediately
+- The user's active sessions are not terminated, but permissions are enforced on the next request
+- Consider notifying the user about their role change
+
+### Cannot Change Own Role
+
+You cannot change your own role in a workspace. Another admin must update your role.
+
+### Last Admin Protection
+
+Be careful not to demote the last admin in a workspace to a lower role. While the system doesn't prevent this, it can lock you out of admin functions. Best practice:
+
+1. Ensure at least two admins before demoting anyone
+2. Or temporarily promote another user to admin first
+3. Then demote the original admin
+
+### Permission Impact
+
+#### From Admin → User
+
+- Loses ability to manage team members
+- Loses billing access
+- Retains form editing capabilities
+
+#### From User → Readonly
+
+- Loses ability to create/edit forms
+- Loses ability to delete submissions
+- Loses ability to configure integrations
+- Retains ability to view all data
+
+#### From Readonly → User
+
+- Gains ability to create/edit forms
+- Gains ability to manage submissions
+- Gains ability to configure integrations
+
+## Best Practices
+
+### Role Change Workflow
+
+1. **Communicate**: Inform the user about the upcoming role change
+2. **Verify user**: Confirm you're updating the correct user ID
+3. **Update role**: Use this endpoint to change the role
+4. **Verify change**: Check the [user list](/api-reference/workspace-users/list-workspace-users) to confirm
+5. **Follow up**: Ensure the user understands their new permissions
+
+### Security Considerations
+
+- **Principle of least privilege**: Grant users the minimum permissions they need
+- **Regular audits**: Periodically review user roles and remove unnecessary admin access
+- **Document changes**: Keep a record of why roles were changed
+- **Multiple admins**: Maintain at least 2 admins for redundancy
+
+### Automation Examples
+
+#### Automated Role Management
+
+```javascript
+// Promote a user based on tenure or contribution
+async function promoteUserIfEligible(workspaceId, userId) {
+  const user = await getUser(userId);
+  const daysSinceJoined = calculateDaysSince(user.joined_at);
+  
+  if (daysSinceJoined >= 90 && user.contributions > 50) {
+    await fetch(
+      `https://api.opnform.com/api/open/workspaces/${workspaceId}/users/${userId}/role`,
+      {
+        method: 'PUT',
+        headers: {
+          'Authorization': 'Bearer YOUR_API_TOKEN',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ role: 'admin' })
+      }
+    );
+    
+    await notifyUser(userId, 'You have been promoted to admin!');
+  }
+}
+```
+
+#### Bulk Role Updates
+
+```python
+# Update multiple users to the same role
+def bulk_update_roles(workspace_id, user_ids, new_role):
+    for user_id in user_ids:
+        response = requests.put(
+            f'https://api.opnform.com/api/open/workspaces/{workspace_id}/users/{user_id}/role',
+            headers={'Authorization': 'Bearer YOUR_API_TOKEN'},
+            json={'role': new_role}
+        )
+        
+        if response.status_code == 200:
+            print(f'Updated user {user_id} to {new_role}')
+        else:
+            print(f'Failed to update user {user_id}: {response.json()}')
+```
+
+## Error Handling
+
+- **404 Not Found**: User ID doesn't exist or doesn't belong to the workspace
+- **403 Unauthorized**: You don't have admin permissions
+- **422 Validation Error**: Invalid role specified
+- **401 Unauthenticated**: Missing or invalid API token

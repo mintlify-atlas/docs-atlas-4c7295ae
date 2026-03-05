@@ -1,0 +1,205 @@
+---
+title: 'Create Submission'
+description: 'Submit a new form response'
+---
+
+## Endpoint
+
+<ParamField path="form" type="string" required>
+  The slug or UUID of the form
+</ParamField>
+
+```http
+POST /api/forms/{form}/answer
+```
+
+## Authentication
+
+This endpoint is public but may require form-specific authentication (password protection, CAPTCHA, etc.).
+
+## Request Body
+
+The request body should contain field values using the field IDs (UUIDs) as keys, plus optional metadata.
+
+<ParamField body="[field_id]" type="mixed" required>
+  Field values keyed by field UUID. The value type depends on the field type:
+  - Text, email, URL, phone: `string`
+  - Number, rating, scale, slider: `number`
+  - Checkbox: `boolean`
+  - Select: `string` (option name)
+  - Multi-select: `array` of strings (option names)
+  - Date: `string` (ISO 8601 date) or `array` of two dates for date ranges
+  - Files: `array` of storage file paths
+  - Signature: `string` (storage file path)
+  - Rich text: `string` (HTML - will be sanitized)
+  - Matrix: `object` with row keys and column values
+</ParamField>
+
+<ParamField body="completion_time" type="integer" optional>
+  Time taken to complete the form in seconds
+</ParamField>
+
+<ParamField body="is_partial" type="boolean" optional>
+  Set to `true` to save as a partial submission (Pro feature). Partial submissions skip field validation.
+</ParamField>
+
+<ParamField body="submission_id" type="string" optional>
+  For editable forms: provide the submission ID (UUID or Hashid) to update an existing submission instead of creating a new one
+</ParamField>
+
+<ParamField body="g-recaptcha-response" type="string" conditional>
+  Required if the form uses reCAPTCHA
+</ParamField>
+
+<ParamField body="h-captcha-response" type="string" conditional>
+  Required if the form uses hCaptcha
+</ParamField>
+
+## Response
+
+<ResponseField name="message" type="string">
+  Success message
+</ResponseField>
+
+<ResponseField name="submission_id" type="string">
+  The public identifier for the created submission (UUID or Hashid)
+</ResponseField>
+
+<ResponseField name="is_first_submission" type="boolean">
+  Whether this is the first submission for the form
+</ResponseField>
+
+<ResponseField name="redirect" type="boolean">
+  Whether to redirect the user after submission
+</ResponseField>
+
+<ResponseField name="redirect_url" type="string" optional>
+  URL to redirect to (if redirect is true)
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST "https://api.opnform.com/api/forms/my-form-slug/answer" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "field-uuid-name": "John Doe",
+    "field-uuid-email": "john@example.com",
+    "field-uuid-consent": true,
+    "completion_time": 45
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://api.opnform.com/api/forms/my-form-slug/answer',
+  {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json'
+    },
+    body: JSON.stringify({
+      'field-uuid-name': 'John Doe',
+      'field-uuid-email': 'john@example.com',
+      'field-uuid-consent': true,
+      'completion_time': 45
+    })
+  }
+);
+const data = await response.json();
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    'https://api.opnform.com/api/forms/my-form-slug/answer',
+    json={
+        'field-uuid-name': 'John Doe',
+        'field-uuid-email': 'john@example.com',
+        'field-uuid-consent': True,
+        'completion_time': 45
+    },
+    headers={'Accept': 'application/json'}
+)
+data = response.json()
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 Response
+{
+  "message": "Form submission saved.",
+  "submission_id": "a7b8c9d0-1234-5678-90ab-cdef12345678",
+  "is_first_submission": false,
+  "redirect": false
+}
+```
+
+```json 200 Partial Submission Response
+{
+  "message": "Partial submission saved",
+  "submission_hash": "a7b8c9d0-1234-5678-90ab-cdef12345678"
+}
+```
+
+```json 422 Validation Error
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "field-uuid-email": [
+      "The email field must be a valid email address."
+    ],
+    "field-uuid-name": [
+      "The name field is required."
+    ]
+  }
+}
+```
+</ResponseExample>
+
+## Processing Behavior
+
+### Synchronous vs Asynchronous
+
+- **Small forms**: Processed synchronously and return immediately
+- **Large forms**: May be queued for background processing
+
+### Partial Submissions
+
+For Pro forms with `enable_partial_submissions` enabled:
+
+1. Set `is_partial: true` in the request
+2. At least one field must have a value
+3. Field validation is skipped
+4. Returns a `submission_hash` for later updates
+5. To complete the submission, send another request with `submission_id` set
+
+### Editable Submissions
+
+For Pro forms with `editable_submissions` enabled:
+
+1. Include the `submission_id` (UUID or Hashid) in the request
+2. The existing submission will be updated instead of creating a new one
+3. All validation rules still apply
+
+## Validation
+
+The API validates:
+
+- **Required fields**: Based on form configuration and conditional logic
+- **Field types**: Email format, valid URLs, numeric ranges, etc.
+- **File uploads**: File size limits, allowed file types
+- **CAPTCHA**: If enabled on the form
+- **Custom validation**: Any custom validation rules defined in the form
+- **Conditional logic**: Fields are validated based on logic conditions
+
+## Notes
+
+- Field IDs (UUIDs) can be found in the form configuration via the [Get Form](/api-reference/forms/get-form) endpoint
+- File uploads must be completed before submission using the file upload endpoint
+- Rich text content is automatically sanitized for security
+- Phone numbers must use E.164 format for international validation
+- Date ranges require an array of exactly 2 dates
+- Multi-select fields accept either option IDs or option names

@@ -1,0 +1,145 @@
+---
+title: 'Delete Submission'
+description: 'Delete a single form submission'
+---
+
+## Endpoint
+
+<ParamField path="form_id" type="string" required>
+  The unique identifier of the form
+</ParamField>
+
+<ParamField path="submission_id" type="string" required>
+  The unique identifier of the submission to delete
+</ParamField>
+
+```http
+DELETE /api/open/forms/{form_id}/submissions/{submission_id}
+```
+
+## Authentication
+
+Requires authentication via Bearer token in the Authorization header.
+
+## Authorization
+
+You must have delete permission for this form. This typically means:
+- You are the form owner
+- You are a workspace member with admin or owner role
+
+## Response
+
+<ResponseField name="message" type="string">
+  Success message: "Record successfully removed."
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X DELETE "https://api.opnform.com/api/open/forms/123/submissions/1234" \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://api.opnform.com/api/open/forms/123/submissions/1234',
+  {
+    method: 'DELETE',
+    headers: {
+      'Authorization': 'Bearer YOUR_API_TOKEN'
+    }
+  }
+);
+const data = await response.json();
+```
+
+```python Python
+import requests
+
+response = requests.delete(
+    'https://api.opnform.com/api/open/forms/123/submissions/1234',
+    headers={'Authorization': 'Bearer YOUR_API_TOKEN'}
+)
+data = response.json()
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 Response
+{
+  "message": "Record successfully removed."
+}
+```
+
+```json 403 Forbidden
+{
+  "message": "This action is unauthorized."
+}
+```
+
+```json 404 Not Found
+{
+  "message": "No query results for model [App\\Models\\Forms\\FormSubmission]."
+}
+```
+</ResponseExample>
+
+## Bulk Delete
+
+To delete multiple submissions at once, use the bulk delete endpoint:
+
+```http
+POST /api/open/forms/{form_id}/submissions/multi
+```
+
+### Request Body
+
+<ParamField body="submissionIds" type="array" required>
+  Array of submission IDs (integers) to delete
+</ParamField>
+
+### Example
+
+```bash
+curl -X POST "https://api.opnform.com/api/open/forms/123/submissions/multi" \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "submissionIds": [1234, 1235, 1236]
+  }'
+```
+
+### Response
+
+```json
+{
+  "message": "Records successfully removed."
+}
+```
+
+## Deletion Behavior
+
+### What Gets Deleted
+
+- The submission record from the database
+- Associated file uploads (triggered by `FormSubmissionDeleting` event)
+- Submission metadata
+
+### What Persists
+
+- Form configuration and structure
+- Other submissions
+- Integration event logs (if applicable)
+
+### Bulk Deletion Process
+
+- Submissions are deleted in chunks of 100 for performance
+- Each submission deletion triggers the `FormSubmissionDeleting` event
+- The process is synchronous - the response returns after all deletions complete
+
+## Notes
+
+- Deletion is permanent and cannot be undone
+- File uploads associated with the submission are also deleted
+- The deletion triggers the `FormSubmissionDeleting` event for cleanup tasks
+- For bulk deletions, all submission IDs must belong to the specified form
+- The `submission_id` parameter is the internal numeric ID, not the public UUID identifier

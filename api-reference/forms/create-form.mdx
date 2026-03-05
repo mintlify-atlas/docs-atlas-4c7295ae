@@ -1,0 +1,323 @@
+---
+title: 'Create Form'
+api: 'POST /api/open/forms'
+description: 'Create a new form in a workspace'
+---
+
+Creates a new form with the specified configuration. The form will be created in the workspace specified by `workspace_id`.
+
+## Request Body
+
+<ParamField body="workspace_id" type="integer" required>
+  ID of the workspace where the form will be created
+</ParamField>
+
+<ParamField body="title" type="string" required>
+  Form title (max 60 characters)
+</ParamField>
+
+<ParamField body="description" type="string">
+  Form description (max 2000 characters)
+</ParamField>
+
+<ParamField body="properties" type="array" required>
+  Array of form field definitions. Each field must include `id`, `name`, `type`, and other field-specific properties.
+</ParamField>
+
+<ParamField body="visibility" type="string" required>
+  Form visibility: `public`, `draft`, or `closed`
+</ParamField>
+
+### Customization
+
+<ParamField body="language" type="string" required>
+  Form language code (e.g., `en`, `fr`, `es`, `de`)
+</ParamField>
+
+<ParamField body="theme" type="string" required>
+  Form theme: `default`, `simple`, `notion`, `minimal`, or `transparent`
+</ParamField>
+
+<ParamField body="dark_mode" type="string" required>
+  Dark mode setting: `auto`, `light`, or `dark`
+</ParamField>
+
+<ParamField body="color" type="string" required>
+  Primary color for the form (hex code)
+</ParamField>
+
+<ParamField body="size" type="string" required>
+  Form size: `sm`, `md`, or `lg`
+</ParamField>
+
+<ParamField body="border_radius" type="string" required>
+  Border radius style: `none`, `small`, or `full`
+</ParamField>
+
+<ParamField body="width" type="string" required>
+  Form width: `centered` or `full`
+</ParamField>
+
+<ParamField body="presentation_style" type="string" required>
+  Presentation style: `classic` or `focused`
+</ParamField>
+
+<ParamField body="font_family" type="string">
+  Custom font family
+</ParamField>
+
+<ParamField body="layout_rtl" type="boolean">
+  Enable right-to-left layout
+</ParamField>
+
+<ParamField body="uppercase_labels" type="boolean" required>
+  Display labels in uppercase
+</ParamField>
+
+<ParamField body="no_branding" type="boolean" required>
+  Remove OpnForm branding (Pro feature)
+</ParamField>
+
+<ParamField body="transparent_background" type="boolean" required>
+  Use transparent background
+</ParamField>
+
+<ParamField body="cover_picture" type="string">
+  URL of the cover image
+</ParamField>
+
+<ParamField body="cover_settings" type="object">
+  Cover image settings including focal point and brightness
+</ParamField>
+
+<ParamField body="logo_picture" type="string">
+  URL of the logo image
+</ParamField>
+
+<ParamField body="custom_code" type="string">
+  Custom JavaScript code
+</ParamField>
+
+<ParamField body="custom_css" type="string">
+  Custom CSS styles (CSS only, validated)
+</ParamField>
+
+<ParamField body="translations" type="object">
+  Custom translations for form text
+</ParamField>
+
+### Submission Settings
+
+<ParamField body="submit_button_text" type="string">
+  Custom submit button text (max 50 characters)
+</ParamField>
+
+<ParamField body="submitted_text" type="string">
+  Message displayed after submission (max 10000 characters, HTML allowed)
+</ParamField>
+
+<ParamField body="redirect_url" type="string">
+  URL to redirect after submission
+</ParamField>
+
+<ParamField body="re_fillable" type="boolean">
+  Allow users to submit multiple times
+</ParamField>
+
+<ParamField body="re_fill_button_text" type="string">
+  Text for the re-fill button (max 50 characters)
+</ParamField>
+
+<ParamField body="database_fields_update" type="array">
+  Fields to update when re-submitting
+</ParamField>
+
+<ParamField body="clear_empty_fields_on_update" type="boolean">
+  Clear empty fields on update
+</ParamField>
+
+<ParamField body="editable_submissions" type="boolean">
+  Allow users to edit their submissions
+</ParamField>
+
+<ParamField body="editable_submissions_button_text" type="string">
+  Text for the edit button (1-50 characters)
+</ParamField>
+
+<ParamField body="confetti_on_submission" type="boolean">
+  Show confetti animation on submission
+</ParamField>
+
+<ParamField body="show_progress_bar" type="boolean">
+  Display progress bar for multi-page forms
+</ParamField>
+
+<ParamField body="auto_save" type="boolean">
+  Enable auto-save for partial submissions
+</ParamField>
+
+<ParamField body="auto_focus" type="boolean">
+  Auto-focus first field on load
+</ParamField>
+
+<ParamField body="enable_partial_submissions" type="boolean">
+  Allow saving incomplete submissions
+</ParamField>
+
+<ParamField body="enable_ip_tracking" type="boolean">
+  Track submitter IP addresses
+</ParamField>
+
+### Form Limits
+
+<ParamField body="closes_at" type="string">
+  ISO 8601 timestamp when the form closes
+</ParamField>
+
+<ParamField body="closed_text" type="string">
+  Message displayed when form is closed
+</ParamField>
+
+<ParamField body="max_submissions_count" type="integer">
+  Maximum number of submissions allowed (min: 1)
+</ParamField>
+
+<ParamField body="max_submissions_reached_text" type="string">
+  Message displayed when max submissions reached
+</ParamField>
+
+### Security & Privacy
+
+<ParamField body="can_be_indexed" type="boolean">
+  Allow search engines to index the form
+</ParamField>
+
+<ParamField body="password" type="string">
+  Password to protect the form
+</ParamField>
+
+<ParamField body="use_captcha" type="boolean">
+  Enable CAPTCHA protection
+</ParamField>
+
+<ParamField body="captcha_provider" type="string">
+  CAPTCHA provider: `recaptcha` or `hcaptcha`
+</ParamField>
+
+### SEO
+
+<ParamField body="seo_meta" type="object">
+  Custom SEO metadata (title, description, image)
+</ParamField>
+
+<ParamField body="custom_domain" type="string">
+  Custom domain for the form
+</ParamField>
+
+<ParamField body="slug" type="string">
+  Custom slug for the form URL (self-hosted only)
+</ParamField>
+
+### Additional Settings
+
+<ParamField body="tags" type="array">
+  Array of tags for organizing forms
+</ParamField>
+
+<ParamField body="settings" type="object">
+  Additional form settings (e.g., navigation_arrows for multi-page forms)
+</ParamField>
+
+## Response
+
+Returns the created form object along with a success message.
+
+<ResponseField name="message" type="string">
+  Success message
+</ResponseField>
+
+<ResponseField name="form" type="object">
+  The created form object with all properties
+</ResponseField>
+
+<ResponseField name="users_first_form" type="boolean">
+  Whether this is the user's first form
+</ResponseField>
+
+## Example Request
+
+```bash
+curl -X POST "https://api.opnform.com/api/open/forms" \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "workspace_id": 1,
+    "title": "Contact Form",
+    "description": "Get in touch with us",
+    "properties": [
+      {
+        "id": "name",
+        "name": "Name",
+        "type": "text",
+        "required": true
+      },
+      {
+        "id": "email",
+        "name": "Email",
+        "type": "email",
+        "required": true
+      }
+    ],
+    "visibility": "public",
+    "language": "en",
+    "theme": "default",
+    "dark_mode": "auto",
+    "color": "#3B82F6",
+    "size": "md",
+    "border_radius": "small",
+    "width": "centered",
+    "presentation_style": "classic",
+    "uppercase_labels": false,
+    "no_branding": false,
+    "transparent_background": false,
+    "submitted_text": "Thank you for contacting us!",
+    "confetti_on_submission": true,
+    "auto_focus": true
+  }'
+```
+
+## Example Response
+
+```json
+{
+  "message": "Form created.",
+  "form": {
+    "id": 1,
+    "workspace_id": 1,
+    "slug": "contact-form-abc123",
+    "title": "Contact Form",
+    "description": "Get in touch with us",
+    "visibility": "public",
+    "properties": [
+      {
+        "id": "name",
+        "name": "Name",
+        "type": "text",
+        "required": true
+      },
+      {
+        "id": "email",
+        "name": "Email",
+        "type": "email",
+        "required": true
+      }
+    ],
+    "theme": "default",
+    "dark_mode": "auto",
+    "share_url": "https://opnform.com/forms/contact-form-abc123",
+    "created_at": "2024-01-15T10:30:00Z",
+    "updated_at": "2024-01-15T10:30:00Z"
+  },
+  "users_first_form": true
+}
+```

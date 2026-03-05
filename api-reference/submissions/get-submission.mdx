@@ -1,0 +1,143 @@
+---
+title: 'Get Submission'
+description: 'Retrieve a specific form submission'
+---
+
+## Endpoint
+
+<ParamField path="form" type="string" required>
+  The slug or UUID of the form
+</ParamField>
+
+<ParamField path="submission_id" type="string" required>
+  The public identifier of the submission (UUID or Hashid)
+</ParamField>
+
+```http
+GET /api/forms/{form}/submissions/{submission_id}
+```
+
+## Authentication
+
+This is a public endpoint but requires:
+- The form must be public (`visibility: 'public'`)
+- The form must have `editable_submissions` enabled (Pro feature)
+
+## Response
+
+Returns a single submission object.
+
+<ResponseField name="data" type="object">
+  Submission field data. Keys are field IDs (UUIDs), values are the submitted data.
+  
+  <Expandable title="Field Data">
+    <ResponseField name="[field_id]" type="mixed">
+      Field values keyed by field UUID. The value type depends on the field type:
+      - Text/email/URL: `string`
+      - Number/rating: `number`
+      - Checkbox: `boolean`
+      - Select: `string`
+      - Multi-select: `array`
+      - Files/signatures: `array` of objects with `file_url` and `file_name`
+      - Rich text: `string` (sanitized HTML)
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="completion_time" type="integer">
+  Time taken to complete the form in seconds
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X GET "https://api.opnform.com/api/forms/my-form-slug/submissions/a7b8c9d0-1234-5678-90ab-cdef12345678" \
+  -H "Accept: application/json"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://api.opnform.com/api/forms/my-form-slug/submissions/a7b8c9d0-1234-5678-90ab-cdef12345678',
+  {
+    headers: {
+      'Accept': 'application/json'
+    }
+  }
+);
+const data = await response.json();
+```
+
+```python Python
+import requests
+
+response = requests.get(
+    'https://api.opnform.com/api/forms/my-form-slug/submissions/a7b8c9d0-1234-5678-90ab-cdef12345678',
+    headers={'Accept': 'application/json'}
+)
+data = response.json()
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 Response
+{
+  "data": {
+    "field-uuid-1": "John Doe",
+    "field-uuid-2": "john@example.com",
+    "field-uuid-3": true,
+    "field-uuid-4": [
+      {
+        "file_url": "https://signed-url.com/file.pdf",
+        "file_name": "document.pdf"
+      }
+    ]
+  },
+  "completion_time": 45
+}
+```
+
+```json 404 Not Found
+{
+  "message": "Submission not found"
+}
+```
+
+```json 403 Forbidden
+{
+  "message": "This action is unauthorized."
+}
+```
+</ResponseExample>
+
+## Use Cases
+
+### Editable Forms
+
+This endpoint is primarily used for editable forms:
+
+1. User submits a form and receives a `submission_id`
+2. User can later retrieve their submission using this endpoint
+3. User can edit and resubmit using the [Update Submission](/api-reference/submissions/update-submission) endpoint
+
+### Pre-fill Forms
+
+You can use this endpoint to pre-fill a form with existing submission data:
+
+```javascript
+// Fetch existing submission
+const submission = await fetch(`/api/forms/${formSlug}/submissions/${submissionId}`);
+const data = await submission.json();
+
+// Pre-fill form fields
+Object.keys(data.data).forEach(fieldId => {
+  const field = document.querySelector(`[name="${fieldId}"]`);
+  if (field) field.value = data.data[fieldId];
+});
+```
+
+## Notes
+
+- File URLs in the response are signed and expire after 10 minutes
+- The submission is returned in "publicly accessed" mode, which excludes sensitive metadata
+- Only works for public forms with editable submissions enabled
+- Submission identifiers can be either UUIDs (new format) or Hashids (legacy format)
+- This endpoint does not require authentication, but the submission must belong to the specified form

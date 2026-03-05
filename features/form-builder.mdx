@@ -1,0 +1,272 @@
+---
+title: "Form Builder"
+description: "Create beautiful forms with OpnForm's intuitive drag-and-drop form builder"
+icon: "hammer"
+---
+
+## Overview
+
+OpnForm's form builder makes it easy to create professional forms without any coding knowledge. Whether you need a simple contact form or a complex multi-page survey, the builder provides all the tools you need.
+
+<CardGroup cols={2}>
+  <Card title="Drag & Drop Interface" icon="hand">
+    Add, reorder, and configure fields with an intuitive visual editor
+  </Card>
+  <Card title="Real-time Preview" icon="eye">
+    See exactly how your form will look as you build it
+  </Card>
+  <Card title="Multi-page Forms" icon="layer-group">
+    Break long forms into multiple pages for better user experience
+  </Card>
+  <Card title="Mobile Responsive" icon="mobile">
+    All forms automatically adapt to any screen size
+  </Card>
+</CardGroup>
+
+## Building Your First Form
+
+<Steps>
+  <Step title="Create a New Form">
+    Navigate to your workspace and click **Create Form** or use the AI form builder to generate a form from a description.
+  </Step>
+  
+  <Step title="Add Fields">
+    Click the **+** button or drag field types from the sidebar to add them to your form. Each field can be customized with specific options.
+  </Step>
+  
+  <Step title="Configure Settings">
+    Click on any field to open the settings panel where you can:
+    - Set field labels and descriptions
+    - Mark fields as required
+    - Add validation rules
+    - Configure field-specific options
+  </Step>
+  
+  <Step title="Customize & Publish">
+    Apply your branding, configure notifications, and publish your form to start collecting responses.
+  </Step>
+</Steps>
+
+## Form Presentation Modes
+
+OpnForm supports two distinct presentation styles:
+
+<Tabs>
+  <Tab title="Classic Mode">
+    **Classic Mode** displays all form fields on a single scrollable page (or multiple pages with page breaks).
+    
+    Perfect for:
+    - Multi-column layouts
+    - Forms with many fields
+    - Traditional form experiences
+    - Embedding in existing pages
+    
+    ```javascript
+    // Classic mode configuration in form settings
+    {
+      "presentation": "classic",
+      "width": "centered", // or "full"
+      "theme": "default"
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Focused Mode">
+    **Focused Mode** (also called "typeform-style") displays one question at a time for a distraction-free experience.
+    
+    Perfect for:
+    - Surveys and questionnaires
+    - Conversational forms
+    - Mobile-first experiences
+    - Higher completion rates
+    
+    Features:
+    - Automatic progress indicator
+    - Keyboard navigation (Enter to continue)
+    - Smooth transitions between questions
+    - Optimized for engagement
+  </Tab>
+</Tabs>
+
+## Field Management
+
+### Adding Fields
+
+<AccordionGroup>
+  <Accordion title="From the Field Sidebar">
+    Click **Add Field** to open the sidebar with all available field types. Click any field type to add it to your form at the current position.
+  </Accordion>
+  
+  <Accordion title="Quick Add Button">
+    Hover over any field in the editor to reveal quick action buttons:
+    - **+** Add a new field below
+    - **⚙️** Edit field settings
+    - **🗑️** Delete field
+  </Accordion>
+  
+  <Accordion title="Drag to Reorder">
+    Grab the handle icon on the right side of any field and drag it to reorder fields in your form.
+  </Accordion>
+</AccordionGroup>
+
+### Field Settings Panel
+
+Each field type has specific configuration options:
+
+<CodeGroup>
+```json Text Field Options
+{
+  "name": "full_name",
+  "type": "text",
+  "required": true,
+  "placeholder": "John Doe",
+  "help": "Enter your full legal name",
+  "multi_lines": false,
+  "max_char_limit": 2000
+}
+```
+
+```json Select Field Options
+{
+  "name": "country",
+  "type": "select",
+  "required": true,
+  "select": {
+    "options": [
+      {"name": "United States", "id": "us"},
+      {"name": "Canada", "id": "ca"},
+      {"name": "United Kingdom", "id": "uk"}
+    ]
+  },
+  "searchable": true
+}
+```
+
+```json File Upload Options
+{
+  "name": "documents",
+  "type": "files",
+  "required": false,
+  "multiple": true,
+  "camera_upload": true,
+  "allowed_file_types": "pdf,doc,docx",
+  "max_file_size": 10
+}
+```
+</CodeGroup>
+
+## Multi-Page Forms
+
+<Note>
+  Page breaks are only available in **Classic Mode**. In Focused Mode, each field automatically appears on its own screen.
+</Note>
+
+Create multi-page forms in Classic Mode by adding **Page Break** fields:
+
+1. Drag a **Page Break** field between sections
+2. Each page break creates a new page
+3. Add navigation buttons automatically appear
+4. Users can navigate forward/backward through pages
+
+**Benefits of multi-page forms:**
+- Reduce form abandonment by breaking complexity
+- Show progress indicators
+- Logical grouping of related fields
+- Better mobile experience
+
+## Form Structure
+
+### Understanding Properties
+
+OpnForm stores form fields as "properties" in a structured array:
+
+```javascript
+// Form structure example
+{
+  "title": "Contact Form",
+  "properties": [
+    {
+      "id": "name_field_123",
+      "type": "text",
+      "name": "full_name",
+      "required": true
+    },
+    {
+      "id": "email_field_456",
+      "type": "email",
+      "name": "email",
+      "required": true
+    }
+  ]
+}
+```
+
+Source: `client/stores/working_form.js:30`
+
+## Editor Features
+
+### Field Duplication
+
+Quickly duplicate a field with all its settings:
+1. Right-click on any field
+2. Select **Duplicate**
+3. The new field appears below with the same configuration
+
+### Copy/Paste Between Forms
+
+Copy field configurations between forms:
+- Copy fields from one form
+- Open another form
+- Paste the fields to reuse configurations
+
+### Keyboard Shortcuts
+
+<Info>
+  Use keyboard shortcuts to speed up form building:
+  - **Delete** - Remove selected field
+  - **Ctrl/Cmd + D** - Duplicate field
+  - **Ctrl/Cmd + Z** - Undo
+  - **Ctrl/Cmd + Shift + Z** - Redo
+</Info>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Clear Labels" icon="tag">
+    Use descriptive labels that clearly explain what information you need
+  </Card>
+  
+  <Card title="Help Text" icon="circle-info">
+    Add help text to clarify complex fields or provide examples
+  </Card>
+  
+  <Card title="Logical Order" icon="arrow-down-1-9">
+    Arrange fields in a logical sequence that matches user expectations
+  </Card>
+  
+  <Card title="Required Fields" icon="asterisk">
+    Only mark fields as required if you absolutely need that information
+  </Card>
+  
+  <Card title="Validation" icon="shield-check">
+    Use appropriate validation to ensure data quality
+  </Card>
+  
+  <Card title="Mobile First" icon="mobile-screen">
+    Always test your form on mobile devices before publishing
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+<CardGroup cols={3}>
+  <Card title="Field Types" icon="list" href="/features/field-types">
+    Explore all available field types and their options
+  </Card>
+  <Card title="Form Logic" icon="code-branch" href="/features/form-logic">
+    Add conditional logic to create dynamic forms
+  </Card>
+  <Card title="Customization" icon="palette" href="/features/customization">
+    Customize the look and feel of your forms
+  </Card>
+</CardGroup>

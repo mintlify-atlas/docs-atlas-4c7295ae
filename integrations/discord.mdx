@@ -1,0 +1,303 @@
+---
+title: 'Discord Integration'
+description: 'Send form submissions directly to Discord channels'
+icon: 'discord'
+---
+
+<Info>Discord integration is available on **OpnForm Pro** plans only.</Info>
+
+The Discord integration allows you to automatically post form submissions to Discord channels using webhooks. Get instant notifications when someone submits your form, right in your Discord server.
+
+## Prerequisites
+
+- OpnForm Pro subscription
+- Discord server where you have permission to manage webhooks
+- A Discord channel to receive notifications
+
+## Setup
+
+<Steps>
+  <Step title="Create Discord Webhook">
+    In your Discord server:
+    
+    1. Open **Server Settings**
+    2. Go to **Integrations**
+    3. Click **Webhooks** or **View Webhooks**
+    4. Click **New Webhook** or **Create Webhook**
+    5. Give it a name (e.g., "OpnForm Notifications")
+    6. Select the channel to post to
+    7. (Optional) Upload an avatar for the webhook
+    8. Click **Copy Webhook URL**
+  </Step>
+  
+  <Step title="Add Integration in OpnForm">
+    In your form editor:
+    
+    1. Go to **Integrations** tab
+    2. Select **Discord Notification**
+    3. Paste your Discord webhook URL
+  </Step>
+  
+  <Step title="Configure Notification Settings">
+    Customize what appears in your Discord messages:
+    
+    - **Custom Message**: Customize the notification text
+    - **Include Submission Data**: Show all form field values
+    - **Include Hidden Fields**: Show hidden fields in submission data
+    - **Link to Open Form**: Add link to view the public form
+    - **Link to Edit Form**: Add link to edit the form in OpnForm
+    - **Link to Edit Submission**: Add link to edit submission (if enabled)
+    - **Show Views & Submissions Count**: Display form statistics
+  </Step>
+  
+  <Step title="Test Your Integration">
+    Submit a test form to see the notification appear in Discord
+  </Step>
+</Steps>
+
+## Message Format
+
+Discord notifications are sent using [Discord's webhook format](https://discord.com/developers/docs/resources/webhook) with rich embeds.
+
+### Message Components
+
+1. **Content Message**: Customizable text announcing the submission
+2. **Embeds**: Rich formatted blocks for submission data
+3. **Color**: Automatically uses your form's color theme
+4. **Links**: Quick access to form and submissions
+
+### Example Discord Message
+
+```
+OpnForm
+Bot  12:34 PM
+
+🎉 New contact form submission from John Doe!
+
+┃ Name: John Doe
+┃ Email: [email protected]
+┃ Message: I'm interested in learning more about your services.
+┃ Priority: High
+
+┃ 👀 Views: 127
+┃ 🖊️ Submissions: 45
+
+┃ 🔗 Open Form - ✍️ Edit Form - ✍️ Edit Submission
+```
+
+## Custom Messages with Mentions
+
+You can use field values in your custom message using the mention syntax:
+
+```
+🎉 New submission from {{name}}!
+
+Priority: {{priority}}
+Email: {{email}}
+```
+
+The system will replace `{{field_name}}` with actual submitted values using OpnForm's MentionParser.
+
+## Implementation Details
+
+The Discord integration sends data using Discord's webhook format with embeds.
+
+### Payload Structure (Source)
+
+From `api/app/Integrations/Handlers/DiscordIntegration.php:36-101`:
+
+```php
+protected function getWebhookData(): array
+{
+    $settings = (array) $this->integrationData ?? [];
+    
+    // Build action links (Discord uses markdown links)
+    $externalLinks = [];
+    if (Arr::get($settings, 'link_open_form', true)) {
+        $externalLinks[] = '[**🔗 Open Form**](' . $this->form->share_url . ')';
+    }
+    if (Arr::get($settings, 'link_edit_form', true)) {
+        $editFormURL = front_url('forms/' . $this->form->slug . '/show');
+        $externalLinks[] = '[**✍️ Edit Form**](' . $editFormURL . ')';
+    }
+    
+    // Convert form color to Discord embed color
+    $color = hexdec(str_replace('#', '', $this->form->color));
+    
+    $blocks = [];
+    
+    // Add submission data embed
+    if (Arr::get($settings, 'include_submission_data', true)) {
+        $submissionString = '';
+        foreach ($formattedData as $field) {
+            $tmpVal = is_array($field['value']) ? implode(',', $field['value']) : $field['value'];
+            $submissionString .= '**' . ucfirst($field['name']) . '**: ' . $tmpVal . "\n";
+        }
+        $blocks[] = [
+            'type' => 'rich',
+            'color' => $color,
+            'description' => $submissionString,
+        ];
+    }
+    
+    return [
+        'content' => (new MentionParser($message, $formattedData))->parse(),
+        'tts' => false,
+        'username' => config('app.name'),
+        'avatar_url' => asset('img/logo.png'),
+        'embeds' => $blocks,
+    ];
+}
+```
+
+### Embed Color
+
+The Discord integration automatically converts your form's color (hex format) to Discord's decimal color format:
+
+```php
+$color = hexdec(str_replace('#', '', $this->form->color));
+```
+
+This ensures Discord embeds match your form's branding.
+
+## Configuration Options
+
+<ParamField path="discord_webhook_url" type="string" required>
+  Your Discord webhook URL. Must start with `https://discord.com/api/webhooks`
+</ParamField>
+
+<ParamField path="message" type="string" default="New form submission">
+  Custom message text. Supports field mentions using `{{field_name}}` syntax
+</ParamField>
+
+<ParamField path="include_submission_data" type="boolean" default="true">
+  Include all form field values in the embed
+</ParamField>
+
+<ParamField path="include_hidden_fields_submission_data" type="boolean" default="false">
+  Include hidden fields in the submission data embed
+</ParamField>
+
+<ParamField path="link_open_form" type="boolean" default="true">
+  Add a link to open the public form
+</ParamField>
+
+<ParamField path="link_edit_form" type="boolean" default="true">
+  Add a link to edit the form in OpnForm dashboard
+</ParamField>
+
+<ParamField path="link_edit_submission" type="boolean" default="true">
+  Add a link to edit the submission (only if editable submissions are enabled)
+</ParamField>
+
+<ParamField path="views_submissions_count" type="boolean" default="true">
+  Show form views and submissions count in the embed
+</ParamField>
+
+## Conditional Logic
+
+You can configure the Discord integration to only trigger when certain conditions are met:
+
+- Send to Discord only when "Priority" is "High"
+- Post to Discord when "Interested in demo" is checked
+- Filter based on any form field value
+
+Configure conditions in the integration settings using the logic builder.
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Notifications not appearing in Discord">
+    **Check webhook URL**: Verify the URL starts with `https://discord.com/api/webhooks` and is correct
+    
+    **Verify Pro subscription**: Discord integration requires OpnForm Pro
+    
+    **Check webhook status**: Ensure the webhook hasn't been deleted in Discord
+    
+    **Check conditional logic**: Ensure conditions are met for the integration to trigger
+    
+    **Review integration logs**: Check Form Settings → Integrations → Discord → View Events for error messages
+  </Accordion>
+  
+  <Accordion title="Message formatting issues">
+    **Use Discord markdown**: Discord uses standard markdown syntax:
+    - `**bold**` for bold text
+    - `*italic*` for italic text
+    - `__underline__` for underline
+    - Links: `[text](url)`
+    
+    **Field mentions**: Use `{{field_name}}` exactly as the field name appears in your form
+    
+    **Character limits**: Discord has limits:
+    - Content: 2000 characters
+    - Embed description: 4096 characters
+  </Accordion>
+  
+  <Accordion title="Webhook URL invalid error">
+    The webhook URL must:
+    - Start with `https://discord.com/api/webhooks`
+    - Be a valid webhook from Discord
+    - Not be deleted or disabled in Discord
+    
+    Create a new webhook if the old one is invalid.
+  </Accordion>
+  
+  <Accordion title="Embeds not showing color">
+    - Verify your form has a color set in the design settings
+    - The color is automatically converted from hex to Discord's decimal format
+    - If no color is set, embeds will use Discord's default gray
+  </Accordion>
+</AccordionGroup>
+
+## Best Practices
+
+<Card title="Channel Organization" icon="hashtag">
+  Create dedicated channels for different forms:
+  - `#contact-form-submissions`
+  - `#support-requests`
+  - `#event-registrations`
+  
+  Use Discord's channel categories to organize form notifications.
+</Card>
+
+<Card title="Custom Messages" icon="message">
+  Write contextual messages that help your team take action:
+  ```
+  🚨 High priority support request from {{customer_name}}
+  Issue: {{issue_type}}
+  Email: {{email}}
+  ```
+</Card>
+
+<Card title="Role Mentions" icon="at">
+  Mention roles in your custom message for urgent notifications:
+  ```
+  <@&123456789> New high-priority submission from {{name}}
+  ```
+  
+  Find role IDs in Discord Server Settings → Roles → Right-click role → Copy ID
+</Card>
+
+<Card title="Filter with Logic" icon="filter">
+  Use conditional logic to avoid notification fatigue:
+  - Only notify for high-priority submissions
+  - Route different submission types to different channels
+  - Filter out test submissions
+</Card>
+
+## Discord vs Slack
+
+Both integrations work similarly but have different message formats:
+
+| Feature | Discord | Slack |
+|---------|---------|-------|
+| Message Format | Embeds | Blocks |
+| Link Syntax | `[text](url)` | `<url\|text>` |
+| Color Support | Decimal color | Not used |
+| Character Limit | 2000 (content), 4096 (embed) | No strict limit |
+
+## Related Resources
+
+- [Discord Webhooks Documentation](https://discord.com/developers/docs/resources/webhook)
+- [Discord Markdown Guide](https://support.discord.com/hc/en-us/articles/210298617-Markdown-Text-101)
+- [OpnForm Conditional Logic](/features/logic)

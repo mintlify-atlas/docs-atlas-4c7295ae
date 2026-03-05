@@ -1,0 +1,289 @@
+---
+title: 'API Changelog'
+description: 'Track changes, updates, and improvements to the OpnForm API'
+---
+
+## Overview
+
+This changelog documents notable changes to the OpnForm API. We follow semantic versioning principles and maintain backward compatibility whenever possible.
+
+<Note>
+  For OpnForm product updates and new features, visit the [OpnForm Changelog](https://feedback.opnform.com/changelog).
+</Note>
+
+## Recent Changes
+
+### 2024-03 - API Key Scopes
+
+<Accordion title="Added granular permission scopes for API keys">
+  **Added:**
+  - New scope-based permission system for API keys
+  - `forms-read` and `forms-write` scopes
+  - `workspaces-read` and `workspaces-write` scopes
+  - `workspace-users-read` and `workspace-users-write` scopes
+  - `manage-integrations` scope
+  
+  **Changed:**
+  - API keys (Sanctum tokens) now enforce route whitelisting
+  - Attempting to access non-whitelisted routes returns 404
+  
+  **Migration:**
+  - Existing API keys maintain full access
+  - New keys should specify required scopes explicitly
+</Accordion>
+
+### 2024-02 - Two-Factor Authentication
+
+<Accordion title="Enhanced login flow with 2FA support">
+  **Added:**
+  - Two-factor authentication verification endpoint
+  - `pending_auth_token` in login response when 2FA is enabled
+  - Recovery code verification support
+  
+  **Changed:**
+  - Login endpoint now returns `pending_auth_token` instead of JWT when 2FA is required
+  - New `/api/auth/two-factor/verify` endpoint for completing 2FA
+  
+  **Breaking Changes:**
+  - Applications must handle the 2FA flow when `pending_auth_token` is returned
+</Accordion>
+
+### 2024-01 - Form Submission Export
+
+<Accordion title="Async export with job status tracking">
+  **Added:**
+  - `POST /api/open/forms/{form}/submissions/export` endpoint
+  - `GET /api/open/forms/{form}/submissions/export/status/{jobId}` endpoint
+  - Support for CSV and Excel export formats
+  
+  **Changed:**
+  - Export operations now run asynchronously
+  - Large exports no longer time out
+  
+  **Example:**
+  ```bash
+  # Start export
+  curl -X POST https://api.opnform.com/api/open/forms/{form}/submissions/export \
+    -H "Authorization: Bearer YOUR_API_KEY" \
+    -H "Content-Type: application/json" \
+    -d '{"format": "csv"}'
+  
+  # Check status
+  curl https://api.opnform.com/api/open/forms/{form}/submissions/export/status/job-123 \
+    -H "Authorization: Bearer YOUR_API_KEY"
+  ```
+</Accordion>
+
+### 2023-12 - Workspace User Management
+
+<Accordion title="Enhanced workspace collaboration features">
+  **Added:**
+  - Workspace invite system
+  - User role management (admin/editor/viewer)
+  - Bulk user operations
+  
+  **New Endpoints:**
+  - `GET /api/open/workspaces/{workspace}/invites` - List invites
+  - `POST /api/open/workspaces/{workspace}/invites/{id}/resend` - Resend invite
+  - `DELETE /api/open/workspaces/{workspace}/invites/{id}/cancel` - Cancel invite
+  - `PUT /api/open/workspaces/{workspace}/users/{user}/update-role` - Update role
+</Accordion>
+
+### 2023-11 - Form Integration Events
+
+<Accordion title="Integration event logging and replay">
+  **Added:**
+  - Event logging for webhook integrations
+  - `GET /api/open/forms/{form}/integrations/{id}/events` endpoint
+  - Retry failed webhooks from event log
+  
+  **Fields:**
+  - Event timestamp
+  - HTTP status code
+  - Request payload
+  - Response body
+  - Error messages
+</Accordion>
+
+### 2023-10 - Partial Form Submissions
+
+<Accordion title="Save progress and resume later">
+  **Added:**
+  - Support for partial/draft submissions
+  - `is_complete` flag on submissions
+  - Resume incomplete submissions
+  
+  **Changed:**
+  - Submissions can be saved without completing all required fields
+  - Validation only enforced when `is_complete: true`
+</Accordion>
+
+### 2023-09 - Rate Limiting
+
+<Accordion title="Implemented API rate limiting">
+  **Added:**
+  - 60 requests per minute rate limit per API key
+  - Rate limit headers in responses
+  
+  **Headers:**
+  - `X-RateLimit-Limit` - Maximum requests allowed
+  - `X-RateLimit-Remaining` - Remaining requests
+  - `Retry-After` - Seconds until reset (on 429 errors)
+  
+  **Response on Limit Exceeded:**
+  ```json
+  {
+    "message": "Too Many Requests"
+  }
+  ```
+  HTTP Status: `429 Too Many Requests`
+</Accordion>
+
+### 2023-08 - OAuth Integration
+
+<Accordion title="Third-party authentication support">
+  **Added:**
+  - Google OAuth authentication
+  - OAuth provider management
+  - Widget-based OAuth callback handling
+  
+  **New Endpoints:**
+  - `POST /api/oauth/connect/{provider}` - Initiate OAuth flow
+  - `POST /api/oauth/{provider}/callback` - Handle OAuth callback
+  - `DELETE /api/settings/providers/{provider}` - Disconnect provider
+</Accordion>
+
+### 2023-07 - OIDC SSO Enterprise
+
+<Accordion title="Enterprise SSO with OIDC">
+  **Added:**
+  - OpenID Connect (OIDC) SSO support
+  - OIDC connection management
+  - Domain-based SSO routing
+  - Role mapping from OIDC claims
+  
+  **New Endpoints:**
+  - `GET /api/open/workspaces/{workspace}/oidc-connections`
+  - `POST /api/open/workspaces/{workspace}/oidc-connections`
+  - `GET /api/auth/{slug}/redirect` - Initiate SSO
+  - `GET /api/auth/{slug}/callback` - Handle SSO callback
+</Accordion>
+
+## API Versioning
+
+OpnForm currently maintains a single API version. We follow these principles:
+
+<CardGroup cols={2}>
+  <Card title="Backward Compatibility" icon="shield">
+    We maintain backward compatibility for existing endpoints whenever possible.
+  </Card>
+  
+  <Card title="Deprecation Notice" icon="bell">
+    Breaking changes are announced at least 3 months in advance.
+  </Card>
+  
+  <Card title="Additive Changes" icon="plus">
+    New fields and endpoints are added without version changes.
+  </Card>
+  
+  <Card title="Migration Guides" icon="map">
+    Detailed migration guides provided for breaking changes.
+  </Card>
+</CardGroup>
+
+## Breaking Change Policy
+
+When breaking changes are necessary:
+
+1. **Announcement** - Posted in Discord, GitHub, and release notes
+2. **Deprecation Period** - Minimum 3 months before removal
+3. **Migration Guide** - Step-by-step instructions provided
+4. **Backward Compatibility** - Old behavior maintained during deprecation
+
+<Warning>
+  Subscribe to our [GitHub releases](https://github.com/OpnForm/OpnForm/releases) to stay informed about API changes.
+</Warning>
+
+## Deprecation Notices
+
+Currently, there are no deprecated API endpoints or features.
+
+## Upcoming Changes
+
+<Note>
+  These features are planned but not yet available. Specifications may change.
+</Note>
+
+### Q2 2024 - Planned
+
+<AccordionGroup>
+  <Accordion title="Webhooks v2" icon="webhook">
+    Enhanced webhook system with:
+    - Automatic retry with exponential backoff
+    - Signature verification (HMAC)
+    - Event filtering and subscriptions
+    - Delivery status dashboard
+  </Accordion>
+  
+  <Accordion title="GraphQL API" icon="diagram-project">
+    GraphQL endpoint for flexible data queries:
+    - Single endpoint for all resources
+    - Nested resource fetching
+    - Field-level selection
+    - Real-time subscriptions
+  </Accordion>
+  
+  <Accordion title="Advanced Filtering" icon="filter">
+    Enhanced list endpoints with:
+    - Complex query filters
+    - Full-text search
+    - Date range filtering
+    - Custom field filtering
+  </Accordion>
+</AccordionGroup>
+
+## Request Features
+
+Have a feature request or API need?
+
+<CardGroup cols={2}>
+  <Card
+    title="GitHub Discussions"
+    icon="github"
+    href="https://github.com/OpnForm/OpnForm/discussions"
+  >
+    Share your API feature ideas
+  </Card>
+  <Card
+    title="Discord Community"
+    icon="discord"
+    href="https://discord.gg/YTSjU2a9TS"
+  >
+    Discuss with the community
+  </Card>
+</CardGroup>
+
+## Stay Updated
+
+<Steps>
+  <Step title="Watch GitHub Repository">
+    Star and watch [OpnForm/OpnForm](https://github.com/OpnForm/OpnForm) for release notifications.
+  </Step>
+  
+  <Step title="Join Discord">
+    Join our [Discord server](https://discord.gg/YTSjU2a9TS) for announcements and discussions.
+  </Step>
+  
+  <Step title="Subscribe to Changelog">
+    Follow the [OpnForm Changelog](https://feedback.opnform.com/changelog) for product updates.
+  </Step>
+</Steps>
+
+## API Support
+
+Need help with API changes?
+
+- **Documentation**: Check our [API Reference](/api-reference/introduction)
+- **Discord**: Join [#api-help channel](https://discord.gg/YTSjU2a9TS)
+- **GitHub Issues**: Report bugs at [OpnForm Issues](https://github.com/OpnForm/OpnForm/issues)
+- **Email**: Contact support@opnform.com for enterprise support

@@ -1,0 +1,143 @@
+---
+title: "List Form Integrations"
+api: "GET /api/open/workspaces/{workspaceId}/forms/{formId}/integration"
+description: "Retrieve all integrations configured for a specific form"
+---
+
+This endpoint returns all integrations (webhooks, email notifications, Slack, Discord, etc.) configured for a form, including their status, configuration, and associated OAuth providers.
+
+## Authentication
+
+Requires authentication via Bearer token or Sanctum session.
+
+## Authorization
+
+The authenticated user must have the `manageIntegrations` permission for the form, which requires:
+- User must be a member of the workspace that owns the form
+- Form must belong to the specified workspace
+
+## Path Parameters
+
+<ParamField path="workspaceId" type="string" required>
+  The ID of the workspace
+</ParamField>
+
+<ParamField path="formId" type="string" required>
+  The ID of the form
+</ParamField>
+
+## Response
+
+<ResponseField name="data" type="array">
+  Array of form integration objects
+  
+  <Expandable title="Integration Object">
+    <ResponseField name="id" type="integer">
+      Unique identifier for the integration
+    </ResponseField>
+    
+    <ResponseField name="form_id" type="integer">
+      ID of the associated form
+    </ResponseField>
+    
+    <ResponseField name="status" type="string">
+      Integration status: `active` or `inactive`
+    </ResponseField>
+    
+    <ResponseField name="integration_id" type="string">
+      Type of integration: `webhook`, `email`, `slack`, `discord`, `telegram`, `zapier`, `n8n`, `activepieces`, `google_sheets`
+    </ResponseField>
+    
+    <ResponseField name="logic" type="object">
+      Conditional logic rules for when the integration should trigger
+    </ResponseField>
+    
+    <ResponseField name="data" type="object">
+      Integration-specific configuration data (e.g., webhook URL, email addresses, channel IDs)
+    </ResponseField>
+    
+    <ResponseField name="oauth_id" type="integer" optional>
+      ID of the OAuth provider if the integration requires OAuth authentication
+    </ResponseField>
+    
+    <ResponseField name="provider" type="object" optional>
+      OAuth provider details if applicable
+      
+      <Expandable title="Provider Object">
+        <ResponseField name="id" type="integer">
+          OAuth provider ID
+        </ResponseField>
+        
+        <ResponseField name="provider" type="string">
+          OAuth provider name (e.g., `google`, `slack`)
+        </ResponseField>
+        
+        <ResponseField name="user" type="object">
+          User who connected the OAuth account
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    
+    <ResponseField name="created_at" type="string">
+      ISO 8601 timestamp of when the integration was created
+    </ResponseField>
+    
+    <ResponseField name="updated_at" type="string">
+      ISO 8601 timestamp of when the integration was last updated
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseExample>
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "form_id": 123,
+      "status": "active",
+      "integration_id": "webhook",
+      "logic": null,
+      "data": {
+        "webhook_url": "https://example.com/webhook",
+        "webhook_secret": "whsec_abc123...",
+        "webhook_headers": {
+          "X-Custom-Header": "value"
+        }
+      },
+      "oauth_id": null,
+      "provider": null,
+      "created_at": "2024-01-15T10:30:00.000000Z",
+      "updated_at": "2024-01-15T10:30:00.000000Z"
+    },
+    {
+      "id": 2,
+      "form_id": 123,
+      "status": "active",
+      "integration_id": "email",
+      "logic": null,
+      "data": {
+        "email": "notifications@example.com",
+        "subject": "New Form Submission"
+      },
+      "oauth_id": null,
+      "provider": null,
+      "created_at": "2024-01-16T14:20:00.000000Z",
+      "updated_at": "2024-01-16T14:20:00.000000Z"
+    }
+  ]
+}
+```
+</ResponseExample>
+
+## Available Integration Types
+
+- **webhook** - Custom webhook notifications (free)
+- **email** - Email notifications (free)
+- **slack** - Slack notifications (Pro)
+- **discord** - Discord notifications (Pro)
+- **telegram** - Telegram notifications (Pro)
+- **zapier** - Zapier integration (free, external)
+- **n8n** - n8n integration (free, external)
+- **activepieces** - Activepieces integration (free, external)
+- **google_sheets** - Google Sheets integration (free, requires OAuth)

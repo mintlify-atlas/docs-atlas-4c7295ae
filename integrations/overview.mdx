@@ -1,0 +1,131 @@
+---
+title: 'Integrations Overview'
+description: 'Connect OpnForm with your favorite tools and automate your workflows'
+icon: 'puzzle-piece'
+---
+
+OpnForm offers a comprehensive set of integrations to help you automate workflows and connect your forms with the tools you already use. All form submissions can trigger actions in external services, enabling powerful automation without writing code.
+
+## Integration Categories
+
+Integrations are organized into three main categories:
+
+### Notifications
+
+Get notified instantly when someone submits your form:
+
+<CardGroup cols={2}>
+  <Card title="Email Notifications" icon="envelope" href="/integrations/email-notifications">
+    Send custom email notifications to multiple recipients
+  </Card>
+  <Card title="Slack" icon="slack" href="/integrations/slack" iconType="solid">
+    Post form submissions to Slack channels (Pro)
+  </Card>
+  <Card title="Discord" icon="discord" href="/integrations/discord" iconType="solid">
+    Send submissions to Discord channels (Pro)
+  </Card>
+</CardGroup>
+
+### Automation
+
+Connect OpnForm with automation platforms:
+
+<CardGroup cols={2}>
+  <Card title="Webhooks" icon="webhook" href="/integrations/webhooks">
+    Send submission data to any URL endpoint
+  </Card>
+  <Card title="Zapier" icon="bolt" href="/integrations/zapier">
+    Connect with 5,000+ apps via Zapier
+  </Card>
+</CardGroup>
+
+### Databases
+
+Automatically store submissions in spreadsheets:
+
+<Card title="Google Sheets" icon="table" href="/integrations/google-sheets">
+  Automatically sync submissions to Google Sheets
+</Card>
+
+## Integration Features
+
+### Conditional Logic
+
+All integrations support conditional logic, allowing you to control when they should trigger based on form field values. This enables sophisticated workflows like:
+
+- Send different notifications based on user selections
+- Route submissions to different systems based on criteria
+- Filter which submissions get processed
+
+### Multiple Integrations
+
+You can add multiple integrations to a single form. For example:
+
+- Send email notifications to your team
+- Post to a Slack channel
+- Store data in Google Sheets
+- Trigger a webhook for custom processing
+
+All integrations will execute independently when a form is submitted.
+
+### Error Handling
+
+OpnForm automatically tracks integration execution status:
+
+- **Success**: Integration executed successfully
+- **Error**: Integration failed with error details logged
+
+You can view integration logs in the form's integration settings to troubleshoot issues.
+
+## Getting Started
+
+<Steps>
+  <Step title="Open your form">
+    Navigate to the form you want to add integrations to
+  </Step>
+  
+  <Step title="Go to Integrations">
+    Click on the **Integrations** tab in the form editor
+  </Step>
+  
+  <Step title="Choose an integration">
+    Select the integration you want to add from the available options
+  </Step>
+  
+  <Step title="Configure settings">
+    Fill in the required configuration (webhook URL, email addresses, etc.)
+  </Step>
+  
+  <Step title="Test it">
+    Submit a test form to verify your integration works correctly
+  </Step>
+</Steps>
+
+## Pro Features
+
+Some integrations require an OpnForm Pro subscription:
+
+- **Slack Integration**: Post to Slack channels
+- **Discord Integration**: Send to Discord webhooks
+- **Advanced Email**: Send to multiple recipients and use custom sender addresses
+
+Free plan users have access to basic email notifications and webhooks.
+
+## Next Steps
+
+Explore specific integrations:
+
+<CardGroup cols={2}>
+  <Card title="Webhooks" icon="webhook" href="/integrations/webhooks">
+    Learn about webhook payload formats and security
+  </Card>
+  <Card title="Email Notifications" icon="envelope" href="/integrations/email-notifications">
+    Set up custom email notifications
+  </Card>
+  <Card title="Google Sheets" icon="table" href="/integrations/google-sheets">
+    Sync submissions to spreadsheets
+  </Card>
+  <Card title="Zapier" icon="bolt" href="/integrations/zapier">
+    Connect with thousands of apps
+  </Card>
+</CardGroup>

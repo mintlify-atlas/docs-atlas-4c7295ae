@@ -1,0 +1,44 @@
+---
+title: 'Delete Form'
+api: 'DELETE /api/open/forms/{form}'
+description: 'Delete a form permanently'
+---
+
+Permanently deletes a form and all associated data including submissions, views, statistics, and integrations. This action cannot be undone.
+
+## Path Parameters
+
+<ParamField path="form" type="string" required>
+  Form ID or slug
+</ParamField>
+
+## Response
+
+Returns a success message confirming the deletion.
+
+<ResponseField name="message" type="string">
+  Confirmation message
+</ResponseField>
+
+## Example Request
+
+```bash
+curl -X DELETE "https://api.opnform.com/api/open/forms/1" \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+
+## Example Response
+
+```json
+{
+  "message": "Form was deleted."
+}
+```
+
+## Notes
+
+- This operation is permanent and cannot be undone
+- All form submissions will be deleted
+- All form integrations (webhooks, Zapier connections, etc.) will be automatically removed
+- Form views and statistics will be deleted
+- You must be the owner of the workspace to delete forms

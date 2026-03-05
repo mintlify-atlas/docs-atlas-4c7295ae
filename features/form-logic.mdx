@@ -1,0 +1,556 @@
+---
+title: 'Form Logic'
+description: 'Create dynamic, intelligent forms with conditional logic and branching'
+icon: 'code-branch'
+---
+
+## Overview
+
+Form Logic allows you to create dynamic, personalized forms that adapt based on user responses. Show or hide fields, skip pages, and create complex branching logic without writing code.
+
+<CardGroup cols={2}>
+  <Card title="Conditional Fields" icon="eye">
+    Show or hide fields based on previous answers
+  </Card>
+  <Card title="Smart Branching" icon="code-branch">
+    Guide users through different paths based on their responses
+  </Card>
+  <Card title="Dynamic Validation" icon="shield">
+    Apply different rules depending on context
+  </Card>
+  <Card title="Better UX" icon="sparkles">
+    Only show relevant fields to each respondent
+  </Card>
+</CardGroup>
+
+## How Form Logic Works
+
+Form Logic uses **conditions** and **actions** to create dynamic behavior:
+
+1. **Set Conditions**: Define when logic should trigger ("if this happens...")
+2. **Define Actions**: Specify what should happen ("then do this...")
+
+```mermaid
+graph LR
+    A[User Response] --> B{Condition Met?}
+    B -->|Yes| C[Execute Action]
+    B -->|No| D[Continue Normally]
+    C --> E[Show/Hide Fields]
+```
+
+## Accessing Form Logic
+
+To add logic to a field:
+
+<Steps>
+  <Step title="Select a Field">
+    Click on the field you want to add logic to
+  </Step>
+  
+  <Step title="Open Logic Editor">
+    In the field settings panel, scroll to the **Logic** section
+  </Step>
+  
+  <Step title="Add Conditions">
+    Click **Add rule** under "When following condition(s) are true"
+  </Step>
+  
+  <Step title="Define Actions">
+    Choose what happens when conditions are met (show, hide, require, etc.)
+  </Step>
+</Steps>
+
+Source: `client/components/open/forms/components/form-logic-components/FormBlockLogicEditor.vue:1`
+
+## Building Conditions
+
+### Condition Structure
+
+Each condition compares a field value against a specific criteria:
+
+```json
+{
+  "conditions": {
+    "operatorIdentifier": "and",
+    "children": [
+      {
+        "identifier": "field_id_123",
+        "value": {
+          "operator": "equals",
+          "property_meta": {
+            "id": "field_id_123",
+            "type": "select"
+          },
+          "value": "yes"
+        }
+      }
+    ]
+  }
+}
+```
+
+### Condition Operators
+
+<Tabs>
+  <Tab title="Text Operators">
+    For text, email, and URL fields:
+    
+    - **equals** - Exact match
+    - **does not equal** - Not an exact match
+    - **contains** - Contains substring
+    - **does not contain** - Doesn't contain substring
+    - **starts with** - Begins with text
+    - **ends with** - Ends with text
+    - **is empty** - Field is blank
+    - **is not empty** - Field has value
+    
+    ```json
+    {
+      "operator": "contains",
+      "value": "urgent"
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Number Operators">
+    For number, rating, scale, and slider fields:
+    
+    - **equals** - Exact value
+    - **does not equal** - Not exact value
+    - **greater than** - Larger than value
+    - **greater than or equal** - At least value
+    - **less than** - Smaller than value
+    - **less than or equal** - At most value
+    - **is empty** - No value entered
+    - **is not empty** - Has value
+    
+    ```json
+    {
+      "operator": "greater_than",
+      "value": 100
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Select Operators">
+    For select, radio, multi-select, and checkbox fields:
+    
+    - **equals** - Selected option matches
+    - **does not equal** - Selected option doesn't match
+    - **contains** - Contains option (multi-select)
+    - **does not contain** - Doesn't contain option
+    - **is empty** - Nothing selected
+    - **is not empty** - Something selected
+    
+    ```json
+    {
+      "operator": "contains",
+      "value": ["option_1", "option_2"]
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Date Operators">
+    For date fields:
+    
+    - **equals** - Same date
+    - **before** - Earlier than date
+    - **after** - Later than date
+    - **is empty** - No date selected
+    - **is not empty** - Date selected
+    
+    ```json
+    {
+      "operator": "after",
+      "value": "2024-01-01"
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Boolean Operators">
+    For checkbox and toggle fields:
+    
+    - **is checked** - Box is checked
+    - **is not checked** - Box is unchecked
+    
+    ```json
+    {
+      "operator": "is_checked"
+    }
+    ```
+  </Tab>
+</Tabs>
+
+### Combining Conditions
+
+Use logical operators to combine multiple conditions:
+
+<AccordionGroup>
+  <Accordion title="AND - All conditions must be true">
+    All specified conditions must be met.
+    
+    **Example**: Show discount field if user is a student AND age is under 25
+    
+    ```json
+    {
+      "operatorIdentifier": "and",
+      "children": [
+        {"field": "is_student", "operator": "is_checked"},
+        {"field": "age", "operator": "less_than", "value": 25}
+      ]
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="OR - Any condition must be true">
+    At least one condition must be met.
+    
+    **Example**: Show VIP section if user is premium member OR annual subscriber
+    
+    ```json
+    {
+      "operatorIdentifier": "or",
+      "children": [
+        {"field": "membership", "operator": "equals", "value": "premium"},
+        {"field": "subscription", "operator": "equals", "value": "annual"}
+      ]
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Logic Actions
+
+Once conditions are met, specify what should happen:
+
+### Visibility Actions
+
+<Tabs>
+  <Tab title="Show Field">
+    **Make field visible**
+    
+    Display a hidden field when conditions are met.
+    
+    ```json
+    {
+      "action": "show-block"
+    }
+    ```
+    
+    **Use case**: Show "Company Name" field only if user selects "Business" account type
+  </Tab>
+  
+  <Tab title="Hide Field">
+    **Hide visible field**
+    
+    Hide a field when conditions are met.
+    
+    ```json
+    {
+      "action": "hide-block"
+    }
+    ```
+    
+    **Use case**: Hide payment options if user selected "Free Plan"
+  </Tab>
+</Tabs>
+
+### Requirement Actions
+
+<Tabs>
+  <Tab title="Make Required">
+    **Make field required**
+    
+    Dynamically require a field based on conditions.
+    
+    ```json
+    {
+      "action": "require-answer"
+    }
+    ```
+    
+    **Use case**: Require phone number only if user selects "Call me back"
+  </Tab>
+  
+  <Tab title="Make Optional">
+    **Remove required status**
+    
+    Make a previously required field optional.
+    
+    ```json
+    {
+      "action": "make-optional"
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Common Logic Patterns
+
+### Pattern 1: Conditional Required Fields
+
+Make fields required only when relevant:
+
+<CodeGroup>
+```json Event Registration
+{
+  "conditions": {
+    "field": "attendance",
+    "operator": "equals",
+    "value": "in-person"
+  },
+  "actions": [
+    {
+      "action": "require-answer",
+      "target": "address_field"
+    },
+    {
+      "action": "require-answer",
+      "target": "parking_field"
+    }
+  ]
+}
+```
+
+```json Job Application
+{
+  "conditions": {
+    "field": "has_experience",
+    "operator": "is_checked"
+  },
+  "actions": [
+    {
+      "action": "show-block",
+      "target": "years_experience"
+    },
+    {
+      "action": "show-block",
+      "target": "previous_employer"
+    }
+  ]
+}
+```
+</CodeGroup>
+
+### Pattern 2: Branching Paths
+
+Guide users down different paths:
+
+```json Order Form
+{
+  "if": {
+    "field": "product_type",
+    "operator": "equals",
+    "value": "custom"
+  },
+  "then": [
+    {"show": "custom_specifications"},
+    {"show": "design_upload"},
+    {"require": "design_upload"}
+  ]
+}
+```
+
+### Pattern 3: Progressive Disclosure
+
+Reveal fields gradually as user progresses:
+
+```json Survey Logic
+{
+  "step_1": {
+    "if_satisfied": "show_recommendations",
+    "if_dissatisfied": "show_feedback_form"
+  },
+  "step_2": {
+    "if_provided_feedback": "show_contact_preference"
+  }
+}
+```
+
+### Pattern 4: Skip Logic
+
+Skip irrelevant sections:
+
+```json Medical Form
+{
+  "conditions": {
+    "field": "takes_medication",
+    "operator": "is_not_checked"
+  },
+  "actions": [
+    {"hide": "medication_list"},
+    {"hide": "dosage"},
+    {"hide": "frequency"}
+  ]
+}
+```
+
+## Integration Logic
+
+Apply logic to integrations (webhooks, email notifications, etc.):
+
+```json Conditional Webhook
+{
+  "integration": "webhook",
+  "conditions": {
+    "field": "order_total",
+    "operator": "greater_than",
+    "value": 1000
+  },
+  "webhook_url": "https://api.example.com/high-value-orders"
+}
+```
+
+Source: `api/app/Rules/IntegrationLogicRule.php:1`
+
+## Logic Management
+
+### Copy Logic Between Fields
+
+<Steps>
+  <Step title="Open Logic Editor">
+    Select field with existing logic
+  </Step>
+  
+  <Step title="Copy From">
+    Click **Copy from** button and select source field
+  </Step>
+  
+  <Step title="Adjust Conditions">
+    Modify copied conditions as needed
+  </Step>
+</Steps>
+
+Source: `client/components/open/forms/components/form-logic-components/FormBlockLogicEditor.vue:13`
+
+### Copy Logic to Multiple Fields
+
+1. Configure logic on one field
+2. Click **Copy to** button
+3. Select multiple target fields
+4. Logic is applied to all selected fields
+
+### Clear Logic
+
+Remove all logic from a field:
+
+1. Open field logic editor
+2. Click **Clear** button
+3. Confirm deletion
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Start Simple" icon="seedling">
+    Begin with simple conditions, add complexity gradually
+  </Card>
+  
+  <Card title="Test Thoroughly" icon="vial">
+    Test all logic paths with different input combinations
+  </Card>
+  
+  <Card title="Provide Defaults" icon="check">
+    Set sensible default visibility states
+  </Card>
+  
+  <Card title="Document Logic" icon="book">
+    Add comments explaining complex logic chains
+  </Card>
+  
+  <Card title="Use Clear Names" icon="tag">
+    Name fields clearly so logic is easy to understand
+  </Card>
+  
+  <Card title="Avoid Circular Logic" icon="arrows-rotate">
+    Don't create conditions that depend on each other
+  </Card>
+</CardGroup>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Logic not triggering">
+    **Possible causes:**
+    - Field names changed after logic was created
+    - Operator doesn't match value type
+    - Multiple AND conditions not all met
+    - Field dependencies not loaded yet
+    
+    **Solution**: Check condition configuration and test with known values
+  </Accordion>
+  
+  <Accordion title="Circular dependencies">
+    **Problem**: Field A shows Field B, which shows Field A
+    
+    **Solution**: Restructure logic to avoid circular references
+  </Accordion>
+  
+  <Accordion title="Logic conflicts">
+    **Problem**: Multiple logic rules conflict (one shows, one hides)
+    
+    **Solution**: Review all logic rules on the field and ensure they don't contradict
+  </Accordion>
+</AccordionGroup>
+
+## Advanced Features
+
+### Form Logic Property Resolver
+
+OpnForm's backend resolves logic server-side for security:
+
+```php
+// api/app/Service/Forms/FormLogicPropertyResolver.php
+class FormLogicPropertyResolver
+{
+    public function resolve($properties, $data)
+    {
+        // Evaluates conditions
+        // Applies visibility rules
+        // Returns filtered properties
+    }
+}
+```
+
+This ensures users can't bypass logic by manipulating client-side code.
+
+### Testing Logic
+
+Test your form logic:
+
+<Steps>
+  <Step title="Preview Mode">
+    Use preview mode to test all logic paths
+  </Step>
+  
+  <Step title="Test Data">
+    Prepare test scenarios covering all conditions
+  </Step>
+  
+  <Step title="Edge Cases">
+    Test empty values, extreme values, and unusual combinations
+  </Step>
+  
+  <Step title="Multiple Devices">
+    Test on mobile and desktop to ensure logic works everywhere
+  </Step>
+</Steps>
+
+## Help & Resources
+
+<Card title="Logic Help Article" icon="circle-question" href="#">
+  Click the **?** icon in the logic editor to access detailed help documentation
+</Card>
+
+## Next Steps
+
+<CardGroup cols={3}>
+  <Card title="Field Types" icon="list" href="/features/field-types">
+    Learn about all field types you can use with logic
+  </Card>
+  <Card title="Integrations" icon="plug" href="/features/integrations">
+    Apply logic to integrations and webhooks
+  </Card>
+  <Card title="Templates" icon="layer-group" href="/features/templates">
+    Explore forms with pre-configured logic
+  </Card>
+</CardGroup>

@@ -1,0 +1,271 @@
+---
+title: "Leave Workspace"
+api: "DELETE /api/open/workspaces/{workspaceId}/leave"
+description: "Remove yourself from a workspace"
+---
+
+This endpoint allows the authenticated user to remove themselves from a workspace. Use this when you no longer need access to a workspace.
+
+## Authentication
+
+Requires authentication via Bearer token or Sanctum session.
+
+## Authorization
+
+The authenticated user must have the `view` permission for the workspace (i.e., must be a member of the workspace).
+
+## Path Parameters
+
+<ParamField path="workspaceId" type="string" required>
+  The ID of the workspace to leave
+</ParamField>
+
+## Behavior
+
+- You are immediately removed from the workspace
+- You lose all access to the workspace's forms, submissions, and settings
+- If this was your only workspace, a new default workspace is created for you
+- Forms you created remain in the workspace
+- Your historical data (submissions, changes) remain intact
+
+## Response
+
+<ResponseField name="message" type="string">
+  Success message confirming you left the workspace
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X DELETE https://api.opnform.com/api/open/workspaces/123/leave \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://api.opnform.com/api/open/workspaces/123/leave',
+  {
+    method: 'DELETE',
+    headers: {
+      'Authorization': 'Bearer YOUR_API_TOKEN'
+    }
+  }
+);
+
+const data = await response.json();
+console.log(data.message);
+```
+
+```python Python
+import requests
+
+response = requests.delete(
+    'https://api.opnform.com/api/open/workspaces/123/leave',
+    headers={'Authorization': 'Bearer YOUR_API_TOKEN'}
+)
+
+data = response.json()
+print(data['message'])
+```
+</RequestExample>
+
+<ResponseExample>
+```json Success
+{
+  "message": "You have left the workspace successfully."
+}
+```
+
+```json Not a Member
+{
+  "message": "This action is unauthorized."
+}
+```
+
+```json Unauthenticated
+{
+  "message": "Unauthenticated."
+}
+```
+</ResponseExample>
+
+## Important Notes
+
+### Automatic Workspace Creation
+
+If you leave your only workspace:
+- A new default workspace is automatically created for you
+- This ensures you always have at least one workspace
+- The new workspace is empty and uses default settings
+- You are the sole admin of the new workspace
+
+### Forms and Data
+
+- **Your forms**: Forms you created remain in the workspace after you leave
+- **Your data**: Historical data, submissions, and audit logs are retained
+- **Integrations**: Integrations you configured continue to work unless they use your OAuth connections
+- **OAuth connections**: OAuth providers you connected (Google Sheets, etc.) may need to be reconfigured by another admin
+
+### Cannot Rejoin Automatically
+
+After leaving a workspace:
+- You cannot rejoin automatically
+- A workspace admin must re-invite you using [Add Workspace User](/api-reference/workspace-users/add-workspace-user)
+- You will lose your previous role and the admin can assign a new role
+
+### Last Admin Warning
+
+If you are the last admin in a workspace:
+- **Consider promoting another user to admin first**
+- Leaving as the last admin can lock the workspace from admin functions
+- Other users won't be able to invite new members or manage settings
+
+Best practice: Before leaving, promote at least one other user to admin.
+
+### Billing Impact
+
+- Leaving a workspace does not cancel its subscription
+- If you were the billing contact, the workspace may need to update billing details
+- Your personal workspace subscription (if any) is unaffected
+
+## Use Cases
+
+### Contractor Leaving
+
+A contractor who finished their work can remove themselves:
+
+```bash
+curl -X DELETE https://api.opnform.com/api/open/workspaces/123/leave \
+  -H "Authorization: Bearer CONTRACTOR_TOKEN"
+```
+
+### Employee Offboarding
+
+An employee leaving the company removes their own access:
+
+```javascript
+// User clicks "Leave Workspace" in the UI
+async function leaveWorkspace(workspaceId) {
+  const confirmed = confirm(
+    'Are you sure you want to leave this workspace? You will need to be re-invited to regain access.'
+  );
+  
+  if (confirmed) {
+    const response = await fetch(
+      `https://api.opnform.com/api/open/workspaces/${workspaceId}/leave`,
+      {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${userToken}`
+        }
+      }
+    );
+    
+    const data = await response.json();
+    alert(data.message);
+    
+    // Redirect to dashboard
+    window.location.href = '/dashboard';
+  }
+}
+```
+
+### Bulk Leave (Cleanup)
+
+Leave multiple workspaces at once:
+
+```python
+import requests
+
+def leave_multiple_workspaces(workspace_ids, token):
+    """Leave multiple workspaces in bulk"""
+    for workspace_id in workspace_ids:
+        response = requests.delete(
+            f'https://api.opnform.com/api/open/workspaces/{workspace_id}/leave',
+            headers={'Authorization': f'Bearer {token}'}
+        )
+        
+        if response.status_code == 200:
+            print(f'Left workspace {workspace_id}')
+        else:
+            print(f'Failed to leave workspace {workspace_id}: {response.json()}')
+
+# Example: Leave inactive workspaces
+workspaces_to_leave = [123, 456, 789]
+leave_multiple_workspaces(workspaces_to_leave, 'YOUR_API_TOKEN')
+```
+
+## Best Practices
+
+### Before Leaving
+
+1. **Export data**: Download any forms or submissions you need
+2. **Transfer ownership**: If you own important forms, consider transferring them to another user (by having an admin reassign creator)
+3. **Check OAuth**: If you connected OAuth providers, notify admins to reconnect them
+4. **Promote admins**: If you're the last admin, promote someone else first
+5. **Notify team**: Let other workspace members know you're leaving
+
+### Confirmation Flow
+
+Implement a confirmation step before leaving:
+
+```javascript
+function confirmLeaveWorkspace(workspaceName) {
+  const message = `Are you sure you want to leave "${workspaceName}"?\n\n` +
+                  'You will lose access to:\n' +
+                  '• All forms in this workspace\n' +
+                  '• All submissions\n' +
+                  '• All workspace settings\n\n' +
+                  'You will need to be re-invited to regain access.';
+  
+  return confirm(message);
+}
+```
+
+### Error Handling
+
+```javascript
+async function safeLeaveWorkspace(workspaceId) {
+  try {
+    const response = await fetch(
+      `https://api.opnform.com/api/open/workspaces/${workspaceId}/leave`,
+      {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      }
+    );
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message);
+    }
+    
+    const data = await response.json();
+    console.log(data.message);
+    
+    return { success: true, message: data.message };
+  } catch (error) {
+    console.error('Failed to leave workspace:', error);
+    return { success: false, error: error.message };
+  }
+}
+```
+
+## Comparison with Remove User
+
+This endpoint is specifically for removing yourself from a workspace. For removing other users, see [Remove Workspace User](/api-reference/workspace-users/remove-workspace-user).
+
+| Feature | Leave Workspace | Remove User |
+|---------|----------------|-------------|
+| Who can use | Any workspace member | Admins only |
+| Target | Yourself | Other users |
+| Permission required | Member (view) | Admin |
+| Use case | Self-removal | User management |
+
+## Security Considerations
+
+- API tokens generated for this workspace are immediately invalidated when you leave
+- You cannot rejoin without an invitation from a workspace admin
+- Your authentication session for the workspace is terminated
+- Any personal access tokens scoped to this workspace become invalid

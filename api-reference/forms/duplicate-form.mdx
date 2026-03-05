@@ -1,0 +1,106 @@
+---
+title: 'Duplicate Form'
+api: 'POST /api/open/forms/{form}/duplicate'
+description: 'Create a copy of an existing form'
+---
+
+Creates a complete duplicate of a form including all fields, settings, and customization. The duplicated form will have a new slug and be prefixed with "Copy of" in the title.
+
+## Path Parameters
+
+<ParamField path="form" type="string" required>
+  Form ID or slug to duplicate
+</ParamField>
+
+## Response
+
+Returns the newly created form copy.
+
+<ResponseField name="message" type="string">
+  Success message
+</ResponseField>
+
+<ResponseField name="new_form" type="object">
+  The duplicated form object with all properties
+  
+  <ResponseField name="id" type="integer">
+    New form ID
+  </ResponseField>
+  
+  <ResponseField name="slug" type="string">
+    New unique slug (either UUID or slug-based)
+  </ResponseField>
+  
+  <ResponseField name="title" type="string">
+    Form title prefixed with "Copy of"
+  </ResponseField>
+  
+  <ResponseField name="properties" type="array">
+    All form fields from the original form
+  </ResponseField>
+  
+  <ResponseField name="removed_properties" type="array">
+    Empty array (reset for the new form)
+  </ResponseField>
+  
+  All other fields are copied from the original form including:
+  - Customization settings (theme, colors, layout)
+  - Submission settings
+  - Security settings
+  - SEO metadata
+</ResponseField>
+
+## Example Request
+
+```bash
+curl -X POST "https://api.opnform.com/api/open/forms/contact-form-abc123/duplicate" \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+
+## Example Response
+
+```json
+{
+  "message": "Form successfully duplicated. You are now editing the duplicated version of the form.",
+  "new_form": {
+    "id": 2,
+    "workspace_id": 1,
+    "slug": "550e8400-e29b-41d4-a716-446655440000",
+    "title": "Copy of Contact Form",
+    "description": "Get in touch with us",
+    "visibility": "public",
+    "properties": [
+      {
+        "id": "name",
+        "name": "Name",
+        "type": "text",
+        "required": true
+      },
+      {
+        "id": "email",
+        "name": "Email",
+        "type": "email",
+        "required": true
+      }
+    ],
+    "removed_properties": [],
+    "theme": "default",
+    "dark_mode": "auto",
+    "color": "#3B82F6",
+    "size": "md",
+    "submitted_text": "Thank you for your message!",
+    "share_url": "https://opnform.com/forms/550e8400-e29b-41d4-a716-446655440000",
+    "created_at": "2024-01-22T10:15:00Z",
+    "updated_at": "2024-01-22T10:15:00Z"
+  }
+}
+```
+
+## Notes
+
+- The duplicate will have a new unique slug (UUID or generated from title)
+- The title will be prefixed with "Copy of "
+- The `removed_properties` array is reset to empty for the new form
+- Submissions and statistics are NOT copied - the new form starts fresh
+- All customization, field configurations, and settings are preserved
+- You must have update permissions on the original form to duplicate it

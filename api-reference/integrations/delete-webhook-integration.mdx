@@ -1,0 +1,102 @@
+---
+title: "Delete Webhook Integration"
+api: "DELETE /api/open/workspaces/{workspaceId}/forms/{formId}/integration/{integrationId}"
+description: "Delete a webhook integration from a form"
+---
+
+Permanently removes a webhook integration from a form. This action cannot be undone. Consider setting the status to `inactive` instead if you may need to re-enable the webhook later.
+
+## Authentication
+
+Requires authentication via Bearer token or Sanctum session.
+
+## Authorization
+
+The authenticated user must have the `manageIntegrations` permission for the form.
+
+## Path Parameters
+
+<ParamField path="workspaceId" type="string" required>
+  The ID of the workspace
+</ParamField>
+
+<ParamField path="formId" type="string" required>
+  The ID of the form
+</ParamField>
+
+<ParamField path="integrationId" type="string" required>
+  The ID of the integration to delete
+</ParamField>
+
+## Response
+
+<ResponseField name="message" type="string">
+  Success message confirming deletion
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X DELETE https://api.opnform.com/api/open/workspaces/123/forms/456/integration/42 \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://api.opnform.com/api/open/workspaces/123/forms/456/integration/42',
+  {
+    method: 'DELETE',
+    headers: {
+      'Authorization': 'Bearer YOUR_API_TOKEN'
+    }
+  }
+);
+
+const data = await response.json();
+console.log(data.message);
+```
+
+```python Python
+import requests
+
+response = requests.delete(
+    'https://api.opnform.com/api/open/workspaces/123/forms/456/integration/42',
+    headers={'Authorization': 'Bearer YOUR_API_TOKEN'}
+)
+
+data = response.json()
+print(data['message'])
+```
+</RequestExample>
+
+<ResponseExample>
+```json Success
+{
+  "message": "Form Integration was deleted."
+}
+```
+
+```json Not Found
+{
+  "message": "No query results for model [App\\Models\\Integration\\FormIntegration] 42"
+}
+```
+
+```json Unauthorized
+{
+  "message": "This action is unauthorized."
+}
+```
+</ResponseExample>
+
+## Important Notes
+
+- **Permanent deletion**: This action cannot be undone. All integration configuration including webhook URLs, secrets, and custom headers will be permanently removed.
+- **No more webhooks**: After deletion, the form will no longer send webhook notifications to the deleted endpoint.
+- **Alternative approach**: Consider setting the integration status to `inactive` using the [Update Webhook Integration](/api-reference/integrations/update-webhook-integration) endpoint if you may want to re-enable it later.
+- **Integration events**: Historical integration event logs are preserved even after deletion, but the association with the integration is removed.
+
+## Error Responses
+
+- **404 Not Found**: The integration ID doesn't exist or doesn't belong to the specified form
+- **403 Unauthorized**: The authenticated user doesn't have permission to manage integrations for this form
+- **401 Unauthenticated**: No valid authentication credentials provided

@@ -1,0 +1,366 @@
+---
+title: "Client Frontend"
+description: "Nuxt 3 frontend architecture and Vue 3 patterns"
+icon: "browser"
+---
+
+## Overview
+
+OpnForm's frontend is a Nuxt 3 application built with Vue 3, Tailwind CSS, and modern JavaScript patterns. It provides server-side rendering for SEO and fast client-side navigation.
+
+Source: `~/workspace/source/client/`
+
+## Tech Stack
+
+- **Framework**: Nuxt 3
+- **UI Library**: Vue 3 (Composition API)
+- **Styling**: Tailwind CSS 4 + Nuxt UI
+- **State Management**: Pinia
+- **Data Fetching**: TanStack Query
+- **Forms**: Custom form system
+- **Testing**: Vitest + Testing Library
+
+## Directory Structure
+
+```
+client/
+├── components/           # Vue components
+│   ├── global/          # Auto-imported global components
+│   ├── forms/           # Form builder components
+│   ├── open/            # Public-facing components
+│   └── vendor/          # Third-party wrappers
+├── composables/         # Composition API utilities
+├── pages/               # File-based routing
+├── stores/              # Pinia stores
+├── layouts/             # Page layouts
+├── middleware/          # Route middleware
+├── plugins/             # Nuxt plugins
+└── public/              # Static assets
+```
+
+## Component Architecture
+
+### Component Organization
+
+```
+components/
+├── global/
+│   ├── Modal.vue        # Reusable modal
+│   ├── LoadingSpinner.vue
+│   └── ErrorBoundary.vue
+│
+├── forms/
+│   ├── OpenFormField.vue      # Form field wrapper
+│   ├── FormBuilderField.vue   # Builder field
+│   └── components/
+│       └── form-components/   # Field type components
+│
+└── open/
+    ├── forms/           # Public form renderer
+    └── integrations/    # Integration UI
+```
+
+### Component Example
+
+```vue components/forms/OpenFormField.vue
+<script setup>
+import { useFormInput } from '~/composables/forms/useFormInput'
+
+const props = defineProps({
+  field: { type: Object, required: true },
+  modelValue: { default: null }
+})
+
+const emit = defineEmits(['update:modelValue'])
+
+const { 
+  inputValue,
+  error,
+  required,
+  helpText 
+} = useFormInput(props.field, props.modelValue, emit)
+</script>
+
+<template>
+  <div class="mb-4">
+    <label v-if="field.name" class="block font-medium mb-2">
+      {{ field.name }}
+      <span v-if="required" class="text-red-500">*</span>
+    </label>
+    
+    <component 
+      :is="fieldComponent" 
+      v-model="inputValue"
+      :field="field"
+    />
+    
+    <p v-if="helpText" class="text-sm text-gray-600 mt-1">
+      {{ helpText }}
+    </p>
+    
+    <p v-if="error" class="text-sm text-red-600 mt-1">
+      {{ error }}
+    </p>
+  </div>
+</template>
+```
+
+## Data Fetching
+
+OpnForm uses TanStack Query (Vue Query) for all API requests:
+
+```typescript composables/useOpnApi.ts
+export const useOpnApi = () => {
+  const authStore = useAuthStore()
+  
+  return {
+    get: (url: string, config?: any) => {
+      return $fetch(url, {
+        baseURL: useRuntimeConfig().public.apiBase,
+        headers: {
+          'Authorization': `Bearer ${authStore.token}`,
+          'Content-Type': 'application/json'
+        },
+        ...config
+      })
+    }
+  }
+}
+```
+
+### Query Example
+
+```typescript composables/useForms.ts
+import { useQuery } from '@tanstack/vue-query'
+import { useOpnApi } from './useOpnApi'
+
+export const useForms = (workspaceId: string) => {
+  const api = useOpnApi()
+  
+  return useQuery({
+    queryKey: ['forms', workspaceId],
+    queryFn: () => api.get(`/api/open/workspaces/${workspaceId}/forms`),
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  })
+}
+```
+
+See [/front-end/data-fetching](/front-end/data-fetching) for details.
+
+## State Management
+
+Pinia stores for global state:
+
+```typescript stores/auth.ts
+import { defineStore } from 'pinia'
+
+export const useAuthStore = defineStore('auth', () => {
+  const user = ref(null)
+  const token = ref(null)
+  
+  const isAuthenticated = computed(() => !!token.value)
+  
+  async function login(credentials) {
+    const response = await $fetch('/api/login', {
+      method: 'POST',
+      body: credentials
+    })
+    
+    user.value = response.user
+    token.value = response.token
+  }
+  
+  function logout() {
+    user.value = null
+    token.value = null
+  }
+  
+  return { user, token, isAuthenticated, login, logout }
+})
+```
+
+## Routing
+
+Nuxt uses file-based routing:
+
+```
+pages/
+├── index.vue                    # /
+├── forms/
+│   ├── [slug].vue              # /forms/:slug
+│   └── create/
+│       └── index.vue           # /forms/create
+├── auth/
+│   ├── login.vue               # /auth/login
+│   └── register.vue            # /auth/register
+└── [...slug].vue               # 404 catch-all
+```
+
+### Dynamic Route Example
+
+```vue pages/forms/[slug].vue
+<script setup>
+import { useRoute } from 'vue-router'
+import { useForm } from '~/composables/useForms'
+
+const route = useRoute()
+const { data: form, isLoading } = useForm(route.params.slug)
+
+useHead({
+  title: () => form.value?.title || 'Loading...'
+})
+</script>
+
+<template>
+  <div>
+    <LoadingSpinner v-if="isLoading" />
+    <OpenForm v-else :form="form" />
+  </div>
+</template>
+```
+
+## Styling
+
+Tailwind CSS 4 with Nuxt UI components:
+
+```vue
+<template>
+  <!-- Using Nuxt UI components -->
+  <UButton color="primary" @click="submit">
+    Submit Form
+  </UButton>
+  
+  <!-- Using Tailwind utilities -->
+  <div class="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-lg">
+    <h2 class="text-2xl font-bold text-gray-900 dark:text-white">
+      Form Title
+    </h2>
+  </div>
+</template>
+```
+
+### Theme Configuration
+
+```typescript tailwind.config.ts
+export default {
+  theme: {
+    extend: {
+      colors: {
+        primary: {
+          50: '#eff6ff',
+          // ...
+          900: '#1e3a8a',
+        }
+      }
+    }
+  }
+}
+```
+
+## Build & Deployment
+
+### Development
+
+```bash
+cd client
+npm run dev  # Starts dev server on port 3000
+```
+
+### Production Build
+
+```bash
+npm run build    # Build for production
+npm run preview  # Preview production build
+```
+
+### Docker Build
+
+```dockerfile client/Dockerfile
+FROM node:18-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+CMD ["node", ".output/server/index.mjs"]
+```
+
+## Performance Optimization
+
+### Code Splitting
+
+```vue
+<script setup>
+// Lazy load heavy components
+const FormBuilder = defineAsyncComponent(() => 
+  import('~/components/forms/FormBuilder.vue')
+)
+</script>
+```
+
+### Image Optimization
+
+```vue
+<template>
+  <NuxtImg 
+    src="/img/hero.jpg" 
+    width="800" 
+    height="600" 
+    loading="lazy"
+  />
+</template>
+```
+
+### Caching Strategy
+
+```typescript nuxt.config.ts
+export default defineNuxtConfig({
+  routeRules: {
+    '/': { prerender: true },
+    '/api/**': { cors: true },
+    '/forms/**': { swr: 3600 }, // Cache for 1 hour
+  }
+})
+```
+
+## Testing
+
+```typescript test/components/FormField.test.ts
+import { mount } from '@vue/test-utils'
+import { describe, it, expect } from 'vitest'
+import FormField from '~/components/forms/FormField.vue'
+
+describe('FormField', () => {
+  it('renders field label', () => {
+    const wrapper = mount(FormField, {
+      props: {
+        field: { name: 'Email', type: 'email' }
+      }
+    })
+    
+    expect(wrapper.text()).toContain('Email')
+  })
+})
+```
+
+Run tests:
+```bash
+npm run test
+```
+
+## Related Documentation
+
+<CardGroup cols={2}>
+  <Card title="Data Fetching" icon="cloud-arrow-down" href="/front-end/data-fetching">
+    Learn about API requests and caching
+  </Card>
+  <Card title="Form System" icon="list-check" href="/front-end/forms">
+    Understanding the form architecture
+  </Card>
+  <Card title="Development Workflow" icon="code" href="/contributing/development-workflow">
+    Daily development tasks
+  </Card>
+  <Card title="Testing" icon="flask" href="/contributing/testing">
+    Writing and running tests
+  </Card>
+</CardGroup>

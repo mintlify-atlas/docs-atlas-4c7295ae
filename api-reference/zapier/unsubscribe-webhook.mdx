@@ -1,0 +1,83 @@
+---
+title: "Unsubscribe Webhook"
+openapi: "DELETE /external/zapier/webhook"
+---
+
+# Unsubscribe Webhook
+
+Remove a webhook subscription for form submissions. This endpoint is called by Zapier when a Zap is turned off or deleted.
+
+## Authentication & Scope
+
+Requires a Personal Access Token with the `manage-integrations` ability.
+
+```http
+Authorization: Bearer <token>
+```
+
+## Request
+
+```http
+DELETE /external/zapier/webhook HTTP/1.1
+Host: api.opnform.com
+Content-Type: application/json
+Authorization: Bearer <token>
+```
+
+### Body Parameters
+
+| Field   | Type   | Required | Description                                              |
+| ------- | ------ | -------- | -------------------------------------------------------- |
+| hookUrl | string | Yes      | The webhook URL that was previously registered           |
+| form_id | number | Yes      | ID of the form to stop monitoring                        |
+
+## Example Request
+
+```json
+{
+  "hookUrl": "https://hooks.zapier.com/hooks/catch/123456/abcdef/",
+  "form_id": 42
+}
+```
+
+## Response
+
+`200 OK` – Webhook subscription removed successfully.
+
+```json
+{}
+```
+
+`403 Forbidden` – You don't have permission to view this form or lack the `manage-integrations` ability.
+
+`404 Not Found` – The form or webhook subscription does not exist.
+
+## Example
+
+```bash
+curl -X DELETE "https://api.opnform.com/external/zapier/webhook" \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "hookUrl": "https://hooks.zapier.com/hooks/catch/123456/abcdef/",
+    "form_id": 42
+  }'
+```
+
+## Integration Flow
+
+1. User turns off or deletes their Zap in Zapier
+2. Zapier calls this endpoint to unsubscribe the webhook
+3. OpnForm removes the webhook subscription
+4. No more submission notifications will be sent to that webhook URL
+
+<Info>
+After unsubscribing, you can re-subscribe the same webhook URL by calling the [New Submission Trigger](./new-submission-trigger) endpoint again.
+</Info>
+
+## Important Notes
+
+- Unsubscribing a webhook does not affect the form or its submissions
+- The same `hookUrl` and `form_id` combination used during subscription must be provided
+- If the webhook URL is not found, the endpoint will still return a 200 status
+- Multiple webhooks can be registered for the same form (e.g., different Zaps monitoring the same form)

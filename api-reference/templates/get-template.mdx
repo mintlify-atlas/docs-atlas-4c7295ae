@@ -1,0 +1,115 @@
+---
+title: "Get Template"
+openapi: "GET /templates/{slug}"
+---
+
+# Get Template
+
+Retrieve a specific template by its slug.
+
+## Authentication
+
+Authentication is optional. Unauthenticated users can only access publicly listed templates.
+
+```http
+Authorization: Bearer <token>
+```
+
+## Request
+
+```http
+GET /templates/{slug} HTTP/1.1
+Host: api.opnform.com
+Authorization: Bearer <token>
+```
+
+### Path Parameters
+
+| Parameter | Type   | Required | Description                           |
+| --------- | ------ | -------- | ------------------------------------- |
+| slug      | string | Yes      | URL-friendly identifier of the template |
+
+## Response
+
+`200 OK` – Returns the template object.
+
+```json
+{
+  "id": 1,
+  "creator_id": 42,
+  "name": "Contact Form",
+  "slug": "contact-form",
+  "description": "<p>A comprehensive contact form template with all the essential fields...</p>",
+  "short_description": "Simple contact form for your website",
+  "image_url": "https://example.com/templates/contact-form.png",
+  "structure": {
+    "title": "Contact Us",
+    "description": "We'd love to hear from you",
+    "properties": [
+      {
+        "id": "field-1",
+        "type": "short_text",
+        "name": "Name",
+        "required": true
+      },
+      {
+        "id": "field-2",
+        "type": "email",
+        "name": "Email Address",
+        "required": true
+      },
+      {
+        "id": "field-3",
+        "type": "long_text",
+        "name": "Message",
+        "required": true
+      }
+    ],
+    "submit_button_text": "Send Message",
+    "re_fillable": false,
+    "re_fill_button_text": "Fill Again",
+    "color": "#3B82F6",
+    "theme": "default"
+  },
+  "questions": [
+    {
+      "question": "When should I use this template?",
+      "answer": "<p>Use this template when you need a simple way for visitors to contact you.</p>"
+    },
+    {
+      "question": "Can I customize the fields?",
+      "answer": "<p>Yes! You can add, remove, or modify any field after creating a form from this template.</p>"
+    }
+  ],
+  "publicly_listed": true,
+  "industries": ["business", "general"],
+  "types": ["contact", "lead-generation"],
+  "related_templates": ["feedback-form", "support-form"],
+  "is_new": false,
+  "share_url": "https://opnform.com/form-templates/contact-form",
+  "created_at": "2024-01-15T10:30:00.000000Z",
+  "updated_at": "2024-02-20T14:25:00.000000Z"
+}
+```
+
+`404 Not Found` – The template with the specified slug does not exist or is not accessible.
+
+## Using Templates
+
+Once you retrieve a template, you can use its `structure` to create a new form:
+
+1. Get the template using this endpoint
+2. Extract the `structure` object
+3. Use the [Create Form](../forms/create-form) endpoint with the template structure
+4. Customize the form as needed
+
+<Tip>
+The `structure` object contains a complete form configuration that you can use directly when creating a new form.
+</Tip>
+
+## Example
+
+```bash
+curl "https://api.opnform.com/templates/contact-form" \
+  -H "Authorization: Bearer <token>"
+```

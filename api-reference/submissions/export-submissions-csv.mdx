@@ -1,0 +1,218 @@
+---
+title: 'Export Submissions (CSV)'
+description: 'Export form submissions as a CSV file'
+---
+
+## Endpoint
+
+<ParamField path="form_id" type="string" required>
+  The unique identifier of the form
+</ParamField>
+
+```http
+POST /api/open/forms/{form_id}/submissions/export
+```
+
+## Authentication
+
+Requires authentication via Bearer token in the Authorization header.
+
+## Authorization
+
+You must have view permission for this form.
+
+## Request Body
+
+<ParamField body="columns" type="object" required>
+  Object mapping field IDs to boolean values indicating which columns to include in the export.
+  - Keys: Field IDs (UUIDs) or `created_at` for the submission timestamp
+  - Values: `true` to include, `false` to exclude
+</ParamField>
+
+<ParamField body="submissionIds" type="array" optional>
+  Array of specific submission IDs (integers) to export. If omitted, all submissions are exported.
+</ParamField>
+
+## Response
+
+The response depends on the number of submissions:
+
+### Small Exports (Synchronous)
+
+For small forms or filtered exports, the CSV file is generated synchronously and downloaded immediately.
+
+**Response**: CSV file download with filename `{form-slug}-submission-data.csv`
+
+### Large Exports (Asynchronous)
+
+For large exports (determined by `FormExportService::shouldExportAsync()`), the export is queued for background processing.
+
+<ResponseField name="message" type="string">
+  Status message: "Export started. Large export will be processed in the background."
+</ResponseField>
+
+<ResponseField name="job_id" type="string">
+  Unique identifier for tracking the export job
+</ResponseField>
+
+<ResponseField name="is_async" type="boolean">
+  Always `true` for async exports
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST "https://api.opnform.com/api/open/forms/123/submissions/export" \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "columns": {
+      "field-uuid-1": true,
+      "field-uuid-2": true,
+      "field-uuid-3": false,
+      "created_at": true
+    },
+    "submissionIds": [1234, 1235, 1236]
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://api.opnform.com/api/open/forms/123/submissions/export',
+  {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer YOUR_API_TOKEN',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      columns: {
+        'field-uuid-1': true,
+        'field-uuid-2': true,
+        'field-uuid-3': false,
+        'created_at': true
+      },
+      submissionIds: [1234, 1235, 1236]
+    })
+  }
+);
+
+// For sync exports, handle as file download
+if (response.headers.get('content-type')?.includes('csv')) {
+  const blob = await response.blob();
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'submissions.csv';
+  a.click();
+} else {
+  // For async exports, get job_id
+  const data = await response.json();
+  console.log('Export job ID:', data.job_id);
+}
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    'https://api.opnform.com/api/open/forms/123/submissions/export',
+    json={
+        'columns': {
+            'field-uuid-1': True,
+            'field-uuid-2': True,
+            'field-uuid-3': False,
+            'created_at': True
+        },
+        'submissionIds': [1234, 1235, 1236]
+    },
+    headers={'Authorization': 'Bearer YOUR_API_TOKEN'}
+)
+
+if response.headers.get('content-type') == 'text/csv':
+    # Sync export - save file
+    with open('submissions.csv', 'wb') as f:
+        f.write(response.content)
+else:
+    # Async export - get job ID
+    data = response.json()
+    print('Export job ID:', data['job_id'])
+```
+</RequestExample>
+
+<ResponseExample>
+```json Async Export Response
+{
+  "message": "Export started. Large export will be processed in the background.",
+  "job_id": "export_abc123xyz",
+  "is_async": true
+}
+```
+
+```csv Sync Export Response
+Name,Email,Created At
+"John Doe","john@example.com","2024-03-05 10:30:00"
+"Jane Smith","jane@example.com","2024-03-05 11:15:00"
+"Bob Johnson","bob@example.com","2024-03-05 12:45:00"
+```
+</ResponseExample>
+
+## Async Export Workflow
+
+For large exports:
+
+1. **Initiate Export**: POST to the export endpoint
+2. **Receive Job ID**: API returns a `job_id`
+3. **Poll Status**: Use the [Export Status](/api-reference/submissions/export-status) endpoint to check progress
+4. **Download File**: When complete, download from the URL provided in the status response
+
+```javascript
+// 1. Start export
+const { job_id } = await startExport();
+
+// 2. Poll status
+const checkStatus = async () => {
+  const status = await fetch(
+    `https://api.opnform.com/api/open/forms/123/submissions/export/status/${job_id}`,
+    { headers: { 'Authorization': 'Bearer YOUR_API_TOKEN' } }
+  ).then(r => r.json());
+  
+  if (status.status === 'completed') {
+    // 3. Download file
+    window.location.href = status.download_url;
+  } else if (status.status === 'processing') {
+    setTimeout(checkStatus, 2000); // Poll every 2 seconds
+  }
+};
+checkStatus();
+```
+
+## CSV Format
+
+### Header Row
+
+Column headers use the field names (not IDs) as defined in the form configuration.
+
+### Data Rows
+
+- **Text fields**: Plain text values
+- **Select/Multi-select**: Option names (comma-separated for multi-select)
+- **Files**: File names (comma-separated for multiple files)
+- **Checkboxes**: "Yes" or "No"
+- **Dates**: ISO 8601 format or formatted dates
+- **Rich text**: Stripped HTML (plain text only)
+- **Empty values**: Empty cells
+
+### Special Fields
+
+- **created_at**: Submission timestamp in format "YYYY-MM-DD HH:MM:SS"
+- **Removed fields**: Fields that were removed from the form are still included if they have data
+
+## Notes
+
+- Submissions are exported in descending order by creation date (newest first)
+- The `columns` object must include at least one field set to `true`
+- Invalid field IDs in the `columns` object will cause a validation error
+- File URLs are not included in the export, only file names
+- The export respects form permissions - only authorized users can export submissions
+- Async exports are cached temporarily and cleaned up after download or expiration
+- For async exports, the download URL in the status response is typically signed and expires

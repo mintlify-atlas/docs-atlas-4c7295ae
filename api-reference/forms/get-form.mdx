@@ -1,0 +1,389 @@
+---
+title: 'Get Form'
+api: 'GET /api/open/forms/{form}'
+description: 'Retrieve a specific form by ID or slug'
+---
+
+Retrieve detailed information about a specific form. Returns all form properties including fields, customization settings, and submission configuration.
+
+## Path Parameters
+
+<ParamField path="form" type="string" required>
+  Form ID or slug
+</ParamField>
+
+## Response
+
+Returns a complete form object with all properties.
+
+### Basic Information
+
+<ResponseField name="id" type="integer">
+  Form ID
+</ResponseField>
+
+<ResponseField name="workspace_id" type="integer">
+  ID of the workspace this form belongs to
+</ResponseField>
+
+<ResponseField name="slug" type="string">
+  URL-friendly form identifier
+</ResponseField>
+
+<ResponseField name="title" type="string">
+  Form title
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  Form description (nullable)
+</ResponseField>
+
+<ResponseField name="visibility" type="string">
+  Form visibility: `public`, `draft`, or `closed` (owner only)
+</ResponseField>
+
+<ResponseField name="tags" type="array">
+  Array of tags (owner only)
+</ResponseField>
+
+<ResponseField name="share_url" type="string">
+  Public URL to share the form
+</ResponseField>
+
+<ResponseField name="submissions_url" type="string">
+  URL to view submissions (owner only)
+</ResponseField>
+
+### Form Fields
+
+<ResponseField name="properties" type="array">
+  Array of form field definitions. Each field contains:
+  - `id`: Unique field identifier
+  - `name`: Field label
+  - `type`: Field type (text, email, number, select, etc.)
+  - `required`: Whether the field is required
+  - Additional type-specific properties
+</ResponseField>
+
+<ResponseField name="removed_properties" type="array">
+  Array of removed field definitions (owner only)
+</ResponseField>
+
+### Customization
+
+<ResponseField name="language" type="string">
+  Form language code
+</ResponseField>
+
+<ResponseField name="font_family" type="string">
+  Custom font family (nullable)
+</ResponseField>
+
+<ResponseField name="theme" type="string">
+  Form theme: `default`, `simple`, `notion`, `minimal`, or `transparent`
+</ResponseField>
+
+<ResponseField name="dark_mode" type="string">
+  Dark mode setting: `auto`, `light`, or `dark`
+</ResponseField>
+
+<ResponseField name="color" type="string">
+  Primary color (hex code)
+</ResponseField>
+
+<ResponseField name="size" type="string">
+  Form size: `sm`, `md`, or `lg`
+</ResponseField>
+
+<ResponseField name="border_radius" type="string">
+  Border radius: `none`, `small`, or `full`
+</ResponseField>
+
+<ResponseField name="width" type="string">
+  Form width: `centered` or `full`
+</ResponseField>
+
+<ResponseField name="presentation_style" type="string">
+  Presentation style: `classic` or `focused`
+</ResponseField>
+
+<ResponseField name="layout_rtl" type="boolean">
+  Right-to-left layout enabled
+</ResponseField>
+
+<ResponseField name="uppercase_labels" type="boolean">
+  Display labels in uppercase
+</ResponseField>
+
+<ResponseField name="no_branding" type="boolean">
+  OpnForm branding removed
+</ResponseField>
+
+<ResponseField name="transparent_background" type="boolean">
+  Transparent background enabled
+</ResponseField>
+
+<ResponseField name="cover_picture" type="string">
+  Cover image URL (nullable)
+</ResponseField>
+
+<ResponseField name="cover_settings" type="object">
+  Cover image settings (focal point, brightness)
+</ResponseField>
+
+<ResponseField name="logo_picture" type="string">
+  Logo image URL (nullable)
+</ResponseField>
+
+<ResponseField name="custom_code" type="string">
+  Custom JavaScript code (nullable)
+</ResponseField>
+
+<ResponseField name="custom_css" type="string">
+  Custom CSS styles (nullable)
+</ResponseField>
+
+<ResponseField name="translations" type="object">
+  Custom translations
+</ResponseField>
+
+### Submission Settings
+
+<ResponseField name="submit_button_text" type="string">
+  Custom submit button text (nullable)
+</ResponseField>
+
+<ResponseField name="submitted_text" type="string">
+  Message after submission
+</ResponseField>
+
+<ResponseField name="redirect_url" type="string">
+  Redirect URL after submission (owner only)
+</ResponseField>
+
+<ResponseField name="re_fillable" type="boolean">
+  Multiple submissions allowed
+</ResponseField>
+
+<ResponseField name="re_fill_button_text" type="string">
+  Re-fill button text (nullable)
+</ResponseField>
+
+<ResponseField name="database_fields_update" type="array">
+  Fields to update on re-submission (owner only)
+</ResponseField>
+
+<ResponseField name="clear_empty_fields_on_update" type="boolean">
+  Clear empty fields on update (owner only)
+</ResponseField>
+
+<ResponseField name="editable_submissions" type="boolean">
+  Submissions can be edited
+</ResponseField>
+
+<ResponseField name="editable_submissions_button_text" type="string">
+  Edit button text (nullable)
+</ResponseField>
+
+<ResponseField name="confetti_on_submission" type="boolean">
+  Show confetti on submission
+</ResponseField>
+
+<ResponseField name="show_progress_bar" type="boolean">
+  Display progress bar
+</ResponseField>
+
+<ResponseField name="auto_save" type="boolean">
+  Auto-save enabled
+</ResponseField>
+
+<ResponseField name="auto_focus" type="boolean">
+  Auto-focus first field
+</ResponseField>
+
+<ResponseField name="enable_partial_submissions" type="boolean">
+  Partial submissions allowed
+</ResponseField>
+
+<ResponseField name="enable_ip_tracking" type="boolean">
+  IP tracking enabled
+</ResponseField>
+
+### Form Limits
+
+<ResponseField name="closes_at" type="string">
+  Closing timestamp (ISO 8601, nullable)
+</ResponseField>
+
+<ResponseField name="closed_text" type="string">
+  Message when closed (nullable)
+</ResponseField>
+
+<ResponseField name="is_closed" type="boolean">
+  Whether the form is currently closed
+</ResponseField>
+
+<ResponseField name="max_submissions_count" type="integer">
+  Maximum submissions allowed (nullable)
+</ResponseField>
+
+<ResponseField name="max_submissions_reached_text" type="string">
+  Message when max reached (nullable)
+</ResponseField>
+
+<ResponseField name="max_number_of_submissions_reached" type="boolean">
+  Whether max submissions has been reached
+</ResponseField>
+
+### Security & Privacy
+
+<ResponseField name="has_password" type="boolean">
+  Whether form is password protected
+</ResponseField>
+
+<ResponseField name="is_password_protected" type="boolean">
+  Whether password protection is active
+</ResponseField>
+
+<ResponseField name="password" type="string">
+  Form password (owner only)
+</ResponseField>
+
+<ResponseField name="can_be_indexed" type="boolean">
+  Search engine indexing allowed (owner only)
+</ResponseField>
+
+<ResponseField name="use_captcha" type="boolean">
+  CAPTCHA enabled
+</ResponseField>
+
+<ResponseField name="captcha_provider" type="string">
+  CAPTCHA provider: `recaptcha` or `hcaptcha` (nullable)
+</ResponseField>
+
+### SEO
+
+<ResponseField name="seo_meta" type="object">
+  SEO metadata (title, description, image)
+</ResponseField>
+
+<ResponseField name="custom_domain" type="string">
+  Custom domain (nullable)
+</ResponseField>
+
+### Statistics (Owner Only)
+
+<ResponseField name="views_count" type="integer">
+  Total form views (owner only)
+</ResponseField>
+
+<ResponseField name="submissions_count" type="integer">
+  Total completed submissions (owner only)
+</ResponseField>
+
+<ResponseField name="last_edited_human" type="string">
+  Human-readable last edit time (owner only)
+</ResponseField>
+
+### Workspace & Meta
+
+<ResponseField name="workspace" type="object">
+  Workspace details
+</ResponseField>
+
+<ResponseField name="is_pro" type="boolean">
+  Whether workspace has Pro features
+</ResponseField>
+
+<ResponseField name="is_trialing" type="boolean">
+  Whether workspace is in trial period
+</ResponseField>
+
+<ResponseField name="max_file_size" type="number">
+  Maximum file upload size in MB
+</ResponseField>
+
+<ResponseField name="form_pending_submission_key" type="string">
+  Key for storing pending submissions
+</ResponseField>
+
+<ResponseField name="settings" type="object">
+  Additional form settings
+</ResponseField>
+
+<ResponseField name="cleanings" type="array">
+  List of Pro features that were cleaned/disabled (owner only)
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  ISO 8601 timestamp of creation
+</ResponseField>
+
+<ResponseField name="updated_at" type="string">
+  ISO 8601 timestamp of last update
+</ResponseField>
+
+## Example Request
+
+```bash
+curl -X GET "https://api.opnform.com/api/open/forms/contact-form-abc123" \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+
+## Example Response
+
+```json
+{
+  "id": 1,
+  "workspace_id": 1,
+  "slug": "contact-form-abc123",
+  "title": "Contact Form",
+  "description": "Get in touch with us",
+  "visibility": "public",
+  "properties": [
+    {
+      "id": "name",
+      "name": "Name",
+      "type": "text",
+      "required": true
+    },
+    {
+      "id": "email",
+      "name": "Email",
+      "type": "email",
+      "required": true
+    },
+    {
+      "id": "message",
+      "name": "Message",
+      "type": "textarea",
+      "required": true
+    }
+  ],
+  "theme": "default",
+  "dark_mode": "auto",
+  "color": "#3B82F6",
+  "size": "md",
+  "border_radius": "small",
+  "width": "centered",
+  "presentation_style": "classic",
+  "language": "en",
+  "submitted_text": "Thank you for your message!",
+  "confetti_on_submission": true,
+  "share_url": "https://opnform.com/forms/contact-form-abc123",
+  "is_closed": false,
+  "has_password": false,
+  "is_password_protected": false,
+  "max_number_of_submissions_reached": false,
+  "views_count": 150,
+  "submissions_count": 42,
+  "workspace": {
+    "id": 1,
+    "name": "My Workspace"
+  },
+  "is_pro": true,
+  "is_trialing": false,
+  "created_at": "2024-01-15T10:30:00Z",
+  "updated_at": "2024-01-20T14:45:00Z"
+}
+```

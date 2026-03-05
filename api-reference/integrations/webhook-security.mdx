@@ -1,0 +1,399 @@
+---
+title: "Webhook Security"
+description: "Secure your webhook endpoints with HMAC signatures and understand the webhook payload structure"
+---
+
+OpnForm implements industry-standard security measures for webhooks, including HMAC-SHA256 signature verification and custom authentication headers.
+
+## Webhook Signature Verification
+
+When you configure a `webhook_secret` for your webhook integration, OpnForm signs every webhook request with an HMAC-SHA256 signature. This allows you to verify that webhook requests genuinely originate from OpnForm and haven't been tampered with.
+
+### How Signatures Work
+
+1. OpnForm generates a signature using your `webhook_secret` and the JSON payload
+2. The signature is sent in the `X-Webhook-Signature` header
+3. Your server recalculates the signature using the same secret and payload
+4. If the signatures match, the request is authentic
+
+### Signature Header Format
+
+```
+X-Webhook-Signature: sha256=<hex_digest>
+```
+
+The signature is prefixed with `sha256=` followed by the hex-encoded HMAC-SHA256 digest.
+
+## Verifying Signatures in Your Code
+
+<CodeGroup>
+```javascript Node.js
+const crypto = require('crypto');
+
+function verifyWebhookSignature(payload, signature, secret) {
+  // Extract the hex digest from "sha256=<digest>"
+  const expectedSignature = signature.replace('sha256=', '');
+  
+  // Calculate the signature
+  const hmac = crypto.createHmac('sha256', secret);
+  hmac.update(payload, 'utf8');
+  const calculatedSignature = hmac.digest('hex');
+  
+  // Compare using timing-safe comparison
+  return crypto.timingSafeEqual(
+    Buffer.from(expectedSignature),
+    Buffer.from(calculatedSignature)
+  );
+}
+
+// Express.js example
+app.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => {
+  const signature = req.headers['x-webhook-signature'];
+  const secret = process.env.WEBHOOK_SECRET;
+  
+  if (!verifyWebhookSignature(req.body, signature, secret)) {
+    return res.status(401).json({ error: 'Invalid signature' });
+  }
+  
+  // Process the webhook
+  const data = JSON.parse(req.body);
+  console.log('Received submission:', data);
+  
+  res.status(200).json({ received: true });
+});
+```
+
+```python Python
+import hmac
+import hashlib
+from flask import Flask, request, jsonify
+
+app = Flask(__name__)
+
+def verify_webhook_signature(payload, signature, secret):
+    # Extract the hex digest from "sha256=<digest>"
+    expected_signature = signature.replace('sha256=', '')
+    
+    # Calculate the signature
+    calculated_signature = hmac.new(
+        secret.encode('utf-8'),
+        payload,
+        hashlib.sha256
+    ).hexdigest()
+    
+    # Compare using timing-safe comparison
+    return hmac.compare_digest(expected_signature, calculated_signature)
+
+@app.route('/webhook', methods=['POST'])
+def webhook():
+    signature = request.headers.get('X-Webhook-Signature')
+    secret = os.environ.get('WEBHOOK_SECRET')
+    
+    if not verify_webhook_signature(request.data, signature, secret):
+        return jsonify({'error': 'Invalid signature'}), 401
+    
+    # Process the webhook
+    data = request.json
+    print(f'Received submission: {data}')
+    
+    return jsonify({'received': True}), 200
+```
+
+```php PHP
+<?php
+
+function verifyWebhookSignature($payload, $signature, $secret) {
+    // Extract the hex digest from "sha256=<digest>"
+    $expectedSignature = str_replace('sha256=', '', $signature);
+    
+    // Calculate the signature
+    $calculatedSignature = hash_hmac('sha256', $payload, $secret);
+    
+    // Compare using timing-safe comparison
+    return hash_equals($expectedSignature, $calculatedSignature);
+}
+
+// Laravel example
+Route::post('/webhook', function (Request $request) {
+    $signature = $request->header('X-Webhook-Signature');
+    $secret = env('WEBHOOK_SECRET');
+    $payload = $request->getContent();
+    
+    if (!verifyWebhookSignature($payload, $signature, $secret)) {
+        return response()->json(['error' => 'Invalid signature'], 401);
+    }
+    
+    // Process the webhook
+    $data = $request->json()->all();
+    Log::info('Received submission', $data);
+    
+    return response()->json(['received' => true]);
+});
+```
+
+```ruby Ruby
+require 'openssl'
+require 'sinatra'
+
+def verify_webhook_signature(payload, signature, secret)
+  # Extract the hex digest from "sha256=<digest>"
+  expected_signature = signature.gsub('sha256=', '')
+  
+  # Calculate the signature
+  calculated_signature = OpenSSL::HMAC.hexdigest(
+    OpenSSL::Digest.new('sha256'),
+    secret,
+    payload
+  )
+  
+  # Compare using timing-safe comparison
+  Rack::Utils.secure_compare(expected_signature, calculated_signature)
+end
+
+post '/webhook' do
+  request.body.rewind
+  payload = request.body.read
+  signature = request.env['HTTP_X_WEBHOOK_SIGNATURE']
+  secret = ENV['WEBHOOK_SECRET']
+  
+  unless verify_webhook_signature(payload, signature, secret)
+    halt 401, { error: 'Invalid signature' }.to_json
+  end
+  
+  # Process the webhook
+  data = JSON.parse(payload)
+  puts "Received submission: #{data}"
+  
+  { received: true }.to_json
+end
+```
+</CodeGroup>
+
+## Webhook Payload Structure
+
+When a form is submitted, OpnForm sends a POST request with the following structure:
+
+```json
+{
+  "form_id": 456,
+  "form_slug": "contact-form",
+  "form_title": "Contact Us",
+  "submission_id": 789,
+  "submission_data": {
+    "name": "John Doe",
+    "email": "john@example.com",
+    "message": "Hello, I have a question...",
+    "submitted_at": "2024-01-20T10:30:00.000000Z"
+  },
+  "workspace_id": 123
+}
+```
+
+### Payload Fields
+
+<ResponseField name="form_id" type="integer">
+  Unique identifier of the form that received the submission
+</ResponseField>
+
+<ResponseField name="form_slug" type="string">
+  URL-friendly slug of the form
+</ResponseField>
+
+<ResponseField name="form_title" type="string">
+  Human-readable title of the form
+</ResponseField>
+
+<ResponseField name="submission_id" type="integer">
+  Unique identifier for this specific submission
+</ResponseField>
+
+<ResponseField name="submission_data" type="object">
+  The actual form submission data, containing all field values submitted by the user. Field names and types match your form configuration.
+</ResponseField>
+
+<ResponseField name="workspace_id" type="integer">
+  ID of the workspace that owns the form
+</ResponseField>
+
+## Custom Authentication Headers
+
+In addition to webhook signatures, you can add custom HTTP headers for additional authentication:
+
+```json
+{
+  "integration_id": "webhook",
+  "status": "active",
+  "data": {
+    "webhook_url": "https://example.com/webhook",
+    "webhook_secret": "whsec_1234567890abcdefghijklmnop",
+    "webhook_headers": {
+      "X-API-Key": "sk_live_abc123",
+      "X-Client-ID": "opnform"
+    }
+  }
+}
+```
+
+These headers are sent with every webhook request and can be used for:
+- API key authentication
+- Client identification
+- Environment specification (staging vs production)
+- Custom routing or filtering
+
+## Security Best Practices
+
+### 1. Always Verify Signatures
+
+Never trust incoming webhook requests without verifying the signature. This prevents attackers from sending fake webhook requests to your endpoint.
+
+### 2. Use Strong Secrets
+
+Webhook secrets must be at least 12 characters. We recommend:
+- Minimum 32 characters
+- Mix of letters, numbers, and special characters
+- Generated using a cryptographically secure random generator
+- Stored securely (environment variables, secret management systems)
+
+```bash
+# Generate a strong secret
+openssl rand -base64 32
+```
+
+### 3. Use HTTPS Endpoints
+
+Always use HTTPS URLs for your webhook endpoints to prevent man-in-the-middle attacks:
+
+<Check>Good: `https://example.com/webhook`</Check>
+<Warning>Avoid: `http://example.com/webhook`</Warning>
+
+### 4. Implement Rate Limiting
+
+Protect your webhook endpoint from abuse by implementing rate limiting:
+
+```javascript
+const rateLimit = require('express-rate-limit');
+
+const webhookLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100 // limit each IP to 100 requests per windowMs
+});
+
+app.post('/webhook', webhookLimiter, handleWebhook);
+```
+
+### 5. Validate Payload Structure
+
+Before processing webhook data, validate the payload structure:
+
+```javascript
+function isValidWebhookPayload(data) {
+  return (
+    data &&
+    typeof data.form_id === 'number' &&
+    typeof data.submission_id === 'number' &&
+    data.submission_data &&
+    typeof data.submission_data === 'object'
+  );
+}
+```
+
+### 6. Rotate Secrets Regularly
+
+Rotate your webhook secrets periodically (e.g., every 90 days) using the [Update Webhook Integration](/api-reference/integrations/update-webhook-integration) endpoint.
+
+### 7. Monitor Failed Deliveries
+
+Use the [List Webhook Events](/api-reference/integrations/list-webhook-events) endpoint to monitor webhook delivery failures and investigate issues.
+
+### 8. Handle Errors Gracefully
+
+Your webhook endpoint should:
+- Return 2xx status codes for successful processing
+- Respond within 5 seconds (OpnForm timeout)
+- Log errors for debugging
+- Not expose sensitive information in error responses
+
+```javascript
+app.post('/webhook', async (req, res) => {
+  try {
+    // Verify signature first
+    if (!verifyWebhookSignature(req.body, req.headers['x-webhook-signature'], secret)) {
+      return res.status(401).json({ error: 'Invalid signature' });
+    }
+    
+    // Process webhook
+    await processSubmission(req.body);
+    
+    // Return success quickly
+    res.status(200).json({ received: true });
+  } catch (error) {
+    // Log error securely
+    console.error('Webhook processing failed:', error.message);
+    
+    // Return generic error
+    res.status(500).json({ error: 'Processing failed' });
+  }
+});
+```
+
+## Blocked Headers
+
+For security reasons, the following headers cannot be customized:
+
+- `Authorization` - Reserved for authentication mechanisms
+- `X-Webhook-Signature` - Reserved for OpnForm's signature
+- `Content-Type` - Always `application/json`
+- `Content-Length` - Set automatically
+- `Host` - Set automatically
+- `Cookie` - Blocked to prevent session hijacking
+- `X-CSRF-Token` / `X-CSRF-TOKEN` - Blocked to prevent CSRF attacks
+- `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Real-IP` - Blocked to prevent IP spoofing
+- `X-Requested-With` - Blocked for security
+- `Accept-Encoding`, `Transfer-Encoding` - Blocked for security
+
+Use the `webhook_headers` field for custom authentication headers like `X-API-Key`.
+
+## Testing Webhooks
+
+Use tools like [webhook.site](https://webhook.site) or [ngrok](https://ngrok.com) to test your webhook integration during development:
+
+```bash
+# Start ngrok tunnel
+ngrok http 3000
+
+# Use the HTTPS URL in your webhook configuration
+https://abc123.ngrok.io/webhook
+```
+
+## Webhook Timeout
+
+OpnForm enforces a 5-second timeout for webhook requests. Ensure your endpoint:
+- Responds within 5 seconds
+- Performs heavy processing asynchronously (queue jobs, background tasks)
+- Returns a success response immediately upon receiving the webhook
+
+```javascript
+// Good: Queue for processing
+app.post('/webhook', (req, res) => {
+  // Verify signature
+  if (!verifySignature(req)) {
+    return res.status(401).json({ error: 'Invalid signature' });
+  }
+  
+  // Queue for async processing
+  queue.add('process-submission', req.body);
+  
+  // Respond immediately
+  res.status(200).json({ received: true });
+});
+
+// Bad: Heavy processing in request
+app.post('/webhook', async (req, res) => {
+  // This might take longer than 5 seconds
+  await sendEmails(req.body);
+  await updateDatabase(req.body);
+  await callExternalAPI(req.body);
+  
+  res.status(200).json({ received: true });
+});
+```

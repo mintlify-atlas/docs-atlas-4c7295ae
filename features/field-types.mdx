@@ -1,0 +1,558 @@
+---
+title: 'Field Types'
+description: 'Complete guide to all field types available in OpnForm'
+icon: 'list'
+---
+
+## Overview
+
+OpnForm provides 30+ field types to collect every kind of information. Each field type is optimized for specific data collection needs with built-in validation and mobile support.
+
+## Input Fields
+
+Fields that collect user input and responses.
+
+### Text & Content
+
+<AccordionGroup>
+  <Accordion title="Text" icon="i-heroicons-bars-3-bottom-left">
+    **Single or multi-line text input**
+    
+    Perfect for names, addresses, short answers, and general text input.
+    
+    **Options:**
+    - Single line or multi-line (textarea)
+    - Character limit (max 2000)
+    - Placeholder text
+    - Input validation patterns
+    
+    ```json
+    {
+      "type": "text",
+      "name": "company_name",
+      "multi_lines": false,
+      "max_char_limit": 100,
+      "placeholder": "Acme Corporation"
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Rich Text" icon="i-heroicons-bars-3-20-solid">
+    **Rich text editor with formatting**
+    
+    Allow users to format their text with bold, italic, lists, and more.
+    
+    **Options:**
+    - Character limit
+    - Toolbar customization
+    - Markdown support
+    
+    Perfect for: descriptions, comments, feedback
+  </Accordion>
+  
+  <Accordion title="Email" icon="i-heroicons-at-symbol-20-solid">
+    **Email address with automatic validation**
+    
+    Ensures valid email format (name@example.com)
+    
+    **Features:**
+    - Built-in email validation
+    - Character limit (max 2000)
+    - Custom placeholder
+    
+    Source: `client/data/blocks_types.json:69`
+  </Accordion>
+  
+  <Accordion title="URL" icon="i-heroicons-link-20-solid">
+    **Website URL with validation**
+    
+    Validates proper URL format including protocol.
+    
+    **Options:**
+    - Character limit
+    - Placeholder: "https://example.com"
+    - Auto-format URLs
+  </Accordion>
+  
+  <Accordion title="Phone Number" icon="i-heroicons-phone-20-solid">
+    **Phone number input with formatting**
+    
+    Collects phone numbers with international format support.
+    
+    **Features:**
+    - International phone formats
+    - Custom placeholder
+    - Validation rules
+  </Accordion>
+  
+  <Accordion title="Password" icon="i-heroicons-key">
+    **Hidden text input for passwords**
+    
+    Displays masked characters for secure input.
+    
+    **Options:**
+    - Character limit
+    - Password strength requirements
+    - Toggle visibility option
+  </Accordion>
+</AccordionGroup>
+
+### Numbers & Ratings
+
+<AccordionGroup>
+  <Accordion title="Number" icon="i-heroicons-hashtag-20-solid">
+    **Numeric input with validation**
+    
+    Accepts only numbers, perfect for quantities, prices, or measurements.
+    
+    **Options:**
+    - Min/max values
+    - Decimal places
+    - Step increment
+    - Number formatting (currency, percentage)
+    
+    ```json
+    {
+      "type": "number",
+      "name": "age",
+      "min": 18,
+      "max": 120,
+      "placeholder": "25"
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Rating" icon="i-heroicons-star">
+    **Star rating input**
+    
+    Visual star rating for feedback and reviews.
+    
+    **Options:**
+    - Max rating value (default: 5)
+    - Custom star icon
+    - Half-star support
+    
+    Source: `client/data/blocks_types.json:182`
+  </Accordion>
+  
+  <Accordion title="Scale" icon="i-heroicons-scale-20-solid">
+    **Numeric scale selector**
+    
+    Linear scale from min to max value (e.g., 1-10).
+    
+    **Options:**
+    - Min value (default: 1)
+    - Max value (default: 5)
+    - Step value (default: 1)
+    - Labels for min/max
+    
+    Perfect for: satisfaction scores, NPS surveys, agreement scales
+  </Accordion>
+  
+  <Accordion title="Slider" icon="i-heroicons-adjustments-horizontal">
+    **Visual slider input**
+    
+    Drag slider to select numeric value.
+    
+    **Options:**
+    - Min/max values
+    - Step increment
+    - Display current value
+    - Tooltips
+  </Accordion>
+</AccordionGroup>
+
+### Selection Fields
+
+<AccordionGroup>
+  <Accordion title="Select" icon="i-heroicons-chevron-up-down-20-solid">
+    **Dropdown selection**
+    
+    Single choice from a list of options.
+    
+    **Options:**
+    - Searchable dropdown
+    - Custom option values
+    - Placeholder text
+    - Allow "other" option
+    
+    ```json
+    {
+      "type": "select",
+      "name": "department",
+      "select": {
+        "options": [
+          {"name": "Sales", "id": "sales"},
+          {"name": "Marketing", "id": "marketing"},
+          {"name": "Engineering", "id": "engineering"}
+        ]
+      },
+      "searchable": true
+    }
+    ```
+    
+    Source: `client/data/blocks_types.json:94`
+  </Accordion>
+  
+  <Accordion title="Radio Button" icon="i-material-symbols-radio-button-checked-outline">
+    **Single choice with visible options**
+    
+    Display all options at once for easy selection.
+    
+    **Options:**
+    - Vertical or horizontal layout
+    - Custom option values
+    - Allow "other" with text input
+    
+    Perfect for: 2-5 options that should be immediately visible
+  </Accordion>
+  
+  <Accordion title="Multi-select" icon="i-heroicons-chevron-up-down-20-solid">
+    **Multiple choice dropdown**
+    
+    Select multiple options from a list.
+    
+    **Options:**
+    - Searchable
+    - Max selections limit
+    - Custom option values
+    
+    Perfect for: tags, categories, multiple interests
+  </Accordion>
+  
+  <Accordion title="Checkbox" icon="i-heroicons-check-circle">
+    **Single checkbox or toggle**
+    
+    Binary yes/no choice.
+    
+    **Options:**
+    - Display as toggle switch
+    - Custom labels
+    - Required validation
+    
+    Perfect for: agreements, opt-ins, boolean choices
+    
+    Source: `client/data/blocks_types.json:83`
+  </Accordion>
+  
+  <Accordion title="Toggle Switch" icon="i-heroicons-adjustments-horizontal">
+    **Toggle switch variant**
+    
+    Modern toggle switch interface for boolean choices.
+    
+    Same as checkbox but with `use_toggle_switch: true`
+  </Accordion>
+  
+  <Accordion title="Matrix" icon="i-heroicons-table-cells-20-solid">
+    **Grid of choices**
+    
+    Multiple questions with the same set of options.
+    
+    **Configuration:**
+    - Define rows (questions)
+    - Define columns (options)
+    - Single or multiple choice per row
+    
+    ```json
+    {
+      "type": "matrix",
+      "rows": ["Product Quality", "Customer Service", "Value for Money"],
+      "columns": [1, 2, 3, 4, 5]
+    }
+    ```
+    
+    Perfect for: satisfaction surveys, rating multiple items
+  </Accordion>
+</AccordionGroup>
+
+### Date & Time
+
+<AccordionGroup>
+  <Accordion title="Date" icon="i-heroicons-calendar-20-solid">
+    **Date picker**
+    
+    Calendar interface for selecting dates.
+    
+    **Options:**
+    - Date format
+    - Min/max dates
+    - Disable specific dates
+    - Default to today
+    - Date range selection
+    
+    **Supported formats:**
+    - MM/DD/YYYY
+    - DD/MM/YYYY
+    - YYYY-MM-DD
+    - Custom formats
+    
+    Source: `client/data/blocks_types.json:31`
+  </Accordion>
+</AccordionGroup>
+
+### File Upload
+
+<AccordionGroup>
+  <Accordion title="File Upload" icon="i-heroicons-paper-clip">
+    **File upload field**
+    
+    Allow users to upload files and documents.
+    
+    **Options:**
+    - Multiple files
+    - Camera upload (mobile)
+    - Allowed file types
+    - Max file size (1MB - 100MB)
+    - Preview uploaded files
+    
+    ```json
+    {
+      "type": "files",
+      "multiple": true,
+      "camera_upload": true,
+      "allowed_file_types": "jpg,jpeg,png,pdf",
+      "max_file_size": 10
+    }
+    ```
+    
+    **Supported file types:**
+    - Documents: pdf, doc, docx, xls, xlsx, ppt, pptx
+    - Images: jpg, jpeg, png, gif, svg, webp
+    - Archives: zip, rar, 7z
+    - Media: mp4, mp3, wav
+    
+    Source: `client/components/open/forms/fields/components/FieldOptions.vue:58`
+  </Accordion>
+  
+  <Accordion title="Signature" icon="i-heroicons-pencil-square-20-solid">
+    **Digital signature pad**
+    
+    Capture handwritten signatures.
+    
+    **Features:**
+    - Touch and mouse support
+    - Clear and redraw
+    - Saves as image
+    - Mobile optimized
+    
+    Perfect for: contracts, agreements, authorizations
+  </Accordion>
+</AccordionGroup>
+
+### Scanning & Recognition
+
+<AccordionGroup>
+  <Accordion title="Barcode Reader" icon="i-material-symbols-barcode-scanner-rounded">
+    **Scan barcodes with camera**
+    
+    Use device camera to scan various barcode formats.
+    
+    **Supported formats:**
+    - QR Code
+    - EAN-13 / EAN-8
+    - UPC-A / UPC-E
+    - Code 128
+    - Code 39
+    - And more
+    
+    ```json
+    {
+      "type": "barcode",
+      "decoders": ["qr_reader", "ean_reader", "ean_8_reader"]
+    }
+    ```
+    
+    Source: `client/data/blocks_types.json:247`
+  </Accordion>
+  
+  <Accordion title="QR Code Reader" icon="i-material-symbols-qr-code-scanner-rounded">
+    **Scan QR codes specifically**
+    
+    Specialized QR code scanner (subset of barcode reader).
+    
+    Perfect for: check-ins, verification, product lookups
+  </Accordion>
+</AccordionGroup>
+
+### Payment
+
+<AccordionGroup>
+  <Accordion title="Payment" icon="i-heroicons-credit-card">
+    **Accept payments via Stripe**
+    
+    Collect payments directly in your form.
+    
+    **Requirements:**
+    - Stripe account connected
+    - Authentication required
+    - Not available on self-hosted (cloud only)
+    - Maximum 1 payment field per form
+    
+    **Options:**
+    - Fixed amount or user-specified
+    - Currency selection
+    - Payment description
+    - Success/failure redirects
+    
+    <Warning>
+      Payment fields are only available on OpnForm Cloud with a connected Stripe account.
+    </Warning>
+  </Accordion>
+</AccordionGroup>
+
+## Layout & Content Fields
+
+Fields for structuring and presenting information (not input fields).
+
+<AccordionGroup>
+  <Accordion title="Text Block" icon="i-heroicons-bars-3">
+    **Display formatted text**
+    
+    Add headings, paragraphs, and instructions.
+    
+    **Features:**
+    - Rich text formatting
+    - Markdown support
+    - Custom styling
+    - Links and formatting
+    
+    Perfect for: instructions, descriptions, section headers
+  </Accordion>
+  
+  <Accordion title="Image" icon="i-heroicons-photo">
+    **Display images**
+    
+    Add images, logos, or illustrations.
+    
+    **Options:**
+    - Upload or URL
+    - Alt text
+    - Width/height
+    - Alignment
+    
+    Only available in Classic Mode
+  </Accordion>
+  
+  <Accordion title="Video" icon="i-heroicons-video-camera">
+    **Embed videos**
+    
+    Add video content to forms.
+    
+    **Supported sources:**
+    - YouTube
+    - Vimeo
+    - Direct video files
+    
+    Perfect for: tutorials, product demos, instructions
+  </Accordion>
+  
+  <Accordion title="Page Break" icon="i-heroicons-document-plus">
+    **Create multi-page forms**
+    
+    Divide form into multiple pages.
+    
+    **Features:**
+    - Progress indicator
+    - Previous/Next buttons
+    - Page titles
+    
+    <Note>Only available in Classic Mode</Note>
+  </Accordion>
+  
+  <Accordion title="Divider" icon="i-heroicons-minus">
+    **Visual separator**
+    
+    Add horizontal line to separate sections.
+    
+    Only available in Classic Mode
+  </Accordion>
+  
+  <Accordion title="Code Block" icon="i-heroicons-code-bracket">
+    **Custom HTML/CSS/JavaScript**
+    
+    Add custom code for advanced functionality.
+    
+    **Requirements:**
+    - Custom domain (cloud) OR
+    - Self-hosted with feature enabled
+    
+    <Warning>
+      Custom code blocks require a custom domain for security reasons.
+    </Warning>
+  </Accordion>
+</AccordionGroup>
+
+## Field Configuration
+
+### Common Options
+
+All input fields share these common options:
+
+<ResponseField name="name" type="string" required>
+  Internal field name (used in exports and integrations)
+</ResponseField>
+
+<ResponseField name="label" type="string">
+  Display label shown to users
+</ResponseField>
+
+<ResponseField name="required" type="boolean" default={false}>
+  Mark field as required
+</ResponseField>
+
+<ResponseField name="hidden" type="boolean" default={false}>
+  Hide field from view (can be shown via logic)
+</ResponseField>
+
+<ResponseField name="help" type="string">
+  Help text displayed below the field
+</ResponseField>
+
+<ResponseField name="placeholder" type="string">
+  Placeholder text in empty inputs
+</ResponseField>
+
+### Field Validation
+
+Add validation rules to ensure data quality:
+
+- **Required**: Must be filled before submission
+- **Format validation**: Email, URL, phone number formats
+- **Length limits**: Min/max characters
+- **Number ranges**: Min/max values
+- **Custom regex**: Advanced pattern matching
+- **File restrictions**: Type and size limits
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Choose the Right Type" icon="bullseye">
+    Select field types that match your data - use email type for emails, not text
+  </Card>
+  
+  <Card title="Provide Context" icon="message">
+    Add help text to explain what information you need and why
+  </Card>
+  
+  <Card title="Use Validation" icon="shield-check">
+    Implement appropriate validation to ensure quality data
+  </Card>
+  
+  <Card title="Test Thoroughly" icon="flask">
+    Test all fields on mobile and desktop before publishing
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+<CardGroup cols={3}>
+  <Card title="Form Logic" icon="code-branch" href="/features/form-logic">
+    Show/hide fields based on user responses
+  </Card>
+  <Card title="Customization" icon="palette" href="/features/customization">
+    Style your form fields to match your brand
+  </Card>
+  <Card title="Templates" icon="layer-group" href="/features/templates">
+    Start with pre-built form templates
+  </Card>
+</CardGroup>

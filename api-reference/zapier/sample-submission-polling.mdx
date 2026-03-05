@@ -1,0 +1,120 @@
+---
+title: "Sample Submission Polling"
+openapi: "GET /external/zapier/submissions/recent"
+---
+
+# Sample Submission Polling
+
+Retrieve sample submission data for a form. This endpoint is used by Zapier to provide example data when users are setting up their Zap, allowing them to map fields before any real submissions are received.
+
+## Authentication & Scope
+
+Requires a Personal Access Token with the `manage-integrations` ability.
+
+```http
+Authorization: Bearer <token>
+```
+
+## Request
+
+```http
+GET /external/zapier/submissions/recent?form_id={formId} HTTP/1.1
+Host: api.opnform.com
+Authorization: Bearer <token>
+```
+
+### Query Parameters
+
+| Parameter | Type   | Required | Description                                    |
+| --------- | ------ | -------- | ---------------------------------------------- |
+| form_id   | number | Yes      | ID of the form to retrieve sample data for    |
+
+## Response
+
+`200 OK` – Returns an array with one sample submission.
+
+### If the form has previous submissions:
+
+```json
+[
+  {
+    "form_id": 42,
+    "form_title": "Customer Feedback",
+    "form_slug": "customer-feedback",
+    "submission_id": "abc123",
+    "fields": {
+      "name": "John Doe",
+      "email": "john@example.com",
+      "message": "Great product!",
+      "rating": 5
+    },
+    "created_at": "2024-03-05T15:30:00.000000Z"
+  }
+]
+```
+
+### If the form has no previous submissions:
+
+OpnForm will generate fake sample data based on the form's field configuration:
+
+```json
+[
+  {
+    "form_id": 42,
+    "form_title": "Customer Feedback",
+    "form_slug": "customer-feedback",
+    "submission_id": "sample-123",
+    "fields": {
+      "name": "Sample Name",
+      "email": "sample@example.com",
+      "message": "Sample message text",
+      "rating": 4
+    },
+    "created_at": "2024-03-05T12:00:00.000000Z"
+  }
+]
+```
+
+`403 Forbidden` – You don't have permission to view this form or lack the `manage-integrations` ability.
+
+`404 Not Found` – The form does not exist.
+
+## Caching
+
+Results are cached for 5 minutes to reduce server load. Multiple polling requests within this period will return the same data.
+
+<Info>
+This endpoint always returns an array with exactly one submission, even if the form has multiple submissions. Zapier uses this to show users what data will be available in their Zap.
+</Info>
+
+## Use Case
+
+This endpoint is used by Zapier during the setup process:
+
+1. User is setting up a Zap trigger for "New Submission"
+2. Zapier calls this endpoint to get sample data
+3. User can see what fields are available and configure their action steps
+4. Field mapping can be completed before any real submissions arrive
+
+## Example
+
+```bash
+curl "https://api.opnform.com/external/zapier/submissions/recent?form_id=42" \
+  -H "Authorization: Bearer <token>"
+```
+
+## Data Generation
+
+When no real submissions exist, OpnForm generates sample data based on field types:
+
+- **Short text**: "Sample text"
+- **Email**: "sample@example.com"
+- **Number**: Random number
+- **Date**: Current date
+- **Rating**: Random rating value
+- **Select/Checkbox**: First available option
+- And more based on field configuration
+
+<Tip>
+To ensure the best user experience when setting up integrations, it's helpful to submit at least one test submission to your form before creating Zapier workflows.
+</Tip>

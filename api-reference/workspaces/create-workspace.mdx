@@ -1,0 +1,155 @@
+---
+title: 'Create Workspace'
+api: 'POST /api/open/workspaces/create'
+description: 'Create a new workspace'
+---
+
+## Overview
+
+Creates a new workspace and automatically assigns the authenticated user as an admin. Each user can create multiple workspaces to organize their forms and collaborate with team members.
+
+## Authentication
+
+Requires authentication via API token or session cookie.
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token for API authentication
+</ParamField>
+
+## Request Body
+
+<ParamField body="name" type="string" required>
+  Name of the workspace (required)
+</ParamField>
+
+<ParamField body="emoji" type="string">
+  Emoji icon to represent the workspace (optional)
+</ParamField>
+
+## Response
+
+Returns a success message with the created workspace details.
+
+<ResponseField name="message" type="string" required>
+  Success message confirming workspace creation
+</ResponseField>
+
+<ResponseField name="workspace_id" type="integer" required>
+  Unique identifier of the newly created workspace
+</ResponseField>
+
+<ResponseField name="workspace" type="object" required>
+  The complete workspace object
+</ResponseField>
+
+<ResponseField name="workspace.id" type="integer" required>
+  Unique identifier for the workspace
+</ResponseField>
+
+<ResponseField name="workspace.name" type="string" required>
+  Name of the workspace
+</ResponseField>
+
+<ResponseField name="workspace.icon" type="string">
+  Emoji icon for the workspace
+</ResponseField>
+
+<ResponseField name="workspace.is_pro" type="boolean" required>
+  Whether the workspace has a Pro subscription
+</ResponseField>
+
+<ResponseField name="workspace.is_trialing" type="boolean" required>
+  Whether the workspace is in trial period
+</ResponseField>
+
+<ResponseField name="workspace.is_enterprise" type="boolean" required>
+  Whether the workspace has an Enterprise subscription
+</ResponseField>
+
+<ResponseField name="workspace.is_yearly_plan" type="boolean" required>
+  Whether the workspace is on a yearly billing plan
+</ResponseField>
+
+<ResponseField name="workspace.max_file_size" type="number" required>
+  Maximum file upload size in MB
+</ResponseField>
+
+<ResponseField name="workspace.users_count" type="integer" required>
+  Number of users in the workspace (will be 1 for newly created workspace)
+</ResponseField>
+
+<ResponseField name="workspace.is_admin" type="boolean" required>
+  Whether the authenticated user is an admin (will be true for creator)
+</ResponseField>
+
+<ResponseField name="workspace.is_readonly" type="boolean" required>
+  Whether the authenticated user has read-only access (will be false for creator)
+</ResponseField>
+
+<ResponseField name="workspace.created_at" type="string">
+  ISO 8601 timestamp of when the workspace was created
+</ResponseField>
+
+<ResponseField name="workspace.updated_at" type="string">
+  ISO 8601 timestamp of when the workspace was last updated
+</ResponseField>
+
+## Example Request
+
+```bash cURL
+curl -X POST https://api.opnform.com/api/open/workspaces/create \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Marketing Team",
+    "emoji": "📊"
+  }'
+```
+
+## Example Response
+
+```json
+{
+  "message": "Workspace created.",
+  "workspace_id": 42,
+  "workspace": {
+    "id": 42,
+    "name": "Marketing Team",
+    "icon": "📊",
+    "is_pro": false,
+    "is_trialing": false,
+    "is_enterprise": false,
+    "is_yearly_plan": false,
+    "max_file_size": 5,
+    "users_count": 1,
+    "is_admin": true,
+    "is_readonly": false,
+    "settings": {},
+    "custom_domains": [],
+    "created_at": "2024-03-05T16:20:30.000000Z",
+    "updated_at": "2024-03-05T16:20:30.000000Z"
+  }
+}
+```
+
+## Error Responses
+
+### Missing Name
+
+```json
+{
+  "message": "The name field is required.",
+  "errors": {
+    "name": [
+      "The name field is required."
+    ]
+  }
+}
+```
+
+## Notes
+
+- The creator is automatically assigned as an admin of the new workspace
+- New workspaces start with a free plan unless the creator has an active subscription
+- The `emoji` parameter is optional and can be any valid emoji character
+- You can add more users to the workspace after creation using the workspace user management endpoints

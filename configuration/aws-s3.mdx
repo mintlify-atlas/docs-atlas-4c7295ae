@@ -1,0 +1,321 @@
+---
+title: AWS S3 Configuration
+description: Configure Amazon S3 for file uploads and storage
+---
+
+OpnForm supports AWS S3 for storing form file uploads, user avatars, and other assets. This guide covers both AWS S3 and S3-compatible storage providers.
+
+## Prerequisites
+
+- AWS account with S3 access
+- IAM user with S3 permissions
+- S3 bucket created
+
+## Environment Variables
+
+<ParamField path="FILESYSTEM_DRIVER" type="string" default="local">
+  Set to `s3` to enable S3 storage
+</ParamField>
+
+<ParamField path="FILESYSTEM_CLOUD" type="string" default="s3">
+  Cloud storage driver identifier
+</ParamField>
+
+<ParamField path="AWS_ACCESS_KEY_ID" type="string" required>
+  AWS IAM access key ID
+</ParamField>
+
+<ParamField path="AWS_SECRET_ACCESS_KEY" type="string" required>
+  AWS IAM secret access key
+</ParamField>
+
+<ParamField path="AWS_DEFAULT_REGION" type="string" default="us-east-1">
+  AWS region where your S3 bucket is located (e.g., `us-east-1`, `eu-west-2`, `ap-southeast-1`)
+</ParamField>
+
+<ParamField path="AWS_BUCKET" type="string" required>
+  S3 bucket name for file storage
+</ParamField>
+
+<ParamField path="AWS_URL" type="string">
+  Custom URL for accessing files (optional, for CloudFront CDN)
+</ParamField>
+
+<ParamField path="AWS_ENDPOINT" type="string">
+  Custom S3 endpoint for S3-compatible services (e.g., DigitalOcean Spaces, Wasabi)
+</ParamField>
+
+<ParamField path="AWS_USE_PATH_STYLE_ENDPOINT" type="boolean" default="true">
+  Use path-style endpoints instead of virtual-hosted-style. Set to `false` for standard AWS S3
+</ParamField>
+
+<ParamField path="AWS_TEMPORARY_URL_REWRITES" type="json" default="{}">
+  JSON object for rewriting temporary URLs (advanced use cases)
+</ParamField>
+
+## Setup Steps
+
+<Steps>
+  <Step title="Create S3 Bucket">
+    1. Log in to [AWS Console](https://console.aws.amazon.com/s3/)
+    2. Click **Create bucket**
+    3. Configure bucket settings:
+       - **Bucket name**: Choose a unique name (e.g., `opnform-uploads`)
+       - **Region**: Select your preferred region
+       - **Block Public Access**: Keep all settings enabled for security
+    4. Click **Create bucket**
+  </Step>
+  
+  <Step title="Configure CORS Policy">
+    Enable CORS to allow uploads from your application:
+    
+    1. Select your bucket → **Permissions** tab
+    2. Scroll to **Cross-origin resource sharing (CORS)**
+    3. Add this configuration:
+    
+    ```json
+    [
+      {
+        "AllowedHeaders": ["*"],
+        "AllowedMethods": ["GET", "PUT", "POST", "DELETE", "HEAD"],
+        "AllowedOrigins": ["https://yourdomain.com"],
+        "ExposeHeaders": ["ETag"],
+        "MaxAgeSeconds": 3000
+      }
+    ]
+    ```
+  </Step>
+  
+  <Step title="Create IAM User">
+    1. Go to [IAM Console](https://console.aws.amazon.com/iam/)
+    2. Click **Users** → **Add users**
+    3. Enter username (e.g., `opnform-s3-user`)
+    4. Select **Access key - Programmatic access**
+    5. Click **Next: Permissions**
+  </Step>
+  
+  <Step title="Attach S3 Permissions">
+    Create a custom policy with these permissions:
+    
+    ```json
+    {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Effect": "Allow",
+          "Action": [
+            "s3:PutObject",
+            "s3:GetObject",
+            "s3:DeleteObject",
+            "s3:ListBucket"
+          ],
+          "Resource": [
+            "arn:aws:s3:::opnform-uploads/*",
+            "arn:aws:s3:::opnform-uploads"
+          ]
+        }
+      ]
+    }
+    ```
+    
+    Replace `opnform-uploads` with your bucket name.
+  </Step>
+  
+  <Step title="Get Access Keys">
+    1. Complete user creation
+    2. **Important**: Copy the **Access Key ID** and **Secret Access Key**
+    3. Store these securely - you won't be able to view the secret again
+  </Step>
+  
+  <Step title="Configure Environment Variables">
+    Add to your `api/.env`:
+    
+    ```bash
+    FILESYSTEM_DRIVER=s3
+    
+    AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE
+    AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
+    AWS_DEFAULT_REGION=us-east-1
+    AWS_BUCKET=opnform-uploads
+    AWS_USE_PATH_STYLE_ENDPOINT=false
+    ```
+  </Step>
+  
+  <Step title="Test Configuration">
+    Verify S3 connection:
+    
+    ```bash
+    cd api
+    php artisan tinker
+    ```
+    
+    ```php
+    Storage::disk('s3')->put('test.txt', 'Hello from OpnForm!');
+    Storage::disk('s3')->exists('test.txt'); // Should return true
+    Storage::disk('s3')->delete('test.txt');
+    ```
+  </Step>
+</Steps>
+
+## S3-Compatible Storage Providers
+
+### DigitalOcean Spaces
+
+```bash
+FILESYSTEM_DRIVER=s3
+
+AWS_ACCESS_KEY_ID=your-spaces-access-key
+AWS_SECRET_ACCESS_KEY=your-spaces-secret-key
+AWS_DEFAULT_REGION=nyc3
+AWS_BUCKET=your-space-name
+AWS_ENDPOINT=https://nyc3.digitaloceanspaces.com
+AWS_URL=https://your-space-name.nyc3.cdn.digitaloceanspaces.com
+AWS_USE_PATH_STYLE_ENDPOINT=false
+```
+
+### Wasabi
+
+```bash
+FILESYSTEM_DRIVER=s3
+
+AWS_ACCESS_KEY_ID=your-wasabi-access-key
+AWS_SECRET_ACCESS_KEY=your-wasabi-secret-key
+AWS_DEFAULT_REGION=us-east-1
+AWS_BUCKET=your-bucket-name
+AWS_ENDPOINT=https://s3.wasabisys.com
+AWS_USE_PATH_STYLE_ENDPOINT=false
+```
+
+### MinIO (Self-hosted)
+
+```bash
+FILESYSTEM_DRIVER=s3
+
+AWS_ACCESS_KEY_ID=minioadmin
+AWS_SECRET_ACCESS_KEY=minioadmin
+AWS_DEFAULT_REGION=us-east-1
+AWS_BUCKET=opnform
+AWS_ENDPOINT=http://localhost:9000
+AWS_USE_PATH_STYLE_ENDPOINT=true
+```
+
+## CloudFront CDN Integration
+
+For better performance, serve files through CloudFront CDN:
+
+<Steps>
+  <Step title="Create CloudFront Distribution">
+    1. Go to [CloudFront Console](https://console.aws.amazon.com/cloudfront/)
+    2. Click **Create Distribution**
+    3. Configure origin:
+       - **Origin domain**: Select your S3 bucket
+       - **Origin access**: Origin access control (recommended)
+  </Step>
+  
+  <Step title="Configure Distribution Settings">
+    - **Viewer protocol policy**: Redirect HTTP to HTTPS
+    - **Allowed HTTP methods**: GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE
+    - **Cache policy**: CachingOptimized
+  </Step>
+  
+  <Step title="Update Environment Variable">
+    ```bash
+    AWS_URL=https://d1234567890abc.cloudfront.net
+    ```
+  </Step>
+</Steps>
+
+## Security Best Practices
+
+<Warning>
+  - Never make your S3 bucket publicly readable
+  - Use IAM roles with minimal required permissions
+  - Enable S3 bucket versioning for file recovery
+  - Enable S3 server-side encryption (SSE-S3 or SSE-KMS)
+  - Regularly rotate IAM access keys
+  - Enable CloudTrail logging for audit trails
+  - Use separate buckets for different environments (dev, staging, prod)
+</Warning>
+
+## File Upload Limits
+
+Configure PHP and web server upload limits:
+
+```ini
+# php.ini
+upload_max_filesize = 100M
+post_max_size = 100M
+max_execution_time = 300
+```
+
+```nginx
+# nginx.conf
+client_max_body_size 100M;
+```
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Access Denied Errors">
+    - Verify IAM user has correct permissions on the bucket
+    - Check bucket policy doesn't explicitly deny actions
+    - Ensure access key ID and secret key are correct
+    - Verify the bucket name is correct (case-sensitive)
+  </Accordion>
+  
+  <Accordion title="CORS Errors">
+    - Add your exact domain to AllowedOrigins (no wildcards in production)
+    - Include both http and https if testing locally
+    - Verify CORS policy is properly formatted JSON
+    - Clear browser cache after updating CORS settings
+  </Accordion>
+  
+  <Accordion title="Slow Upload Speeds">
+    - Choose S3 region closest to your users
+    - Enable CloudFront CDN for globally distributed access
+    - Use S3 Transfer Acceleration for large files
+    - Check network bandwidth limitations
+  </Accordion>
+  
+  <Accordion title="Connection Timeouts">
+    - Verify AWS_ENDPOINT is correct for your provider
+    - Check firewall rules allow outbound HTTPS (443)
+    - Increase PHP max_execution_time for large uploads
+    - Test connection with AWS CLI: `aws s3 ls s3://your-bucket`
+  </Accordion>
+</AccordionGroup>
+
+## Migrating from Local to S3
+
+To migrate existing files from local storage to S3:
+
+```bash
+cd api
+php artisan tinker
+```
+
+```php
+// Get all files from local storage
+$files = Storage::disk('local')->allFiles();
+
+// Copy each file to S3
+foreach ($files as $file) {
+    $content = Storage::disk('local')->get($file);
+    Storage::disk('s3')->put($file, $content);
+}
+```
+
+<Info>
+  For large migrations, consider using AWS DataSync or aws s3 sync command for better performance.
+</Info>
+
+## Related Documentation
+
+<CardGroup cols={2}>
+  <Card title="Environment Variables" icon="gear" href="/configuration/environment-variables">
+    Complete environment configuration
+  </Card>
+  <Card title="Email Setup" icon="envelope" href="/configuration/email-setup">
+    Configure email with Amazon SES
+  </Card>
+</CardGroup>

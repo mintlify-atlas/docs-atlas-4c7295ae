@@ -1,0 +1,378 @@
+---
+title: Email Configuration
+description: Configure email delivery for form notifications and user communications
+---
+
+OpnForm supports multiple email providers for sending form submissions, notifications, and system emails.
+
+## Email Drivers
+
+OpnForm supports these mail drivers:
+- **Amazon SES** (recommended for production)
+- **SMTP** (generic mail server)
+- **Mailgun**
+- **Postmark**
+- **Log** (development only)
+
+## Environment Variables
+
+<ParamField path="MAIL_MAILER" type="string" default="ses">
+  Mail driver: `ses`, `smtp`, `mailgun`, `postmark`, `log`
+</ParamField>
+
+<ParamField path="MAIL_FROM_ADDRESS" type="string" required>
+  Default "from" email address for all outgoing emails
+</ParamField>
+
+<ParamField path="MAIL_FROM_NAME" type="string" default="OpnForm">
+  Default "from" name displayed in emails
+</ParamField>
+
+## Amazon SES (Recommended)
+
+Amazon Simple Email Service provides reliable, scalable email delivery.
+
+### Configuration
+
+<ParamField path="MAIL_MAILER" type="string">
+  Set to `ses`
+</ParamField>
+
+<ParamField path="AWS_ACCESS_KEY_ID" type="string" required>
+  AWS IAM access key with SES permissions
+</ParamField>
+
+<ParamField path="AWS_SECRET_ACCESS_KEY" type="string" required>
+  AWS IAM secret access key
+</ParamField>
+
+<ParamField path="AWS_DEFAULT_REGION" type="string" default="us-east-1">
+  AWS region for SES (e.g., `us-east-1`, `eu-west-1`)
+</ParamField>
+
+### Setup Steps
+
+<Steps>
+  <Step title="Verify Email Address or Domain">
+    1. Go to [SES Console](https://console.aws.amazon.com/ses/)
+    2. Navigate to **Verified identities**
+    3. Click **Create identity**
+    4. Choose **Email address** or **Domain**
+    5. Complete verification process:
+       - For email: Check inbox for verification link
+       - For domain: Add DNS records provided by AWS
+  </Step>
+  
+  <Step title="Request Production Access">
+    By default, SES is in sandbox mode (can only send to verified addresses).
+    
+    1. In SES Console, click **Account dashboard**
+    2. Click **Request production access**
+    3. Fill out the form explaining your use case
+    4. Wait for AWS approval (usually 24-48 hours)
+  </Step>
+  
+  <Step title="Create IAM User for SES">
+    1. Go to [IAM Console](https://console.aws.amazon.com/iam/)
+    2. Create new user with programmatic access
+    3. Attach this policy:
+    
+    ```json
+    {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Effect": "Allow",
+          "Action": [
+            "ses:SendEmail",
+            "ses:SendRawEmail"
+          ],
+          "Resource": "*"
+        }
+      ]
+    }
+    ```
+  </Step>
+  
+  <Step title="Configure Environment">
+    Add to `api/.env`:
+    
+    ```bash
+    MAIL_MAILER=ses
+    MAIL_FROM_ADDRESS=noreply@yourdomain.com
+    MAIL_FROM_NAME="OpnForm"
+    
+    AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE
+    AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
+    AWS_DEFAULT_REGION=us-east-1
+    ```
+  </Step>
+</Steps>
+
+## SMTP Configuration
+
+Use any SMTP server (Gmail, Office 365, custom server).
+
+<ParamField path="MAIL_MAILER" type="string">
+  Set to `smtp`
+</ParamField>
+
+<ParamField path="MAIL_HOST" type="string" default="smtp.mailgun.org">
+  SMTP server hostname
+</ParamField>
+
+<ParamField path="MAIL_PORT" type="number" default="587">
+  SMTP server port (587 for TLS, 465 for SSL, 25 for unencrypted)
+</ParamField>
+
+<ParamField path="MAIL_ENCRYPTION" type="string" default="tls">
+  Encryption type: `tls`, `ssl`, or `null`
+</ParamField>
+
+<ParamField path="MAIL_USERNAME" type="string" required>
+  SMTP authentication username
+</ParamField>
+
+<ParamField path="MAIL_PASSWORD" type="string" required>
+  SMTP authentication password
+</ParamField>
+
+### Example Configurations
+
+<CodeGroup>
+
+```bash Gmail
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_ENCRYPTION=tls
+MAIL_USERNAME=your-email@gmail.com
+MAIL_PASSWORD=your-app-password
+MAIL_FROM_ADDRESS=your-email@gmail.com
+MAIL_FROM_NAME="OpnForm"
+```
+
+```bash Office 365
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.office365.com
+MAIL_PORT=587
+MAIL_ENCRYPTION=tls
+MAIL_USERNAME=your-email@company.com
+MAIL_PASSWORD=your-password
+MAIL_FROM_ADDRESS=your-email@company.com
+MAIL_FROM_NAME="OpnForm"
+```
+
+```bash SendGrid
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.sendgrid.net
+MAIL_PORT=587
+MAIL_ENCRYPTION=tls
+MAIL_USERNAME=apikey
+MAIL_PASSWORD=SG.xxxxxxxxxxxxxxxxxxxx
+MAIL_FROM_ADDRESS=noreply@yourdomain.com
+MAIL_FROM_NAME="OpnForm"
+```
+
+```bash Custom SMTP
+MAIL_MAILER=smtp
+MAIL_HOST=mail.yourdomain.com
+MAIL_PORT=587
+MAIL_ENCRYPTION=tls
+MAIL_USERNAME=noreply@yourdomain.com
+MAIL_PASSWORD=your-secure-password
+MAIL_FROM_ADDRESS=noreply@yourdomain.com
+MAIL_FROM_NAME="OpnForm"
+```
+
+</CodeGroup>
+
+<Warning>
+  **Gmail Users**: You must use an [App Password](https://support.google.com/accounts/answer/185833) instead of your regular password. Enable 2FA first, then generate an app password.
+</Warning>
+
+## Mailgun
+
+<ParamField path="MAILGUN_DOMAIN" type="string" required>
+  Mailgun verified domain
+</ParamField>
+
+<ParamField path="MAILGUN_SECRET" type="string" required>
+  Mailgun API key
+</ParamField>
+
+<ParamField path="MAILGUN_ENDPOINT" type="string" default="api.mailgun.net">
+  Mailgun API endpoint (use `api.eu.mailgun.net` for EU region)
+</ParamField>
+
+```bash
+MAIL_MAILER=mailgun
+MAILGUN_DOMAIN=mg.yourdomain.com
+MAILGUN_SECRET=key-xxxxxxxxxxxxxxxxxxxx
+MAIL_FROM_ADDRESS=noreply@yourdomain.com
+MAIL_FROM_NAME="OpnForm"
+```
+
+## Postmark
+
+<ParamField path="POSTMARK_TOKEN" type="string" required>
+  Postmark server API token
+</ParamField>
+
+```bash
+MAIL_MAILER=postmark
+POSTMARK_TOKEN=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+MAIL_FROM_ADDRESS=noreply@yourdomain.com
+MAIL_FROM_NAME="OpnForm"
+```
+
+## Custom SMTP per Workspace
+
+OpnForm supports workspace-specific SMTP settings for white-label deployments. This is configured through the workspace settings in the application UI, not environment variables.
+
+The `custom_smtp` mailer is dynamically configured when sending form notification emails.
+
+## Testing Email Configuration
+
+Verify your email setup works correctly:
+
+### Using Artisan Tinker
+
+```bash
+cd api
+php artisan tinker
+```
+
+```php
+Mail::raw('Test email from OpnForm', function ($message) {
+    $message->to('your-email@example.com')
+            ->subject('OpnForm Test Email');
+});
+```
+
+### Using Test Command
+
+Create a test command:
+
+```bash
+php artisan make:command TestEmail
+```
+
+```php
+// app/Console/Commands/TestEmail.php
+use Illuminate\Support\Facades\Mail;
+
+public function handle()
+{
+    Mail::raw('This is a test email', function ($message) {
+        $message->to($this->argument('email'))
+                ->subject('OpnForm Email Test');
+    });
+    
+    $this->info('Email sent!');
+}
+```
+
+```bash
+php artisan test:email your-email@example.com
+```
+
+## Email Logging (Development)
+
+For local development, log emails instead of sending:
+
+```bash
+MAIL_MAILER=log
+MAIL_LOG_CHANNEL=stack
+```
+
+Emails will be written to `storage/logs/laravel.log`.
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Emails Not Sending">
+    1. Check mail configuration:
+       ```bash
+       php artisan config:clear
+       php artisan config:cache
+       ```
+    2. Verify credentials are correct
+    3. Check `storage/logs/laravel.log` for errors
+    4. Test with `MAIL_MAILER=log` to verify email generation
+  </Accordion>
+  
+  <Accordion title="SMTP Authentication Failed">
+    - Verify username and password are correct
+    - For Gmail, use App Password, not regular password
+    - Check if your mail provider requires "less secure apps" enabled
+    - Verify MAIL_ENCRYPTION matches server requirements (tls vs ssl)
+  </Accordion>
+  
+  <Accordion title="Connection Timeout">
+    - Verify MAIL_HOST and MAIL_PORT are correct
+    - Check firewall allows outbound connections on mail port
+    - Try different encryption settings (tls, ssl, null)
+    - Some hosts block port 25; use 587 or 465 instead
+  </Accordion>
+  
+  <Accordion title="Emails Going to Spam">
+    - Set up SPF, DKIM, and DMARC DNS records
+    - Use a verified domain in MAIL_FROM_ADDRESS
+    - Avoid spam trigger words in email content
+    - Warm up your sending domain gradually
+    - Use a dedicated IP for high-volume sending
+  </Accordion>
+  
+  <Accordion title="SES Sandbox Mode">
+    In sandbox mode, you can only send to:
+    - Verified email addresses
+    - Verified domains
+    
+    Request production access in SES Console to send to any address.
+  </Accordion>
+</AccordionGroup>
+
+## Email Best Practices
+
+<Info>
+  - Use a dedicated domain for transactional emails (e.g., `notifications.yourdomain.com`)
+  - Set up proper DNS records (SPF, DKIM, DMARC)
+  - Monitor bounce and complaint rates
+  - Implement email verification for user signups
+  - Use different email addresses for different email types (noreply@, support@, notifications@)
+  - Keep email templates mobile-responsive
+  - Include unsubscribe links where appropriate
+</Info>
+
+## DNS Configuration
+
+For best deliverability, add these DNS records:
+
+### SPF Record
+```
+Type: TXT
+Name: @
+Value: v=spf1 include:_spf.yourmailprovider.com ~all
+```
+
+### DKIM Record
+Provided by your email service (SES, Mailgun, etc.)
+
+### DMARC Record
+```
+Type: TXT
+Name: _dmarc
+Value: v=DMARC1; p=quarantine; rua=mailto:dmarc@yourdomain.com
+```
+
+## Related Documentation
+
+<CardGroup cols={2}>
+  <Card title="Environment Variables" icon="gear" href="/configuration/environment-variables">
+    Complete environment configuration
+  </Card>
+  <Card title="AWS S3 Setup" icon="aws" href="/configuration/aws-s3">
+    Configure AWS for file storage
+  </Card>
+</CardGroup>

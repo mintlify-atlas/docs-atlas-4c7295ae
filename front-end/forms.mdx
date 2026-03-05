@@ -1,0 +1,615 @@
+---
+title: Form Architecture
+description: Understanding OpnForm's form structure, composables, and state management
+---
+
+## Overview
+
+OpnForm's form system is built with Vue 3 Composition API and uses a sophisticated architecture for managing form state, validation, logic conditions, and multi-page navigation.
+
+## Architecture Overview
+
+```
+client/
+├── components/forms/
+│   ├── core/                    # Core input components
+│   │   ├── TextInput.vue
+│   │   ├── CheckboxInput.vue
+│   │   └── SelectInput.vue
+│   ├── heavy/                   # Complex inputs with dependencies
+│   │   ├── DateInput.vue
+│   │   └── RichTextInput.vue
+│   ├── useFormInput.js         # Base composable for all inputs
+│   └── ...
+├── lib/forms/
+│   ├── composables/            # Form-level composables
+│   │   ├── useFormStructure.js
+│   │   ├── useFormSubmission.js
+│   │   ├── useFormValidation.js
+│   │   └── useFormManager.js
+│   ├── themes/                 # Tailwind Variants themes
+│   └── FormLogicConditionChecker.js
+└── stores/
+    └── working_form.js         # Pinia store for form builder
+```
+
+## Form Input System
+
+### The `useFormInput` Composable
+
+Location: `client/components/forms/useFormInput.js:1`
+
+This is the **foundation** of all form inputs. It provides:
+
+```javascript
+import { inputProps, useFormInput } from '../useFormInput.js'
+
+export default {
+  props: {
+    ...inputProps,
+    // Your custom props
+  },
+  setup(props, context) {
+    return useFormInput(props, context, {
+      variants: myInputTheme
+    })
+  }
+}
+```
+
+**What it provides:**
+
+```javascript
+const {
+  compVal,              // Computed two-way binding
+  inputStyle,           // Dynamic color styles
+  hasValidation,        // Form has validation
+  hasError,            // Field has error
+  inputWrapperProps,   // Props to pass to InputWrapper
+  onFocus,             // Focus handler
+  onBlur,              // Blur handler
+  resolvedTheme,       // Current theme
+  resolvedSize,        // Current size
+  resolvedBorderRadius,// Current border radius
+  resolvedForm,        // Current form object
+  ui,                  // Tailwind Variants classes
+} = useFormInput(props, context)
+```
+
+### Standard Input Props
+
+Location: `client/components/forms/useFormInput.js:7`
+
+```javascript
+export const inputProps = {
+  id: { type: String, default: null },
+  name: { type: String, required: true },  // Field identifier
+  label: { type: String, required: false },
+  form: { type: Object, required: false }, // Form object
+  theme: { type: String, default: null },  // default, simple, notion
+  size: { type: String, default: null },   // sm, md, lg
+  borderRadius: { type: String, default: null },
+  ui: { type: Object, default: () => ({}) },
+  modelValue: { required: false },
+  required: { type: Boolean, default: false },
+  disabled: { type: Boolean, default: false },
+  placeholder: { type: String, default: null },
+  uppercaseLabels: { type: Boolean, default: false },
+  hideFieldName: { type: Boolean, default: false },
+  showCharLimit: { type: Boolean, default: false },
+  help: { type: String, default: null },
+  helpPosition: { type: String, default: "below_input" },
+  color: { type: String, default: "#3B82F6" },
+  wrapperClass: { type: String, default: "" },
+}
+```
+
+### Two-Way Binding with `compVal`
+
+Location: `client/components/forms/useFormInput.js:84`
+
+```javascript
+const compVal = computed({
+  get: () => {
+    if (resolvedForm.value) {
+      return _get(resolvedForm.value, props.name)
+    }
+    return content.value
+  },
+  set: (val) => {
+    if (resolvedForm.value) {
+      _set(resolvedForm.value, props.name, val)
+    } else {
+      content.value = val
+    }
+    
+    // Clear validation errors
+    if (hasValidation.value) {
+      resolvedForm.value.errors.clear(props.name)
+    }
+    
+    context.emit("update:modelValue", compVal.value)
+  },
+})
+```
+
+**Usage in components:**
+
+```vue
+<template>
+  <input v-model="compVal" />
+</template>
+
+<script>
+export default {
+  setup(props, context) {
+    const { compVal } = useFormInput(props, context)
+    return { compVal }
+  }
+}
+</script>
+```
+
+### Theme System
+
+OpnForm uses **Tailwind Variants** for theming. Each input has a theme file:
+
+Location: `client/lib/forms/themes/text-input.theme.js`
+
+```javascript
+export const textInputTheme = {
+  slots: {
+    input: {
+      base: 'w-full px-3 py-2 border transition-colors',
+      variants: {
+        theme: {
+          default: 'border-gray-300 rounded-md',
+          simple: 'border-gray-200 rounded',
+          notion: 'border-transparent hover:border-gray-300',
+        },
+        size: {
+          sm: 'text-sm py-1',
+          md: 'text-base py-2',
+          lg: 'text-lg py-3',
+        },
+        hasError: {
+          true: 'border-red-500',
+        },
+      },
+    },
+  },
+}
+```
+
+**Using themes in templates:**
+
+```vue
+<input :class="ui.input({ class: props.ui?.slots?.input })" />
+```
+
+## Form Structure Management
+
+Location: `client/lib/forms/composables/useFormStructure.js:1`
+
+### Multi-Page Forms
+
+OpnForm supports multi-page forms using page break fields:
+
+```javascript
+import { useFormStructure } from '~/lib/forms/composables/useFormStructure'
+
+const {
+  fieldGroups,        // Array of page groups
+  pageCount,          // Total pages
+  pageBoundaries,     // Start/end indices
+  currentPageBreak,   // Current page break field
+  isLastPage,         // Is this the last page?
+  getPageFields,      // Get fields for a page
+  getPageForField,    // Find page containing field
+} = useFormStructure(formConfig, managerState, formData, fieldState)
+```
+
+### Page Break Logic
+
+Location: `client/lib/forms/composables/useFormStructure.js:27`
+
+```javascript
+const calculateFieldGroups = () => {
+  const properties = form.value.properties || []
+  const groups = []
+  let currentGroup = []
+  let hasRenderable = false
+
+  properties.forEach((field, index) => {
+    currentGroup.push(field)
+    if (field.type !== 'nf-page-break') hasRenderable = true
+
+    // Split on visible page breaks
+    if (field.type === 'nf-page-break' && !isFieldHidden(field)) {
+      if (hasRenderable) groups.push([...currentGroup])
+      currentGroup = []
+      hasRenderable = false
+    }
+
+    // Last item
+    if (index === properties.length - 1) {
+      if (hasRenderable) groups.push([...currentGroup])
+    }
+  })
+
+  return groups.length > 0 ? groups : [[]]
+}
+```
+
+### Field Visibility
+
+Fields can be hidden by logic conditions:
+
+```javascript
+const isFieldHidden = (field) => {
+  return !!fieldState.getState(field).hidden
+}
+```
+
+### Page Navigation
+
+```javascript
+// Get current page index
+const currentPage = managerState.currentPage
+
+// Navigate to page containing a field
+setPageForField(fieldIndex)
+
+// Check if on last page
+if (isLastPage.value) {
+  submitForm()
+}
+```
+
+## Form Validation
+
+Location: `client/lib/forms/composables/useFormValidation.js`
+
+### Validation States
+
+```javascript
+const hasValidation = computed(() => {
+  return form.value !== null && _has(form.value, "errors")
+})
+
+const hasError = computed(() => {
+  return hasValidation.value && form.value?.errors?.has(props.name)
+})
+```
+
+### Field-Level Validation
+
+```vue
+<template>
+  <InputWrapper v-bind="inputWrapperProps">
+    <input 
+      v-model="compVal"
+      :class="{ 'border-red-500': hasError }"
+    />
+    <template #error>
+      <span v-if="hasError" class="text-red-500">
+        {{ form.errors.get(name) }}
+      </span>
+    </template>
+  </InputWrapper>
+</template>
+```
+
+## Form Logic Conditions
+
+Location: `client/lib/forms/FormLogicConditionChecker.js`
+
+Form fields can have conditional logic that controls:
+- Visibility
+- Required state
+- Prefilled values
+
+### Logic Structure
+
+```javascript
+{
+  conditions: [
+    {
+      field: 'country',
+      operator: 'equals',
+      value: 'USA'
+    }
+  ],
+  actions: [
+    {
+      type: 'show-field',
+      field: 'state'
+    }
+  ]
+}
+```
+
+### Checking Conditions
+
+```javascript
+import FormLogicConditionChecker from '~/lib/forms/FormLogicConditionChecker'
+
+const conditionsMet = FormLogicConditionChecker.conditionsMet(
+  logicConfig,
+  submissionData
+)
+```
+
+## Form Submission
+
+Location: `client/lib/forms/composables/useFormSubmission.js`
+
+### Submission Flow
+
+```javascript
+import { useFormSubmission } from '~/lib/forms/composables/useFormSubmission'
+
+const {
+  submit,           // Submit function
+  isSubmitting,     // Loading state
+  submitError,      // Error state
+  submitSuccess,    // Success state
+} = useFormSubmission(formConfig, formData)
+
+// Submit form
+await submit()
+```
+
+### Submission Data Format
+
+```javascript
+{
+  form_id: 123,
+  submission: {
+    field_id_1: 'value1',
+    field_id_2: 'value2',
+  },
+  submission_id: 'uuid' // For editable submissions
+}
+```
+
+## Form Manager
+
+Location: `client/lib/forms/composables/useFormManager.js`
+
+The form manager orchestrates all form composables:
+
+```javascript
+import { useFormManager } from '~/lib/forms/composables/useFormManager'
+
+const {
+  // State
+  currentPage,
+  isSubmitting,
+  
+  // Structure
+  fieldGroups,
+  pageCount,
+  isLastPage,
+  
+  // Navigation
+  nextPage,
+  previousPage,
+  goToPage,
+  
+  // Submission
+  submitForm,
+  
+  // Validation
+  validateCurrentPage,
+} = useFormManager(formConfig)
+```
+
+## Real-World Example: Rendering a Form
+
+```vue
+<template>
+  <form @submit.prevent="handleSubmit">
+    <!-- Render current page fields -->
+    <div v-for="field in currentPageFields" :key="field.id">
+      <component
+        :is="getFieldComponent(field.type)"
+        :name="field.id"
+        :label="field.name"
+        :placeholder="field.placeholder"
+        :required="field.required"
+        :disabled="field.disabled || isSubmitting"
+        :form="formData"
+        v-bind="field.properties"
+      />
+    </div>
+
+    <!-- Navigation -->
+    <div class="flex justify-between mt-4">
+      <button
+        v-if="currentPage > 0"
+        type="button"
+        @click="previousPage"
+      >
+        Previous
+      </button>
+      
+      <button
+        v-if="!isLastPage"
+        type="button"
+        @click="nextPage"
+      >
+        Next
+      </button>
+      
+      <button
+        v-else
+        type="submit"
+        :disabled="isSubmitting"
+      >
+        {{ isSubmitting ? 'Submitting...' : 'Submit' }}
+      </button>
+    </div>
+  </form>
+</template>
+
+<script setup>
+import { useFormManager } from '~/lib/forms/composables/useFormManager'
+import TextInput from '~/components/forms/core/TextInput.vue'
+import CheckboxInput from '~/components/forms/core/CheckboxInput.vue'
+import DateInput from '~/components/forms/heavy/DateInput.vue'
+
+const props = defineProps({
+  formConfig: Object
+})
+
+const formData = reactive({})
+
+const {
+  currentPage,
+  fieldGroups,
+  isLastPage,
+  isSubmitting,
+  nextPage,
+  previousPage,
+  submitForm,
+} = useFormManager(toRef(props, 'formConfig'))
+
+const currentPageFields = computed(() => {
+  return fieldGroups.value[currentPage.value] || []
+})
+
+const getFieldComponent = (type) => {
+  const components = {
+    'text': TextInput,
+    'checkbox': CheckboxInput,
+    'date': DateInput,
+  }
+  return components[type] || TextInput
+}
+
+const handleSubmit = async () => {
+  try {
+    await submitForm()
+    // Handle success
+  } catch (error) {
+    // Handle error
+  }
+}
+</script>
+```
+
+## Working Form Store
+
+Location: `client/stores/working_form.js`
+
+The Pinia store manages form builder state:
+
+```javascript
+import { defineStore } from 'pinia'
+
+export const useWorkingFormStore = defineStore('working_form', {
+  state: () => ({
+    content: null,
+  }),
+  
+  actions: {
+    set(form) {
+      this.content = useForm(form)
+    },
+    
+    reset() {
+      this.content = null
+    },
+    
+    addField(field) {
+      this.content.properties.push(field)
+    },
+    
+    removeField(index) {
+      this.content.properties.splice(index, 1)
+    },
+  },
+})
+```
+
+**Usage:**
+
+```javascript
+const workingFormStore = useWorkingFormStore()
+
+// Set form
+workingFormStore.set(formData)
+
+// Access form
+const form = storeToRefs(workingFormStore).content
+
+// Add field
+workingFormStore.addField({
+  id: 'new_field',
+  type: 'text',
+  name: 'New Field'
+})
+```
+
+## Best Practices
+
+### 1. Always Use `useFormInput` for Inputs
+
+```javascript
+// ✅ Good
+const { compVal, ui } = useFormInput(props, context, {
+  variants: myTheme
+})
+
+// ❌ Bad - Don't manage binding manually
+const value = ref(props.modelValue)
+```
+
+### 2. Wrap Inputs in `InputWrapper`
+
+```vue
+<!-- ✅ Good -->
+<InputWrapper v-bind="inputWrapperProps">
+  <input v-model="compVal" />
+</InputWrapper>
+
+<!-- ❌ Bad -->
+<div>
+  <label>{{ label }}</label>
+  <input v-model="compVal" />
+</div>
+```
+
+### 3. Use Computed for Field Groups
+
+```javascript
+// ✅ Good
+const currentPageFields = computed(() => {
+  return fieldGroups.value[currentPage.value] || []
+})
+
+// ❌ Bad - Don't store in ref
+const currentPageFields = ref([])
+watch(currentPage, () => {
+  currentPageFields.value = fieldGroups.value[currentPage.value]
+})
+```
+
+### 4. Handle Hidden Fields
+
+```javascript
+// Always check if field should be rendered
+const visibleFields = computed(() => {
+  return currentPageFields.value.filter(field => 
+    !isFieldHidden(field)
+  )
+})
+```
+
+## Related Resources
+
+- [Creating Form Blocks](/contributing/new-form-block)
+- [Data Fetching](/front-end/data-fetching)
+- [Vue Composition API](https://vuejs.org/guide/extras/composition-api-faq.html)
+- [Tailwind Variants](https://www.tailwind-variants.org/)

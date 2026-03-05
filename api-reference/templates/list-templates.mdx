@@ -1,0 +1,118 @@
+---
+title: "List Templates"
+openapi: "GET /templates"
+---
+
+# List Templates
+
+Retrieve a list of form templates. Returns both user-created templates and publicly listed templates.
+
+## Authentication
+
+This endpoint supports both authenticated and unauthenticated requests:
+
+- **Unauthenticated**: Returns only publicly listed templates
+- **Authenticated**: Returns publicly listed templates plus your own templates
+
+```http
+Authorization: Bearer <token>
+```
+
+## Request
+
+```http
+GET /templates HTTP/1.1
+Host: api.opnform.com
+Authorization: Bearer <token>
+```
+
+### Query Parameters
+
+| Parameter | Type    | Required | Description                                              |
+| --------- | ------- | -------- | -------------------------------------------------------- |
+| limit     | number  | No       | Maximum number of templates to return (0 for unlimited) |
+| onlymy    | boolean | No       | If true, returns only templates you created (requires auth) |
+
+## Response
+
+`200 OK` – Returns an array of templates.
+
+```json
+[
+  {
+    "id": 1,
+    "creator_id": 42,
+    "name": "Contact Form",
+    "slug": "contact-form",
+    "description": "<p>A simple contact form template...</p>",
+    "short_description": "Simple contact form for your website",
+    "image_url": "https://example.com/templates/contact-form.png",
+    "structure": {
+      "title": "Contact Us",
+      "properties": [...]
+    },
+    "questions": [
+      {
+        "question": "When should I use this template?",
+        "answer": "<p>Use this template when...</p>"
+      }
+    ],
+    "publicly_listed": true,
+    "industries": ["business", "general"],
+    "types": ["contact", "lead-generation"],
+    "related_templates": ["feedback-form", "support-form"],
+    "is_new": false,
+    "share_url": "https://opnform.com/form-templates/contact-form",
+    "created_at": "2024-01-15T10:30:00.000000Z",
+    "updated_at": "2024-02-20T14:25:00.000000Z"
+  }
+]
+```
+
+### Response Fields
+
+| Field              | Type    | Description                                                   |
+| ------------------ | ------- | ------------------------------------------------------------- |
+| id                 | number  | Unique identifier for the template                           |
+| creator_id         | number  | ID of the user who created the template                      |
+| name               | string  | Name of the template                                         |
+| slug               | string  | URL-friendly identifier                                       |
+| description        | string  | HTML description of the template                             |
+| short_description  | string  | Brief description (max 1000 chars)                           |
+| image_url          | string  | URL to template preview image                                |
+| structure          | object  | Form structure (properties, settings, etc.)                  |
+| questions          | array   | FAQ about the template                                       |
+| publicly_listed    | boolean | Whether the template is visible to all users                 |
+| industries         | array   | Industry tags for categorization                             |
+| types              | array   | Template type tags                                           |
+| related_templates  | array   | Slugs of related templates                                   |
+| is_new             | boolean | True if created within the last 7 days                       |
+| share_url          | string  | Public URL to view the template                              |
+| created_at         | string  | ISO 8601 timestamp                                           |
+| updated_at         | string  | ISO 8601 timestamp                                           |
+
+<Note>
+If you're self-hosting OpnForm with `show_official_templates` enabled, this endpoint will also include templates from the official OpnForm API (cached for 1 hour).
+</Note>
+
+## Examples
+
+### Get all public templates
+
+```bash
+curl https://api.opnform.com/templates
+```
+
+### Get only your templates
+
+```bash
+curl "https://api.opnform.com/templates?onlymy=true" \
+  -H "Authorization: Bearer <token>"
+```
+
+### Limit results
+
+```bash
+curl "https://api.opnform.com/templates?limit=10" \
+  -H "Authorization: Bearer <token>"
+```

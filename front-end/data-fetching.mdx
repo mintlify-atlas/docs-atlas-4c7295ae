@@ -1,0 +1,571 @@
+---
+title: Data Fetching Patterns
+description: Learn how OpnForm handles data fetching with TanStack Query and Nuxt
+---
+
+## Overview
+
+OpnForm uses **TanStack Query (Vue Query)** for data fetching instead of Nuxt's built-in `useFetch` and `useAsyncData`. This provides better control over caching, mutations, and optimistic updates.
+
+## Architecture
+
+```
+client/
+├── api/                      # API client layer
+│   ├── base.js              # HTTP client configuration
+│   ├── forms.js             # Forms API methods
+│   └── workspaces.js        # Workspaces API methods
+├── composables/
+│   ├── useOpnApi.js         # Custom Nuxt fetch wrapper
+│   └── query/               # TanStack Query composables
+│       ├── forms/
+│       │   ├── useForms.js
+│       │   └── useFormsList.js
+│       └── useWorkspaces.js
+└── stores/                   # Pinia stores for global state
+```
+
+## Core Concepts
+
+### 1. TanStack Query vs Nuxt useFetch
+
+**Why TanStack Query?**
+- Fine-grained cache control
+- Automatic background refetching
+- Optimistic updates
+- Better mutation handling
+- Normalized cache updates
+
+**When to use `useOpnApi`** (Nuxt's `useFetch` wrapper):
+- Server-side rendering requirements
+- Initial page data
+- SEO-critical content
+
+**When to use TanStack Query**:
+- Client-side data fetching (most cases)
+- Forms, workspaces, submissions
+- Data that needs caching and mutations
+
+### 2. The `useOpnApi` Composable
+
+Location: `client/composables/useOpnApi.js:1`
+
+This wraps Nuxt's `useFetch` with OpnForm-specific logic:
+
+```javascript
+import { getDomain, getHost, customDomainUsed } from "~/lib/utils.js"
+
+export const useOpnApi = (request, opts = {}) => {
+  return useFetch(request, getOpnRequestsOptions(request, opts))
+}
+
+export const opnFetch = (request, opts = {}) => {
+  return $fetch(request, getOpnRequestsOptions(request, opts))
+}
+```
+
+**What it does:**
+- Adds authentication headers
+- Handles custom domains
+- Manages form passwords
+- Handles 401 (token expiry)
+- Handles 420 (invalid domain)
+- Routes to correct API base URL
+
+**Example usage:**
+
+```javascript
+const { data, pending, error } = await useOpnApi('/api/forms')
+```
+
+## TanStack Query Patterns
+
+### Basic Query
+
+Location: `client/composables/query/forms/useForms.js:1`
+
+```javascript
+import { useQuery } from '@tanstack/vue-query'
+import { formsApi } from '~/api/forms'
+
+export function useForms() {
+  const detail = (slug, options = {}) => {
+    return useQuery({
+      queryKey: ['forms', 'slug', slug],
+      queryFn: () => formsApi.publicGet(slug, options),
+      enabled: !!slug,
+      ...options,
+    })
+  }
+  
+  return { detail }
+}
+```
+
+**Usage in components:**
+
+```vue
+<script setup>
+const route = useRoute()
+const { detail } = useForms()
+
+const { data: form, isLoading, error } = detail(route.params.slug)
+</script>
+
+<template>
+  <div v-if="isLoading">Loading...</div>
+  <div v-else-if="error">Error: {{ error.message }}</div>
+  <div v-else>{{ form.title }}</div>
+</template>
+```
+
+### Query with Authentication
+
+Location: `client/composables/query/forms/useForms.js:12`
+
+```javascript
+const detail = (slug, options = {}) => {
+  const { usePrivate = false, ...queryOptions } = options
+  
+  return useQuery({
+    queryKey: ['forms', 'slug', slug],
+    queryFn: () => {
+      if (usePrivate && isAuthenticated.value) {
+        return formsApi.get(slug, options)  // Authenticated endpoint
+      }
+      return formsApi.publicGet(slug, options)  // Public endpoint
+    },
+    enabled: !!slug,
+    ...queryOptions,
+  })
+}
+```
+
+**Usage:**
+
+```javascript
+const { data: form } = detail(slug, { 
+  usePrivate: true,
+  enabled: import.meta.client  // Only fetch on client
+})
+```
+
+### Mutations with Cache Updates
+
+Location: `client/composables/query/forms/useForms.js:55`
+
+```javascript
+import { useMutation, useQueryClient } from '@tanstack/vue-query'
+
+const create = (options = {}) => {
+  const queryClient = useQueryClient()
+  
+  return useMutation({
+    mutationFn: (data) => formsApi.create(data),
+    onSuccess: (response) => {
+      const newForm = response.form
+      
+      // Update cache with new form
+      queryClient.setQueryData(['forms', newForm.id], newForm)
+      queryClient.setQueryData(['forms', 'slug', newForm.slug], newForm)
+      
+      // Update list cache
+      formsListCache.add(newForm.workspace_id, newForm)
+    },
+    ...options
+  })
+}
+```
+
+**Usage:**
+
+```vue
+<script setup>
+const { create } = useForms()
+const { mutate: createForm, isPending } = create({
+  onSuccess: (response) => {
+    navigateTo(`/forms/${response.form.slug}/edit`)
+  }
+})
+
+const handleCreate = () => {
+  createForm({
+    title: 'My New Form',
+    workspace_id: 1
+  })
+}
+</script>
+```
+
+### Update Mutations
+
+Location: `client/composables/query/forms/useForms.js:69`
+
+```javascript
+const update = (formId, options = {}) => {
+  return useMutation({
+    mutationFn: (data) => formsApi.update(toValue(formId), data),
+    onSuccess: (updatedForm) => {
+      const form = updatedForm.form
+      const currentFormId = toValue(formId)
+
+      // Update individual form cache
+      queryClient.setQueryData(['forms', currentFormId], form)
+      if (form.slug) {
+        queryClient.setQueryData(['forms', 'slug', form.slug], form)
+      }
+      
+      // Update in workspace lists
+      formsListCache.update(form.workspace_id, form)
+    },
+    ...options
+  })
+}
+```
+
+**Usage:**
+
+```vue
+<script setup>
+const formId = ref(123)
+const { update } = useForms()
+const { mutate: updateForm } = update(formId, {
+  onSuccess: () => {
+    console.log('Form updated!')
+  }
+})
+
+const save = () => {
+  updateForm({
+    title: 'Updated Title',
+    description: 'New description'
+  })
+}
+</script>
+```
+
+### Delete Mutations
+
+Location: `client/composables/query/forms/useForms.js:89`
+
+```javascript
+const remove = (options = {}) => {
+  return useMutation({
+    mutationFn: (id) => formsApi.delete(id),
+    onSuccess: (_, deletedId) => {
+      const deletedForm = queryClient.getQueryData(['forms', deletedId])
+      if (!deletedForm) return
+
+      // Remove from cache
+      invalidateDetail(deletedForm)
+
+      // Remove from workspace lists
+      formsListCache.remove(deletedForm.workspace_id, deletedId)
+    },
+    ...options
+  })
+}
+```
+
+## Real-World Example: Form Editor
+
+Location: `client/pages/forms/[slug]/edit.vue:1`
+
+```vue
+<template>
+  <div class="w-full flex flex-col flex-grow">
+    <FormEditor
+      v-if="!error"
+      :loading="formsLoading"
+    />
+    <UAlert
+      v-else-if="error"
+      :description="errorMessage"
+    />
+  </div>
+</template>
+
+<script setup>
+import { hash } from "~/lib/utils.js"
+
+const route = useRoute()
+const workingFormStore = useWorkingFormStore()
+const { detail: formDetail } = useForms()
+
+const slug = route.params.slug
+
+// Get form using TanStack Query
+const { data: form, isLoading: formsLoading, error } = formDetail(slug, {
+  usePrivate: true,
+  enabled: import.meta.client,
+})
+
+const errorMessage = computed(() => {
+  if (error.value?.response?.status === 401) {
+    return "You are not authorized to access this form."
+  } else if (error.value?.response?.status === 404) {
+    return "Form not found."
+  }
+  return "Error loading form"
+})
+
+// Update store when form loads
+watch(
+  () => form.value,
+  (newForm) => {
+    workingFormStore.reset()
+    if (newForm) {
+      workingFormStore.set(newForm)
+    }
+  },
+  { immediate: true }
+)
+
+definePageMeta({
+  middleware: ["auth", "readonly-block"],
+  layout: 'empty'
+})
+</script>
+```
+
+## Cache Management
+
+### Query Keys Strategy
+
+```javascript
+// Detail queries
+['forms', formId]              // By ID
+['forms', 'slug', slug]        // By slug
+
+// List queries
+['forms', 'list', workspaceId] // Forms in workspace
+['workspaces', 'list']         // All workspaces
+
+// Nested data
+['forms', formId, 'submissions'] // Form submissions
+```
+
+### Manual Cache Updates
+
+```javascript
+const queryClient = useQueryClient()
+
+// Set specific query data
+queryClient.setQueryData(['forms', 123], updatedForm)
+
+// Update list cache
+queryClient.setQueryData(['forms', 'list', workspaceId], (old) => {
+  if (!Array.isArray(old)) return old
+  return old.map(form => 
+    form.id === 123 ? updatedForm : form
+  )
+})
+
+// Invalidate to trigger refetch
+queryClient.invalidateQueries({ queryKey: ['forms'] })
+
+// Remove from cache
+queryClient.removeQueries({ queryKey: ['forms', 123] })
+```
+
+### Cache Utilities
+
+Location: `client/composables/query/forms/useForms.js:185`
+
+```javascript
+const invalidateAll = () => {
+  queryClient.removeQueries({ queryKey: ['forms', 'list'], exact: false })
+}
+
+const invalidateDetail = (form) => {
+  if (form.id) {
+    queryClient.removeQueries({ queryKey: ['forms', form.id] })
+  }
+  if (form.slug) {
+    queryClient.removeQueries({ queryKey: ['forms', 'slug', form.slug] })
+  }
+}
+```
+
+## Workspaces Example
+
+Location: `client/composables/query/useWorkspaces.js:1`
+
+```javascript
+import { useQuery, useQueryClient, useMutation } from '@tanstack/vue-query'
+import { workspaceApi } from '~/api'
+
+export function useWorkspaces() {
+  const queryClient = useQueryClient()
+  const { isAuthenticated } = useIsAuthenticated()
+
+  const list = (options = {}) => {
+    return useQuery({
+      queryKey: ['workspaces', 'list'],
+      queryFn: () => workspaceApi.list(),
+      enabled: () => isAuthenticated.value,
+      ...options
+    })
+  }
+
+  const create = (options = {}) => {
+    return useMutation({
+      mutationFn: (data) => workspaceApi.create(data),
+      onSuccess: (response) => {
+        const newWorkspace = response.workspace
+        
+        // Cache individually
+        queryClient.setQueryData(['workspaces', newWorkspace.id], newWorkspace)
+        
+        // Add to list cache
+        queryClient.setQueryData(['workspaces', 'list'], (old) => {
+          if (!old) return [newWorkspace]
+          if (!Array.isArray(old)) return old
+          return [...old, newWorkspace]
+        })
+      },
+      ...options
+    })
+  }
+
+  return { list, create }
+}
+```
+
+## Best Practices
+
+### 1. Always Use Consistent Query Keys
+
+```javascript
+// ✅ Good - Consistent structure
+['forms', formId]
+['forms', 'slug', slug]
+['forms', 'list', workspaceId]
+
+// ❌ Bad - Inconsistent
+['form', formId]
+['formBySlug', slug]
+['workspaceForms', workspaceId]
+```
+
+### 2. Update Cache on Mutations
+
+```javascript
+// ✅ Good - Update cache immediately
+onSuccess: (newForm) => {
+  queryClient.setQueryData(['forms', newForm.id], newForm)
+}
+
+// ❌ Bad - Only invalidate (causes refetch)
+onSuccess: () => {
+  queryClient.invalidateQueries(['forms'])
+}
+```
+
+### 3. Handle Loading and Error States
+
+```vue
+<script setup>
+const { data, isLoading, error } = useQuery(...)
+</script>
+
+<template>
+  <div v-if="isLoading">Loading...</div>
+  <div v-else-if="error">{{ error.message }}</div>
+  <div v-else>{{ data }}</div>
+</template>
+```
+
+### 4. Use `enabled` Option
+
+```javascript
+// Wait for dependency
+const { data: form } = useQuery({
+  queryKey: ['forms', formId],
+  queryFn: () => formsApi.get(formId),
+  enabled: !!formId  // Don't fetch if no ID
+})
+
+// Client-side only
+const { data } = useQuery({
+  queryKey: ['forms'],
+  queryFn: fetchForms,
+  enabled: import.meta.client
+})
+```
+
+### 5. Use `toValue` for Reactive References
+
+```javascript
+const update = (formId, options = {}) => {
+  return useMutation({
+    mutationFn: (data) => formsApi.update(toValue(formId), data),
+    //                                      ^^^^^^^^^ Important!
+  })
+}
+```
+
+## Common Patterns
+
+### Optimistic Updates
+
+```javascript
+const update = (formId) => {
+  return useMutation({
+    mutationFn: (data) => formsApi.update(formId, data),
+    onMutate: async (newData) => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries(['forms', formId])
+      
+      // Snapshot previous value
+      const previous = queryClient.getQueryData(['forms', formId])
+      
+      // Optimistically update
+      queryClient.setQueryData(['forms', formId], (old) => ({
+        ...old,
+        ...newData
+      }))
+      
+      return { previous }
+    },
+    onError: (err, newData, context) => {
+      // Rollback on error
+      queryClient.setQueryData(['forms', formId], context.previous)
+    }
+  })
+}
+```
+
+### Dependent Queries
+
+```javascript
+const workspaceId = ref(null)
+
+const { data: workspace } = useQuery({
+  queryKey: ['workspaces', workspaceId],
+  queryFn: () => workspaceApi.get(workspaceId.value),
+  enabled: !!workspaceId.value
+})
+
+const { data: forms } = useQuery({
+  queryKey: ['forms', 'list', workspaceId],
+  queryFn: () => formsApi.list(workspaceId.value),
+  enabled: !!workspaceId.value && !!workspace.value
+})
+```
+
+### Infinite Queries
+
+```javascript
+const { data, fetchNextPage, hasNextPage } = useInfiniteQuery({
+  queryKey: ['forms', 'infinite'],
+  queryFn: ({ pageParam = 1 }) => formsApi.list({ page: pageParam }),
+  getNextPageParam: (lastPage) => lastPage.nextPage ?? undefined,
+})
+```
+
+## Related Resources
+
+- [TanStack Query Docs](https://tanstack.com/query/latest/docs/vue/overview)
+- [Nuxt Data Fetching](https://nuxt.com/docs/getting-started/data-fetching)
+- [Form Architecture](/front-end/forms)

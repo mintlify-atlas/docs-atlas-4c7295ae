@@ -1,0 +1,87 @@
+---
+title: 'Delete Workspace'
+api: 'DELETE /api/open/workspaces/{workspace}'
+description: 'Delete an existing workspace'
+---
+
+## Overview
+
+Permanently deletes a workspace and all associated data. This action cannot be undone. Requires admin permissions for the workspace.
+
+<Warning>
+  Deleting a workspace will permanently remove all forms, submissions, and data associated with it. This action cannot be reversed.
+</Warning>
+
+## Authentication
+
+Requires authentication via API token or session cookie.
+
+<ParamField header="Authorization" type="string" required>
+  Bearer token for API authentication
+</ParamField>
+
+## Path Parameters
+
+<ParamField path="workspace" type="integer" required>
+  The ID of the workspace to delete
+</ParamField>
+
+## Response
+
+Returns a success message confirming the deletion.
+
+<ResponseField name="message" type="string" required>
+  Success message confirming workspace deletion
+</ResponseField>
+
+<ResponseField name="workspace_id" type="integer" required>
+  ID of the deleted workspace
+</ResponseField>
+
+## Example Request
+
+```bash cURL
+curl -X DELETE https://api.opnform.com/api/open/workspaces/42 \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json"
+```
+
+## Example Response
+
+```json
+{
+  "message": "Workspace successfully deleted.",
+  "workspace_id": 42
+}
+```
+
+## Error Responses
+
+### Unauthorized
+
+```json
+{
+  "message": "This action is unauthorized."
+}
+```
+
+### Workspace Not Found
+
+```json
+{
+  "message": "No query results for model [App\\Models\\Workspace] 999"
+}
+```
+
+## Notes
+
+- You must have delete permissions for the workspace (admin role required)
+- Deleting a workspace will:
+  - Delete all forms within the workspace
+  - Delete all submissions to those forms
+  - Remove all user associations with the workspace
+  - Delete all workspace settings and custom configurations
+  - Cancel any workspace invites
+- This operation is irreversible and permanent
+- Consider exporting important data before deletion
+- If you're the last admin of a workspace with other members, you may need to transfer ownership or remove other users first (depending on your workspace policies)

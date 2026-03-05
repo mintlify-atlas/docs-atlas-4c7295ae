@@ -1,0 +1,368 @@
+---
+title: "Resend Workspace Invite"
+api: "POST /api/open/workspaces/{workspaceId}/invites/{inviteId}/resend"
+description: "Resend an invitation email to a user who hasn't accepted their workspace invite"
+---
+
+This endpoint resends an invitation email to a user. This is useful when the original invitation email was missed, expired, or accidentally deleted.
+
+## Authentication
+
+Requires authentication via Bearer token or Sanctum session.
+
+## Authorization
+
+The authenticated user must have the `adminAction` permission for the workspace. This requires:
+- User must be an **admin** in the workspace
+- Only admins can resend invitations
+
+## Path Parameters
+
+<ParamField path="workspaceId" type="string" required>
+  The ID of the workspace
+</ParamField>
+
+<ParamField path="inviteId" type="string" required>
+  The ID of the invitation to resend
+</ParamField>
+
+## Behavior
+
+- Sends a new invitation email to the user
+- The invitation email contains a registration link with the invitation token
+- The original invitation token remains valid
+- The expiration date is NOT updated (use [Cancel](/api-reference/workspace-users/cancel-workspace-invite) + [Add User](/api-reference/workspace-users/add-workspace-user) to create a new invitation with a new expiration)
+
+## Response
+
+<ResponseField name="message" type="string">
+  Success message confirming the invitation email was resent
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST https://api.opnform.com/api/open/workspaces/123/invites/42/resend \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://api.opnform.com/api/open/workspaces/123/invites/42/resend',
+  {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer YOUR_API_TOKEN'
+    }
+  }
+);
+
+const data = await response.json();
+console.log(data.message);
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    'https://api.opnform.com/api/open/workspaces/123/invites/42/resend',
+    headers={'Authorization': 'Bearer YOUR_API_TOKEN'}
+)
+
+data = response.json()
+print(data['message'])
+```
+</RequestExample>
+
+<ResponseExample>
+```json Success
+{
+  "message": "Invite email resent successfully."
+}
+```
+
+```json Invite Not Found
+{
+  "success": false,
+  "message": "Invite not found for this workspace."
+}
+```
+
+```json Already Accepted
+{
+  "success": false,
+  "message": "Invite already accepted."
+}
+```
+
+```json Unauthorized
+{
+  "message": "This action is unauthorized."
+}
+```
+</ResponseExample>
+
+## Use Cases
+
+### User Didn't Receive Email
+
+The most common use case is when a user claims they didn't receive the invitation email:
+
+```javascript
+async function resendInviteIfNeeded(workspaceId, inviteId) {
+  const response = await fetch(
+    `https://api.opnform.com/api/open/workspaces/${workspaceId}/invites/${inviteId}/resend`,
+    {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${adminToken}`
+      }
+    }
+  );
+  
+  const data = await response.json();
+  if (response.ok) {
+    console.log('Invitation resent successfully');
+  } else {
+    console.error('Failed to resend invitation:', data.message);
+  }
+}
+```
+
+### Bulk Resend for Pending Invites
+
+Resend invitations to all pending invites:
+
+```python
+import requests
+
+def resend_all_pending_invites(workspace_id, token):
+    # First, get all pending invites
+    response = requests.get(
+        f'https://api.opnform.com/api/open/workspaces/{workspace_id}/invites',
+        headers={'Authorization': f'Bearer {token}'}
+    )
+    
+    invites = response.json()
+    pending_invites = [inv for inv in invites if inv['status'] == 'pending']
+    
+    # Resend each pending invite
+    for invite in pending_invites:
+        resend_response = requests.post(
+            f'https://api.opnform.com/api/open/workspaces/{workspace_id}/invites/{invite["id"]}/resend',
+            headers={'Authorization': f'Bearer {token}'}
+        )
+        
+        if resend_response.status_code == 200:
+            print(f'Resent invite to {invite["email"]}')
+        else:
+            print(f'Failed to resend invite to {invite["email"]}')
+```
+
+### Automated Reminder System
+
+Automatically remind users about pending invitations:
+
+```javascript
+// Check for invites older than 3 days and resend
+async function remindPendingInvites(workspaceId) {
+  const invites = await getWorkspaceInvites(workspaceId);
+  const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+  
+  for (const invite of invites) {
+    if (
+      invite.status === 'pending' &&
+      new Date(invite.created_at) < threeDaysAgo &&
+      new Date(invite.valid_until) > new Date() // Not expired
+    ) {
+      await fetch(
+        `https://api.opnform.com/api/open/workspaces/${workspaceId}/invites/${invite.id}/resend`,
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': 'Bearer YOUR_API_TOKEN'
+          }
+        }
+      );
+      
+      console.log(`Reminder sent to ${invite.email}`);
+    }
+  }
+}
+```
+
+## Important Notes
+
+### Invitation Expiration
+
+Resending an invitation does **not** extend the expiration date. If the invitation has expired or is about to expire:
+
+1. [Cancel the expired invitation](/api-reference/workspace-users/cancel-workspace-invite)
+2. [Create a new invitation](/api-reference/workspace-users/add-workspace-user) with a fresh 7-day expiration
+
+```javascript
+// Better approach for expired invites
+async function refreshExpiredInvite(workspaceId, inviteId, email, role) {
+  // Cancel old invite
+  await fetch(
+    `https://api.opnform.com/api/open/workspaces/${workspaceId}/invites/${inviteId}/cancel`,
+    {
+      method: 'DELETE',
+      headers: { 'Authorization': 'Bearer YOUR_API_TOKEN' }
+    }
+  );
+  
+  // Create new invite with fresh expiration
+  await fetch(
+    `https://api.opnform.com/api/open/workspaces/${workspaceId}/users`,
+    {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer YOUR_API_TOKEN',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ email, role })
+    }
+  );
+}
+```
+
+### Cannot Resend Accepted Invitations
+
+Once an invitation is accepted:
+- The user is now a member of the workspace
+- The invitation cannot be resent
+- The user appears in the [workspace users list](/api-reference/workspace-users/list-workspace-users)
+
+If you try to resend an accepted invitation, you'll receive an error:
+
+```json
+{
+  "success": false,
+  "message": "Invite already accepted."
+}
+```
+
+### Email Delivery
+
+Invitation emails are sent using OpnForm's email service. If users consistently don't receive emails:
+
+1. **Check spam/junk folders**: Invitation emails may be filtered
+2. **Verify email address**: Ensure the email address is correct
+3. **Email service issues**: OpnForm uses reliable email delivery, but issues can occur
+4. **Corporate email filters**: Some organizations block automated emails
+
+### Rate Limiting
+
+To prevent abuse:
+- Don't resend invitations too frequently
+- Wait at least a few minutes between resends
+- Consider implementing your own rate limiting
+
+## Best Practices
+
+### Before Resending
+
+1. **Verify the email address**: Check that it's correct in the invitation
+2. **Check spam folder**: Ask the user to check their spam/junk folder
+3. **Wait reasonable time**: Wait at least 5-10 minutes after the original invite
+4. **Check expiration**: If expired, create a new invitation instead
+
+### Communication
+
+When resending an invitation:
+
+```javascript
+async function resendWithNotification(workspaceId, inviteId, userEmail) {
+  // Resend the invitation
+  const response = await fetch(
+    `https://api.opnform.com/api/open/workspaces/${workspaceId}/invites/${inviteId}/resend`,
+    {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer YOUR_API_TOKEN' }
+    }
+  );
+  
+  if (response.ok) {
+    // Notify the user via alternative channel
+    await sendSlackMessage(
+      `Hey! I just resent your workspace invitation to ${userEmail}. ` +
+      `Please check your email (including spam folder). ` +
+      `The invite link expires in a few days.`
+    );
+  }
+}
+```
+
+### Monitoring
+
+Track invitation metrics:
+
+```javascript
+function trackInviteMetrics(workspaceId) {
+  return {
+    pendingInvites: 0,
+    acceptedInvites: 0,
+    expiredInvites: 0,
+    resentCount: 0,
+    averageAcceptanceTime: 0
+  };
+}
+
+// Log when resending
+async function resendAndTrack(workspaceId, inviteId) {
+  const metrics = trackInviteMetrics(workspaceId);
+  
+  const response = await fetch(
+    `https://api.opnform.com/api/open/workspaces/${workspaceId}/invites/${inviteId}/resend`,
+    {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer YOUR_API_TOKEN' }
+    }
+  );
+  
+  if (response.ok) {
+    metrics.resentCount++;
+    console.log('Invite resent, total resends:', metrics.resentCount);
+  }
+}
+```
+
+## Error Handling
+
+```javascript
+async function safeResendInvite(workspaceId, inviteId) {
+  try {
+    const response = await fetch(
+      `https://api.opnform.com/api/open/workspaces/${workspaceId}/invites/${inviteId}/resend`,
+      {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer YOUR_API_TOKEN' }
+      }
+    );
+    
+    const data = await response.json();
+    
+    if (!response.ok) {
+      // Handle specific error cases
+      if (data.message.includes('already accepted')) {
+        return { success: false, reason: 'already_accepted' };
+      } else if (data.message.includes('not found')) {
+        return { success: false, reason: 'not_found' };
+      }
+      
+      return { success: false, reason: 'unknown', message: data.message };
+    }
+    
+    return { success: true, message: data.message };
+  } catch (error) {
+    console.error('Error resending invite:', error);
+    return { success: false, reason: 'network_error', error };
+  }
+}
+```
+
+## Related Endpoints
+
+- [List Workspace Invites](/api-reference/workspace-users/list-workspace-invites) - View all invitations
+- [Cancel Workspace Invite](/api-reference/workspace-users/cancel-workspace-invite) - Cancel an invitation
+- [Add Workspace User](/api-reference/workspace-users/add-workspace-user) - Create a new invitation

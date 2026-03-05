@@ -1,0 +1,398 @@
+---
+title: Development Workflow
+description: Learn how to develop features and fix bugs in OpnForm
+---
+
+This guide covers the typical development workflow for contributing to OpnForm, including working with the API and client, managing dependencies, and debugging.
+
+## Project Structure
+
+OpnForm uses a monorepo structure with two main applications:
+
+### API (Laravel 11)
+
+The backend API is located in the `api/` directory:
+
+```
+api/
+├── app/              # Application code
+│   ├── Http/         # Controllers, middleware, requests
+│   ├── Models/       # Eloquent models
+│   ├── Service/      # Business logic services
+│   └── Enterprise/   # Enterprise features (proprietary)
+├── config/           # Configuration files
+├── database/         # Migrations, seeders, factories
+├── routes/           # API routes
+├── storage/          # Logs, cache, uploads
+└── tests/            # Pest tests
+```
+
+### Client (Nuxt 3)
+
+The frontend application is located in the `client/` directory:
+
+```
+client/
+├── components/       # Vue components
+├── composables/      # Vue composables
+├── layouts/          # Page layouts
+├── pages/            # Route pages
+├── stores/           # Pinia stores
+├── assets/           # Static assets (CSS, images)
+└── tests/            # Vitest tests
+```
+
+## Daily Development Tasks
+
+### Starting Your Work
+
+<Steps>
+  <Step title="Start the development environment">
+    ```bash
+    docker compose -f docker-compose.dev.yml up -d
+    ```
+  </Step>
+
+  <Step title="Create a feature branch">
+    ```bash
+    git checkout -b feature/your-feature-name
+    ```
+  </Step>
+
+  <Step title="Make your changes">
+    Edit files in `api/` or `client/` directories. Changes are automatically synced to the Docker containers.
+  </Step>
+</Steps>
+
+### Working with the API (Laravel)
+
+#### Running Artisan Commands
+
+Execute Laravel Artisan commands inside the API container:
+
+```bash
+# Run migrations
+docker exec opnform-api php artisan migrate
+
+# Create a new migration
+docker exec opnform-api php artisan make:migration create_table_name
+
+# Create a new model
+docker exec opnform-api php artisan make:model ModelName
+
+# Create a new controller
+docker exec opnform-api php artisan make:controller ControllerName
+
+# Clear cache
+docker exec opnform-api php artisan cache:clear
+docker exec opnform-api php artisan config:clear
+docker exec opnform-api php artisan route:clear
+```
+
+#### Installing PHP Dependencies
+
+When adding or updating Composer packages:
+
+```bash
+# Install a new package
+docker exec opnform-api composer require vendor/package
+
+# Update dependencies
+docker exec opnform-api composer update
+
+# Regenerate autoloader
+docker exec opnform-api composer dump-autoload
+```
+
+#### API Logs
+
+View Laravel logs:
+
+```bash
+# Tail the Laravel log
+docker exec opnform-api tail -f storage/logs/laravel.log
+
+# View the entire log
+docker exec opnform-api cat storage/logs/laravel.log
+```
+
+### Working with the Client (Nuxt)
+
+#### Running NPM Commands
+
+Execute npm commands inside the client container:
+
+```bash
+# Install a new package
+docker exec opnform-client npm install package-name
+
+# Update dependencies
+docker exec opnform-client npm update
+
+# Run the dev server (already running by default)
+docker exec opnform-client npm run dev
+
+# Build for production
+docker exec opnform-client npm run build
+```
+
+<Note>
+  OpnForm uses `package-lock.json`, so always use **npm** (not pnpm or yarn) for client dependencies.
+</Note>
+
+#### Client Logs
+
+View Nuxt development logs:
+
+```bash
+docker logs -f opnform-client
+```
+
+#### Hot Module Replacement (HMR)
+
+The client uses Vite HMR for instant feedback. When you modify Vue components or styles:
+
+1. Changes are detected automatically
+2. The browser updates without a full page reload
+3. Component state is preserved when possible
+
+If HMR stops working, restart the client container:
+
+```bash
+docker restart opnform-client
+```
+
+## Database Management
+
+### Accessing the Database
+
+Connect to PostgreSQL using any database client:
+
+- **Host**: `localhost`
+- **Port**: `5432`
+- **Database**: `forge`
+- **Username**: `forge`
+- **Password**: `forge`
+
+Or use the `psql` command:
+
+```bash
+docker exec -it opnform-db psql -U forge -d forge
+```
+
+### Running Migrations
+
+```bash
+# Run pending migrations
+docker exec opnform-api php artisan migrate
+
+# Rollback the last migration
+docker exec opnform-api php artisan migrate:rollback
+
+# Reset and re-run all migrations
+docker exec opnform-api php artisan migrate:fresh
+
+# Seed the database
+docker exec opnform-api php artisan db:seed
+```
+
+### Resetting the Database
+
+To start with a fresh database:
+
+```bash
+# Drop all tables and re-run migrations with seeders
+docker exec opnform-api php artisan migrate:fresh --seed
+```
+
+## Debugging
+
+### API Debugging
+
+#### Enable Xdebug (Optional)
+
+Xdebug is disabled by default for performance. To enable it:
+
+```bash
+# Stop the containers
+docker compose -f docker-compose.dev.yml down
+
+# Set Xdebug mode
+export XDEBUG_MODE=debug
+
+# Restart with Xdebug enabled
+docker compose -f docker-compose.dev.yml up -d
+```
+
+Configure your IDE to listen on port 9003.
+
+#### Using Laravel Debugbar
+
+When `APP_DEBUG=true`, Laravel Debugbar is available in API responses. Check the `X-Debug-Token` header in API responses.
+
+#### Logging
+
+Add debug logs in your code:
+
+```php
+// In any Laravel file
+\Log::debug('Debug message', ['data' => $someVariable]);
+\Log::info('Info message');
+\Log::error('Error message', ['exception' => $e]);
+```
+
+View logs:
+
+```bash
+docker exec opnform-api tail -f storage/logs/laravel.log
+```
+
+### Client Debugging
+
+#### Vue Devtools
+
+Install the [Vue Devtools](https://devtools.vuejs.org/) browser extension for debugging Vue components, Pinia stores, and performance.
+
+#### Browser Console
+
+Nuxt automatically provides helpful error messages in the browser console during development.
+
+#### Console Logging
+
+Add debug logs in your Vue components:
+
+```javascript
+console.log('Debug:', someVariable)
+console.error('Error:', error)
+```
+
+## Code Quality
+
+Before committing your changes, ensure your code passes quality checks:
+
+### API (PHP)
+
+```bash
+# Run code style fixer (Pint)
+docker exec opnform-api ./vendor/bin/pint
+
+# Run tests
+docker exec opnform-api ./vendor/bin/pest
+```
+
+### Client (JavaScript)
+
+```bash
+# Run linter
+docker exec opnform-client npm run lint
+
+# Auto-fix linting issues
+docker exec opnform-client npm run lint:fix
+
+# Run tests
+docker exec opnform-client npm run test -- --run
+```
+
+Learn more in the [Testing Guide](/contributing/testing) and [Code Style Guide](/contributing/code-style).
+
+## Committing Your Changes
+
+<Steps>
+  <Step title="Stage your changes">
+    ```bash
+    git add .
+    ```
+  </Step>
+
+  <Step title="Run tests and linters">
+    Ensure all tests pass and code style is correct before committing.
+  </Step>
+
+  <Step title="Commit with a descriptive message">
+    ```bash
+    git commit -m "feat: add user profile export feature"
+    ```
+
+    Follow [Conventional Commits](https://www.conventionalcommits.org/) format:
+    - `feat:` for new features
+    - `fix:` for bug fixes
+    - `docs:` for documentation
+    - `refactor:` for code refactoring
+    - `test:` for adding tests
+    - `chore:` for maintenance tasks
+  </Step>
+
+  <Step title="Push to your fork">
+    ```bash
+    git push origin feature/your-feature-name
+    ```
+  </Step>
+
+  <Step title="Create a pull request">
+    Open a pull request on GitHub with a clear description of your changes.
+  </Step>
+</Steps>
+
+## Helpful Commands Reference
+
+### Docker Commands
+
+```bash
+# View running containers
+docker compose -f docker-compose.dev.yml ps
+
+# View logs for all services
+docker compose -f docker-compose.dev.yml logs -f
+
+# Restart a specific service
+docker restart opnform-api
+docker restart opnform-client
+
+# Stop all services
+docker compose -f docker-compose.dev.yml down
+
+# Rebuild containers
+docker compose -f docker-compose.dev.yml up -d --build
+```
+
+### API Commands
+
+```bash
+# Shell access
+docker exec -it opnform-api sh
+
+# Run Artisan commands
+docker exec opnform-api php artisan [command]
+
+# Composer commands
+docker exec opnform-api composer [command]
+
+# Run tests
+docker exec opnform-api ./vendor/bin/pest
+
+# Code style
+docker exec opnform-api ./vendor/bin/pint
+```
+
+### Client Commands
+
+```bash
+# Shell access
+docker exec -it opnform-client sh
+
+# NPM commands
+docker exec opnform-client npm [command]
+
+# Run tests
+docker exec opnform-client npm run test -- --run
+
+# Linting
+docker exec opnform-client npm run lint
+docker exec opnform-client npm run lint:fix
+```
+
+## Next Steps
+
+- Learn about [testing practices](/contributing/testing)
+- Review [code style guidelines](/contributing/code-style)
+- Join our [Discord community](https://discord.gg/YTSjU2a9TS) for help

@@ -1,0 +1,183 @@
+---
+title: "List Workspace Invites"
+api: "GET /api/open/workspaces/{workspaceId}/invites"
+description: "Retrieve all pending and accepted invitations for a workspace"
+---
+
+This endpoint returns all user invitations for a workspace, including both pending invites and those that have been accepted.
+
+## Authentication
+
+Requires authentication via Bearer token or Sanctum session.
+
+## Authorization
+
+The authenticated user must have the `view` permission for the workspace (i.e., must be a member of the workspace).
+
+## Path Parameters
+
+<ParamField path="workspaceId" type="string" required>
+  The ID of the workspace
+</ParamField>
+
+## Response
+
+Returns an array of invitation objects.
+
+<ResponseField name="id" type="integer">
+  Unique identifier for the invitation
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  Email address of the invited user
+</ResponseField>
+
+<ResponseField name="role" type="string">
+  Intended role for the user: `admin`, `user`, or `readonly`
+</ResponseField>
+
+<ResponseField name="workspace_id" type="integer">
+  ID of the workspace
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Invitation status: `pending` or `accepted`
+</ResponseField>
+
+<ResponseField name="valid_until" type="string">
+  ISO 8601 timestamp of when the invitation expires (typically 7 days from creation)
+</ResponseField>
+
+<ResponseField name="token" type="string">
+  Unique token used for accepting the invitation (included in invitation email link)
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  ISO 8601 timestamp of when the invitation was created
+</ResponseField>
+
+<ResponseField name="updated_at" type="string">
+  ISO 8601 timestamp of when the invitation was last updated
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X GET https://api.opnform.com/api/open/workspaces/123/invites \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://api.opnform.com/api/open/workspaces/123/invites',
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_TOKEN'
+    }
+  }
+);
+
+const invites = await response.json();
+console.log(invites);
+```
+
+```python Python
+import requests
+
+response = requests.get(
+    'https://api.opnform.com/api/open/workspaces/123/invites',
+    headers={'Authorization': 'Bearer YOUR_API_TOKEN'}
+)
+
+invites = response.json()
+for invite in invites:
+    print(f"{invite['email']} - {invite['status']}")
+```
+</RequestExample>
+
+<ResponseExample>
+```json Success
+[
+  {
+    "id": 15,
+    "email": "newuser@example.com",
+    "role": "user",
+    "workspace_id": 123,
+    "status": "pending",
+    "valid_until": "2024-02-01T10:30:00.000000Z",
+    "token": "abc123xyz789...",
+    "created_at": "2024-01-25T10:30:00.000000Z",
+    "updated_at": "2024-01-25T10:30:00.000000Z"
+  },
+  {
+    "id": 14,
+    "email": "accepted@example.com",
+    "role": "admin",
+    "workspace_id": 123,
+    "status": "accepted",
+    "valid_until": "2024-01-30T14:20:00.000000Z",
+    "token": "def456uvw012...",
+    "created_at": "2024-01-20T14:20:00.000000Z",
+    "updated_at": "2024-01-22T09:15:00.000000Z"
+  }
+]
+```
+
+```json Unauthorized
+{
+  "message": "This action is unauthorized."
+}
+```
+</ResponseExample>
+
+## Invitation Status
+
+### Pending
+
+The invitation has been sent but not yet accepted:
+- An invitation email has been sent to the user
+- The user has not yet registered or accepted the invite
+- The invitation is still valid (not expired)
+- Admin users can [resend](/api-reference/workspace-users/resend-workspace-invite) or [cancel](/api-reference/workspace-users/cancel-workspace-invite) the invitation
+
+### Accepted
+
+The invitation has been accepted:
+- The user has registered and joined the workspace
+- The user now appears in the [workspace users list](/api-reference/workspace-users/list-workspace-users)
+- The invitation record is kept for audit purposes
+
+## Invitation Expiration
+
+Invitations expire after 7 days by default. Expired invitations:
+- Cannot be used to register or join the workspace
+- Remain in the system for audit purposes
+- Can be resent by admin users, which creates a new invitation with a new expiration date
+
+## Pro Plan Requirement
+
+Sending invitations to users who don't have an OpnForm account requires a **Pro plan**. The restriction applies when:
+- The email address is not associated with an existing OpnForm account
+- The workspace is on the free plan
+
+If you attempt to invite a non-existent user on the free plan, you'll receive an error:
+
+```json
+{
+  "message": "A Pro plan is required to invite users."
+}
+```
+
+Existing OpnForm users can be added to any workspace regardless of plan.
+
+## Use Cases
+
+- **Audit trail**: Track who has been invited to the workspace and when
+- **Pending invites**: Monitor which invitations are still pending acceptance
+- **Resend invites**: Identify expired invitations that may need to be resent
+- **User onboarding**: Track the status of new team members joining the workspace
+
+## Notes
+
+- The `token` field is sensitive and should be kept secure. It's used in the registration link sent to invited users.
+- Invitations for existing OpnForm users are automatically marked as accepted when the user is added to the workspace.
+- Once an invitation is accepted, it cannot be cancelled, but the user can be [removed from the workspace](/api-reference/workspace-users/remove-workspace-user).

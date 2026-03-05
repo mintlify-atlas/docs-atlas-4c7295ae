@@ -1,0 +1,491 @@
+---
+title: "AI Form Generation"
+description: "Generate complete forms in seconds with OpnForm's AI-powered form builder"
+icon: "wand-magic-sparkles"
+---
+
+## Overview
+
+OpnForm's AI Form Generator creates fully functional forms from a simple text description. Save hours of manual form building by letting AI understand your requirements and generate appropriate fields, logic, and structure.
+
+<CardGroup cols={2}>
+  <Card title="Instant Generation" icon="bolt">
+    Create complete forms in seconds from descriptions
+  </Card>
+  <Card title="Smart Field Selection" icon="brain">
+    AI selects appropriate field types automatically
+  </Card>
+  <Card title="Customizable Output" icon="sliders">
+    Edit and refine AI-generated forms to your needs
+  </Card>
+  <Card title="No Coding Required" icon="code-simple">
+    Just describe what you need in plain English
+  </Card>
+</CardGroup>
+
+## How It Works
+
+<Steps>
+  <Step title="Describe Your Form">
+    Write a clear description of what information you need to collect
+  </Step>
+  
+  <Step title="AI Generates Fields">
+    OpnForm's AI analyzes your description and creates appropriate fields
+  </Step>
+  
+  <Step title="Review & Customize">
+    Review the generated form and make any adjustments
+  </Step>
+  
+  <Step title="Publish">
+    Your form is ready to share and start collecting responses
+  </Step>
+</Steps>
+
+## Accessing AI Form Builder
+
+There are multiple ways to use AI form generation:
+
+<Tabs>
+  <Tab title="From Dashboard">
+    **Create new form with AI**
+    
+    1. Click **Create Form** button
+    2. Select **AI Form Builder** option
+    3. Enter your form description
+    4. Click **Generate Form**
+    
+    Navigate to `/forms/create` to access the AI builder.
+  </Tab>
+  
+  <Tab title="Dedicated Page">
+    **AI Form Builder landing page**
+    
+    Visit the dedicated AI form builder page:
+    - URL: `/ai-form-builder`
+    - Features promotional content
+    - Direct access to generation tool
+    - Examples and inspiration
+    
+    Source: `client/pages/ai-form-builder.vue:1`
+  </Tab>
+  
+  <Tab title="Quick Access">
+    **For existing users**
+    
+    If authenticated:
+    - Click **Get started for free** button
+    - Redirects to form creation with AI option
+    
+    If not authenticated:
+    - Prompted to sign up
+    - Access guest form creation
+  </Tab>
+</Tabs>
+
+## Writing Effective Prompts
+
+The quality of your AI-generated form depends on your description. Follow these guidelines:
+
+### Basic Structure
+
+<CodeGroup>
+```text Simple Prompt
+Create a contact form with name, email, phone, and message fields.
+```
+
+```text Detailed Prompt
+Create a customer feedback form for a restaurant. Include:
+- Customer name and email
+- Visit date
+- Overall satisfaction rating (1-5 stars)
+- Food quality rating
+- Service quality rating
+- Specific feedback comments
+- Would they recommend us? (yes/no)
+```
+
+```text Complex Prompt
+Create a job application form for software engineers. Include:
+- Personal information (name, email, phone)
+- Years of experience
+- Programming languages (multiple choice: JavaScript, Python, Java, C++, Go)
+- Portfolio/GitHub URL
+- Resume upload (PDF only)
+- Cover letter (rich text)
+- Availability date
+- Salary expectations (optional)
+- How did you hear about us?
+```
+</CodeGroup>
+
+### Prompt Best Practices
+
+<AccordionGroup>
+  <Accordion title="Be Specific About Fields" icon="list-check">
+    **Instead of**: "Create a registration form"
+    
+    **Write**: "Create a registration form with full name, email, password, date of birth, country selection, and agree to terms checkbox"
+    
+    Specify:
+    - Field names
+    - Field types (dropdown, rating, date, etc.)
+    - Required vs optional fields
+    - Any validation rules
+  </Accordion>
+  
+  <Accordion title="Describe the Context" icon="lightbulb">
+    **Instead of**: "Create a survey"
+    
+    **Write**: "Create a customer satisfaction survey for an online store about their recent purchase experience"
+    
+    Include:
+    - Purpose of the form
+    - Target audience
+    - Specific topics to cover
+    - Desired outcomes
+  </Accordion>
+  
+  <Accordion title="Specify Field Types" icon="square-check">
+    Mention specific field types when you have preferences:
+    
+    - "rating scale from 1-10"
+    - "multiple choice dropdown"
+    - "date picker"
+    - "file upload for documents"
+    - "multiple select for tags"
+    - "toggle switch for notifications"
+  </Accordion>
+  
+  <Accordion title="Include Options" icon="layer-group">
+    For select/radio fields, provide options:
+    
+    "Department selection with options: Sales, Marketing, Engineering, Customer Support, HR"
+    
+    "T-shirt size: Small, Medium, Large, X-Large, XX-Large"
+  </Accordion>
+  
+  <Accordion title="Mention Constraints" icon="shield">
+    Specify any restrictions:
+    
+    - "email field required"
+    - "phone number optional"
+    - "max 5 file uploads"
+    - "PDF files only"
+    - "date must be in the future"
+  </Accordion>
+</AccordionGroup>
+
+## Examples by Use Case
+
+### Event Registration
+
+<CodeGroup>
+```text Conference Registration
+Create a conference registration form:
+- Full name (required)
+- Email address (required)
+- Company name
+- Job title
+- Attendance type: In-person or Virtual (radio buttons)
+- Dietary restrictions (optional text)
+- T-shirt size: XS, S, M, L, XL, XXL
+- Session preferences (multiple choice): AI Track, Web Dev Track, Mobile Track
+- Emergency contact name and phone
+- Special accommodations needed (optional)
+```
+
+```text Wedding RSVP
+Create a wedding RSVP form:
+- Guest name(s) (required)
+- Email (required)
+- Number of guests attending (1-5)
+- Attending: Yes or No (required)
+- Dietary restrictions
+- Song request
+- Message to the couple (optional)
+```
+</CodeGroup>
+
+### Customer Feedback
+
+<CodeGroup>
+```text Product Feedback
+Create a product feedback form:
+- Name (optional)
+- Email (optional)
+- Product purchased (dropdown)
+- Purchase date
+- Overall satisfaction (1-5 star rating)
+- Product quality rating (1-5 scale)
+- Value for money rating (1-5 scale)
+- What did you like most?
+- What could be improved?
+- Would you recommend to a friend? (Yes/No)
+```
+
+```text Service Review
+Create a service experience survey:
+- Customer name
+- Service date
+- Service type received
+- Staff member who helped (if known)
+- Timeliness rating (1-5 stars)
+- Professionalism rating (1-5 stars)
+- Quality of service (1-5 stars)
+- Detailed feedback (optional)
+- How likely to use our services again (1-10 scale)
+```
+</CodeGroup>
+
+### Applications & Submissions
+
+<CodeGroup>
+```text Scholarship Application
+Create a scholarship application form:
+- Personal Information: Full name, email, phone, date of birth
+- Current school/university
+- Year of study (Freshman, Sophomore, Junior, Senior)
+- GPA
+- Field of study
+- Essay: Why do you deserve this scholarship? (500 words max)
+- Extracurricular activities
+- Transcript upload (PDF)
+- Two reference names and emails
+- Financial need statement (optional)
+```
+
+```text Vendor Registration
+Create a vendor registration form for a farmers market:
+- Business name (required)
+- Contact person (required)
+- Email and phone (required)
+- Business address
+- Business type: Farm, Bakery, Crafts, Prepared Foods (radio)
+- Products you'll sell (multiline text)
+- Do you need electricity? (Yes/No)
+- Booth size preference: Small (10x10), Large (10x20)
+- Business license upload
+- Insurance certificate upload
+- Terms and conditions acceptance (required checkbox)
+```
+</CodeGroup>
+
+## AI Generation Features
+
+### What AI Generates
+
+<Tabs>
+  <Tab title="Field Types">
+    AI automatically selects appropriate field types:
+    
+    - **Names** → Text fields
+    - **Emails** → Email fields with validation
+    - **Ratings/Satisfaction** → Star ratings or scales
+    - **Multiple options** → Select, radio, or multi-select
+    - **Yes/No questions** → Checkboxes or radio buttons
+    - **Dates** → Date pickers
+    - **Long responses** → Multi-line text or rich text
+    - **Files** → File upload fields
+    - **Agreements** → Checkboxes
+  </Tab>
+  
+  <Tab title="Field Configuration">
+    AI configures fields with sensible defaults:
+    
+    - Appropriate placeholders
+    - Help text where needed
+    - Validation rules (email format, required fields)
+    - Character limits for text fields
+    - Option lists for selection fields
+    - File type restrictions
+  </Tab>
+  
+  <Tab title="Form Structure">
+    AI organizes your form logically:
+    
+    - Groups related fields
+    - Logical field ordering
+    - Section breaks where appropriate
+    - Clear labels and descriptions
+  </Tab>
+  
+  <Tab title="Form Settings">
+    Basic form settings are configured:
+    
+    - Form title
+    - Description
+    - Default theme
+    - Submit button text
+  </Tab>
+</Tabs>
+
+### What You Still Control
+
+After AI generation, you have full control:
+
+<CardGroup cols={2}>
+  <Card title="Edit Any Field" icon="pen">
+    Modify field labels, options, and settings
+  </Card>
+  <Card title="Add/Remove Fields" icon="plus-minus">
+    Add new fields or remove unnecessary ones
+  </Card>
+  <Card title="Reorder Fields" icon="arrows-up-down">
+    Drag and drop to reorganize
+  </Card>
+  <Card title="Add Logic" icon="code-branch">
+    Add conditional logic and branching
+  </Card>
+  <Card title="Customize Design" icon="palette">
+    Apply your branding and theme
+  </Card>
+  <Card title="Configure Integrations" icon="plug">
+    Set up notifications and webhooks
+  </Card>
+</CardGroup>
+
+## Refining AI-Generated Forms
+
+<Steps>
+  <Step title="Review All Fields">
+    Check that all generated fields match your needs
+  </Step>
+  
+  <Step title="Adjust Field Types">
+    Change field types if AI didn't select the optimal one
+  </Step>
+  
+  <Step title="Update Labels">
+    Refine field labels and help text for clarity
+  </Step>
+  
+  <Step title="Configure Options">
+    Add or modify options for select/radio fields
+  </Step>
+  
+  <Step title="Set Validation">
+    Add required fields and validation rules
+  </Step>
+  
+  <Step title="Add Branding">
+    Apply your colors, logo, and theme
+  </Step>
+  
+  <Step title="Test Thoroughly">
+    Submit test responses to ensure everything works
+  </Step>
+</Steps>
+
+## Benefits of AI Generation
+
+<CardGroup cols={3}>
+  <Card title="Save Time" icon="clock">
+    Create forms in seconds instead of minutes or hours
+  </Card>
+  
+  <Card title="Best Practices" icon="award">
+    AI applies form design best practices automatically
+  </Card>
+  
+  <Card title="Consistency" icon="check-double">
+    Consistent field naming and structure
+  </Card>
+  
+  <Card title="Discover Fields" icon="magnifying-glass">
+    AI may suggest fields you hadn't considered
+  </Card>
+  
+  <Card title="Skip Setup" icon="forward">
+    Bypass tedious initial form setup
+  </Card>
+  
+  <Card title="Learn by Example" icon="graduation-cap">
+    See how forms should be structured
+  </Card>
+</CardGroup>
+
+## Tips for Success
+
+<Tip>
+  **Start with a clear goal**: Know exactly what information you need before generating.
+</Tip>
+
+<Tip>
+  **Iterate if needed**: If the first generation isn't perfect, try rephrasing your prompt.
+</Tip>
+
+<Tip>
+  **Use templates as reference**: Look at existing templates to understand good form structure.
+</Tip>
+
+<Tip>
+  **Generate, then customize**: Use AI for the initial structure, then refine to your exact needs.
+</Tip>
+
+<Warning>
+  AI-generated forms are a starting point. Always review and test before publishing to ensure they meet your specific requirements.
+</Warning>
+
+## AI Form Builder Page
+
+The dedicated AI form builder page features:
+
+<Tabs>
+  <Tab title="Hero Section">
+    Compelling value proposition:
+    - "Say goodbye to tedious form building"
+    - "Generate a fully working form in seconds"
+    - Video demonstration
+    - Call-to-action buttons
+    
+    Source: `client/pages/ai-form-builder.vue:4`
+  </Tab>
+  
+  <Tab title="Benefits">
+    Three key benefits highlighted:
+    
+    1. **Faster than Ever** - Save time and effort
+    2. **Customizations** - Customize to exact specifications
+    3. **No Coding Knowledge Required** - Completely free to use
+    
+    Source: `client/pages/ai-form-builder.vue:73`
+  </Tab>
+  
+  <Tab title="How It Works">
+    Three-step process:
+    
+    1. **Building forms made easy** - Use the online form creator
+    2. **Customized forms work wonders** - Design customization
+    3. **Share your forms anywhere** - Distribution options
+    
+    Source: `client/pages/ai-form-builder.vue:130`
+  </Tab>
+</Tabs>
+
+## Limitations
+
+<Note>
+  Current AI limitations to be aware of:
+  
+  - Complex conditional logic must be added manually
+  - Advanced customizations require manual configuration
+  - Multi-page structure (page breaks) may need adjustment
+  - Integration setup must be done separately
+  - Custom validation rules may need refinement
+</Note>
+
+## Next Steps
+
+<CardGroup cols={3}>
+  <Card title="Form Builder" icon="hammer" href="/features/form-builder">
+    Learn to manually customize your AI-generated form
+  </Card>
+  <Card title="Form Logic" icon="code-branch" href="/features/form-logic">
+    Add conditional logic to your form
+  </Card>
+  <Card title="Templates" icon="layer-group" href="/features/templates">
+    Browse pre-built templates for inspiration
+  </Card>
+</CardGroup>

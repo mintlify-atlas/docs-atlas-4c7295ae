@@ -1,0 +1,533 @@
+---
+title: Creating a New Integration
+description: Learn how to add new third-party integrations to OpnForm
+---
+
+## Overview
+
+OpnForm supports various integrations (Slack, Discord, Webhooks, etc.) that trigger when forms are submitted. This guide shows you how to add a new integration handler.
+
+## Architecture
+
+Integrations in OpnForm are event-driven:
+
+- **Base Class**: `api/app/Integrations/Handlers/AbstractIntegrationHandler.php`
+- **Handlers Directory**: `api/app/Integrations/Handlers/`
+- **Trigger Event**: `FormSubmitted` event
+- **Storage**: Configuration stored in `form_integrations` table
+
+## Integration Flow
+
+```mermaid
+sequenceDiagram
+    User->>Form: Submit Form
+    Form->>FormSubmitted: Dispatch Event
+    FormSubmitted->>IntegrationHandler: Run Handler
+    IntegrationHandler->>IntegrationHandler: Check Logic Conditions
+    IntegrationHandler->>ThirdParty: Send Data
+    IntegrationHandler->>Database: Log Event
+```
+
+## Step-by-Step Guide
+
+### 1. Create Handler Class
+
+Create a new file in `api/app/Integrations/Handlers/`, for example `TeamsIntegration.php`:
+
+```php
+<?php
+
+namespace App\Integrations\Handlers;
+
+use App\Models\Forms\Form;
+
+class TeamsIntegration extends AbstractIntegrationHandler
+{
+    /**
+     * Define validation rules for integration configuration
+     */
+    public static function getValidationRules(?Form $form): array
+    {
+        return [
+            'teams_webhook_url' => 'required|url|starts_with:https://outlook.office.com',
+            'include_submission_data' => 'boolean',
+        ];
+    }
+
+    /**
+     * Get the webhook URL from integration data
+     */
+    protected function getWebhookUrl(): ?string
+    {
+        return $this->integrationData->teams_webhook_url;
+    }
+
+    /**
+     * Determine if integration should run
+     */
+    protected function shouldRun(): bool
+    {
+        return !is_null($this->getWebhookUrl()) 
+            && $this->form->is_pro 
+            && parent::shouldRun();
+    }
+
+    /**
+     * Format the webhook payload
+     */
+    protected function getWebhookData(): array
+    {
+        $settings = (array) $this->integrationData ?? [];
+        
+        return [
+            '@type' => 'MessageCard',
+            '@context' => 'https://schema.org/extensions',
+            'summary' => 'New form submission',
+            'themeColor' => '0078D4',
+            'title' => $this->form->title,
+            'sections' => [
+                [
+                    'activityTitle' => 'New Submission Received',
+                    'facts' => $this->formatSubmissionFacts(),
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Format submission data for Teams
+     */
+    private function formatSubmissionFacts(): array
+    {
+        $formatter = (new FormSubmissionFormatter($this->form, $this->submissionData))
+            ->outputStringsOnly()
+            ->showHiddenFields();
+            
+        $formattedData = $formatter->getFieldsWithValue();
+        $facts = [];
+        
+        foreach ($formattedData as $field) {
+            $facts[] = [
+                'name' => $field['name'],
+                'value' => is_array($field['value']) 
+                    ? implode(', ', $field['value']) 
+                    : $field['value'],
+            ];
+        }
+        
+        return $facts;
+    }
+}
+```
+
+### 2. Understanding the Base Class
+
+The `AbstractIntegrationHandler` provides these key properties:
+
+```php
+protected $form;           // The form being submitted
+protected $submissionData; // The submitted data
+protected $integrationData;// Integration configuration
+protected $provider;       // Provider identifier
+```
+
+### 3. Key Methods to Implement
+
+#### Required: `getValidationRules()`
+
+Define validation rules for the integration configuration:
+
+```php
+public static function getValidationRules(?Form $form): array
+{
+    return [
+        'webhook_url' => 'required|url',
+        'api_key' => 'required|string|min:32',
+        'channel_id' => 'nullable|string',
+    ];
+}
+```
+
+#### Optional: `getWebhookUrl()`
+
+Return the webhook URL (if using webhook pattern):
+
+```php
+protected function getWebhookUrl(): ?string
+{
+    return $this->integrationData->webhook_url;
+}
+```
+
+#### Optional: `getWebhookData()`
+
+Format the payload to send. Default implementation is in `AbstractIntegrationHandler.php:63`:
+
+```php
+protected function getWebhookData(): array
+{
+    return self::formatWebhookData($this->form, $this->submissionData);
+}
+```
+
+#### Optional: `shouldRun()`
+
+Check if integration should execute:
+
+```php
+protected function shouldRun(): bool
+{
+    // Check if URL exists
+    if (is_null($this->getWebhookUrl())) {
+        return false;
+    }
+    
+    // Check if form is pro (if required)
+    if (!$this->form->is_pro) {
+        return false;
+    }
+    
+    // Always call parent to check logic conditions
+    return parent::shouldRun();
+}
+```
+
+#### Optional: `handle()`
+
+Custom execution logic. Default sends POST request:
+
+```php
+public function handle(): void
+{
+    if (!$this->shouldRun()) {
+        return;
+    }
+
+    Http::throw()->post($this->getWebhookUrl(), $this->getWebhookData());
+}
+```
+
+### 4. Real-World Examples
+
+#### Example 1: Slack Integration
+
+Location: `api/app/Integrations/Handlers/SlackIntegration.php:1`
+
+```php
+protected function getWebhookData(): array
+{
+    $settings = (array) $this->integrationData ?? [];
+    
+    $blocks = [
+        [
+            'type' => 'section',
+            'text' => [
+                'type' => 'mrkdwn',
+                'text' => (new MentionParser($message, $formattedData))->parse(),
+            ],
+        ],
+    ];
+    
+    // Add submission data block
+    if (Arr::get($settings, 'include_submission_data', true)) {
+        $formatter = (new FormSubmissionFormatter($this->form, $this->submissionData))
+            ->outputStringsOnly();
+            
+        $submissionString = '';
+        foreach ($formatter->getFieldsWithValue() as $field) {
+            $tmpVal = is_array($field['value']) 
+                ? implode(',', $field['value']) 
+                : $field['value'];
+            $submissionString .= '>*' . ucfirst($field['name']) . '*: ' . $tmpVal . " \n";
+        }
+        
+        $blocks[] = [
+            'type' => 'section',
+            'text' => [
+                'type' => 'mrkdwn',
+                'text' => $submissionString,
+            ],
+        ];
+    }
+    
+    return ['blocks' => $blocks];
+}
+```
+
+#### Example 2: Discord Integration
+
+Location: `api/app/Integrations/Handlers/DiscordIntegration.php:1`
+
+```php
+protected function getWebhookData(): array
+{
+    $color = hexdec(str_replace('#', '', $this->form->color));
+    $blocks = [];
+    
+    if (Arr::get($settings, 'include_submission_data', true)) {
+        $formatter = (new FormSubmissionFormatter($this->form, $this->submissionData))
+            ->outputStringsOnly();
+        $formattedData = $formatter->getFieldsWithValue();
+        
+        $submissionString = '';
+        foreach ($formattedData as $field) {
+            $tmpVal = is_array($field['value']) 
+                ? implode(',', $field['value']) 
+                : $field['value'];
+            $submissionString .= '**' . ucfirst($field['name']) . '**: ' . $tmpVal . "\n";
+        }
+        
+        $blocks[] = [
+            'type' => 'rich',
+            'color' => $color,
+            'description' => $submissionString,
+        ];
+    }
+    
+    return [
+        'content' => $message,
+        'embeds' => $blocks,
+    ];
+}
+```
+
+#### Example 3: Webhook with Signature
+
+Location: `api/app/Integrations/Handlers/WebhookIntegration.php:1`
+
+```php
+public function handle(): void
+{
+    if (!$this->shouldRun()) {
+        return;
+    }
+
+    $data = $this->getWebhookData();
+    $payload = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $headers = $this->buildRequestHeaders($payload);
+
+    Http::throw()
+        ->timeout(5)
+        ->withHeaders($headers)
+        ->withBody($payload, 'application/json')
+        ->post($this->getWebhookUrl());
+}
+
+protected function buildRequestHeaders(string $payload): array
+{
+    $headers = [];
+
+    // Add HMAC signature
+    $signature = $this->generateSignature($payload);
+    if ($signature) {
+        $headers['X-Webhook-Signature'] = $signature;
+    }
+
+    // Add custom headers
+    $customHeaders = $this->getWebhookHeaders();
+    $headers = array_merge($customHeaders, $headers);
+
+    return $headers;
+}
+
+protected function generateSignature(string $payload): string
+{
+    $secret = $this->getWebhookSecret();
+    if (!$secret) {
+        return '';
+    }
+    return 'sha256=' . hash_hmac('sha256', $payload, $secret);
+}
+```
+
+## Advanced Features
+
+### Logic Conditions
+
+Integrations can have conditional logic. The base class handles this via `logicConditionsMet()`:
+
+```php
+protected function logicConditionsMet(): bool
+{
+    if (!$this->formIntegration->logic || empty((array) $this->formIntegration->logic)) {
+        return true;
+    }
+    return FormLogicConditionChecker::conditionsMet(
+        json_decode(json_encode($this->formIntegration->logic), true),
+        $this->submissionData
+    );
+}
+```
+
+### OAuth Integrations
+
+For OAuth-based integrations:
+
+```php
+public static function isOAuthRequired(): bool
+{
+    return true;
+}
+```
+
+### Data Formatting
+
+Use `FormSubmissionFormatter` to process submission data:
+
+```php
+use App\Service\Forms\FormSubmissionFormatter;
+
+$formatter = (new FormSubmissionFormatter($this->form, $this->submissionData))
+    ->outputStringsOnly()      // Convert all values to strings
+    ->showHiddenFields()       // Include hidden fields
+    ->useSignedUrlForFiles();  // Use signed URLs for file uploads
+
+$formattedData = $formatter->getFieldsWithValue();
+```
+
+Each field in the result has:
+
+```php
+[
+    'id' => 'field_id',
+    'name' => 'Field Name',
+    'type' => 'text',
+    'value' => 'Field Value'
+]
+```
+
+### Default Webhook Payload
+
+The default `formatWebhookData()` method (see `AbstractIntegrationHandler.php:116`) returns:
+
+```php
+[
+    'form_title' => 'My Form',
+    'form_slug' => 'my-form',
+    'submission' => [...],  // Deprecated, keyed by field name
+    'data' => [             // New format, keyed by field ID
+        'field_id' => [
+            'value' => 'John Doe',
+            'name' => 'Name',
+            'type' => 'text'
+        ]
+    ],
+    'edit_link' => '...'   // Only if editable submissions enabled
+]
+```
+
+### Error Handling
+
+The base `run()` method automatically handles errors and logs them:
+
+```php
+public function run(): void
+{
+    try {
+        $this->handle();
+        $this->formIntegration->events()->create([
+            'status' => FormIntegrationsEvent::STATUS_SUCCESS,
+        ]);
+    } catch (\Exception $e) {
+        $this->formIntegration->events()->create([
+            'status' => FormIntegrationsEvent::STATUS_ERROR,
+            'data' => $this->extractEventDataFromException($e),
+        ]);
+        Log::error('Integration failed', [...]);
+    }
+}
+```
+
+## Testing Your Integration
+
+### 1. Unit Tests
+
+Create tests for your handler:
+
+```php
+public function test_teams_integration_sends_correct_payload()
+{
+    $form = Form::factory()->create(['is_pro' => true]);
+    $integration = FormIntegration::factory()->create([
+        'provider' => 'teams',
+        'data' => [
+            'teams_webhook_url' => 'https://outlook.office.com/webhook/...',
+        ],
+    ]);
+    
+    Http::fake();
+    
+    $handler = new TeamsIntegration(
+        new FormSubmitted($form, ['name' => 'John']),
+        $integration,
+        ['name' => 'Teams']
+    );
+    
+    $handler->run();
+    
+    Http::assertSent(function ($request) {
+        return $request->url() === 'https://outlook.office.com/webhook/...'
+            && $request->hasHeader('Content-Type', 'application/json');
+    });
+}
+```
+
+### 2. Manual Testing
+
+1. Create a test form
+2. Add your integration in the form settings
+3. Submit the form
+4. Check the integration logs in `form_integrations_events` table
+
+## Registration
+
+Register your integration in the integrations config:
+
+```php
+// api/config/integrations.php
+return [
+    'teams' => [
+        'name' => 'Microsoft Teams',
+        'handler' => \App\Integrations\Handlers\TeamsIntegration::class,
+        'icon' => 'teams-icon.svg',
+    ],
+];
+```
+
+## Best Practices
+
+1. **Always validate input** using `getValidationRules()`
+2. **Handle errors gracefully** - let base class handle logging
+3. **Use FormSubmissionFormatter** for consistent data formatting
+4. **Check `shouldRun()`** before making external requests
+5. **Respect rate limits** of third-party APIs
+6. **Log appropriately** using Laravel's Log facade
+7. **Test with real webhooks** before deploying
+
+## Common Patterns
+
+### Custom Headers
+
+See `WebhookIntegration.php:148` for adding custom headers
+
+### Retry Logic
+
+Implement retry for failed requests:
+
+```php
+Http::retry(3, 100)->post($url, $data);
+```
+
+### Async Processing
+
+For slow integrations, dispatch to queue:
+
+```php
+dispatch(new ProcessIntegration($this))->onQueue('integrations');
+```
+
+## Related Resources
+
+- [Laravel HTTP Client](https://laravel.com/docs/11.x/http-client)
+- [Form Submission Flow](/api/form-submissions)
+- [Event System](/api/events)

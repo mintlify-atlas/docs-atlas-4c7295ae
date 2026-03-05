@@ -1,0 +1,81 @@
+---
+title: "List Forms"
+openapi: "GET /external/zapier/forms"
+---
+
+# List Forms
+
+Retrieve a list of forms available in a specific workspace. This endpoint is used by Zapier to populate form selection dropdowns.
+
+## Authentication & Scope
+
+Requires a Personal Access Token with the `forms-read` ability.
+
+```http
+Authorization: Bearer <token>
+```
+
+## Request
+
+```http
+GET /external/zapier/forms?workspace_id={workspaceId} HTTP/1.1
+Host: api.opnform.com
+Authorization: Bearer <token>
+```
+
+### Query Parameters
+
+| Parameter    | Type   | Required | Description                                    |
+| ------------ | ------ | -------- | ---------------------------------------------- |
+| workspace_id | number | Yes      | ID of the workspace to retrieve forms from    |
+
+## Response
+
+`200 OK` – Returns an array of forms.
+
+```json
+[
+  {
+    "id": 42,
+    "title": "Customer Feedback",
+    "slug": "customer-feedback",
+    "workspace_id": 1
+  },
+  {
+    "id": 43,
+    "title": "Contact Form",
+    "slug": "contact-form",
+    "workspace_id": 1
+  }
+]
+```
+
+`403 Forbidden` – You don't have access to the specified workspace or lack the `forms-read` ability.
+
+`404 Not Found` – The workspace does not exist.
+
+## Use Case
+
+This endpoint is used by Zapier to:
+
+1. Show a dropdown of available forms when setting up a trigger
+2. Allow users to select which form should trigger their Zap
+3. Display form titles in a user-friendly way
+
+<Info>
+The forms returned are limited to those in the specified workspace that you have access to. Make sure your API token has the `forms-read` ability.
+</Info>
+
+## Example
+
+```bash
+curl "https://api.opnform.com/external/zapier/forms?workspace_id=1" \
+  -H "Authorization: Bearer <token>"
+```
+
+## Integration Flow
+
+1. User selects OpnForm as a trigger in Zapier
+2. Zapier calls this endpoint with the user's workspace ID
+3. Forms are displayed in a dropdown for the user to select
+4. User chooses the form they want to monitor for new submissions

@@ -1,0 +1,451 @@
+---
+title: "Cancel Workspace Invite"
+api: "DELETE /api/open/workspaces/{workspaceId}/invites/{inviteId}/cancel"
+description: "Cancel a pending workspace invitation"
+---
+
+This endpoint cancels a pending workspace invitation, preventing the recipient from using it to join the workspace.
+
+## Authentication
+
+Requires authentication via Bearer token or Sanctum session.
+
+## Authorization
+
+The authenticated user must have the `adminAction` permission for the workspace. This requires:
+- User must be an **admin** in the workspace
+- Only admins can cancel invitations
+
+## Path Parameters
+
+<ParamField path="workspaceId" type="string" required>
+  The ID of the workspace
+</ParamField>
+
+<ParamField path="inviteId" type="string" required>
+  The ID of the invitation to cancel
+</ParamField>
+
+## Behavior
+
+- The invitation is permanently deleted from the database
+- The invitation token becomes invalid
+- The recipient can no longer use the invitation link to register
+- The recipient does not receive a notification about the cancellation
+- If the user later tries to use the link, they'll see an error
+
+## Response
+
+<ResponseField name="message" type="string">
+  Success message confirming the invitation was cancelled
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X DELETE https://api.opnform.com/api/open/workspaces/123/invites/42/cancel \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://api.opnform.com/api/open/workspaces/123/invites/42/cancel',
+  {
+    method: 'DELETE',
+    headers: {
+      'Authorization': 'Bearer YOUR_API_TOKEN'
+    }
+  }
+);
+
+const data = await response.json();
+console.log(data.message);
+```
+
+```python Python
+import requests
+
+response = requests.delete(
+    'https://api.opnform.com/api/open/workspaces/123/invites/42/cancel',
+    headers={'Authorization': 'Bearer YOUR_API_TOKEN'}
+)
+
+data = response.json()
+print(data['message'])
+```
+</RequestExample>
+
+<ResponseExample>
+```json Success
+{
+  "message": "Invite deleted successfully."
+}
+```
+
+```json Invite Not Found
+{
+  "success": false,
+  "message": "Invite not found for this workspace."
+}
+```
+
+```json Already Accepted
+{
+  "success": false,
+  "message": "Invite already accepted."
+}
+```
+
+```json Unauthorized
+{
+  "message": "This action is unauthorized."
+}
+```
+</ResponseExample>
+
+## Use Cases
+
+### Cancel Incorrect Invitation
+
+If you invited the wrong email address:
+
+```javascript
+async function fixIncorrectInvite(workspaceId, wrongInviteId, correctEmail, role) {
+  // Cancel the wrong invitation
+  await fetch(
+    `https://api.opnform.com/api/open/workspaces/${workspaceId}/invites/${wrongInviteId}/cancel`,
+    {
+      method: 'DELETE',
+      headers: { 'Authorization': 'Bearer YOUR_API_TOKEN' }
+    }
+  );
+  
+  // Send invitation to correct email
+  await fetch(
+    `https://api.opnform.com/api/open/workspaces/${workspaceId}/users`,
+    {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer YOUR_API_TOKEN',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ email: correctEmail, role })
+    }
+  );
+}
+```
+
+### Clean Up Expired Invitations
+
+Automatically cancel expired invitations:
+
+```python
+import requests
+from datetime import datetime
+
+def cleanup_expired_invites(workspace_id, token):
+    # Get all invites
+    response = requests.get(
+        f'https://api.opnform.com/api/open/workspaces/{workspace_id}/invites',
+        headers={'Authorization': f'Bearer {token}'}
+    )
+    
+    invites = response.json()
+    now = datetime.now()
+    
+    for invite in invites:
+        if invite['status'] == 'pending':
+            valid_until = datetime.fromisoformat(invite['valid_until'].replace('Z', '+00:00'))
+            
+            # Cancel expired invites
+            if valid_until < now:
+                cancel_response = requests.delete(
+                    f'https://api.opnform.com/api/open/workspaces/{workspace_id}/invites/{invite["id"]}/cancel',
+                    headers={'Authorization': f'Bearer {token}'}
+                )
+                
+                if cancel_response.status_code == 200:
+                    print(f'Cancelled expired invite for {invite["email"]}')
+```
+
+### Security: Revoke Invitation
+
+If you need to revoke an invitation for security reasons:
+
+```javascript
+async function revokeInvitationForSecurity(workspaceId, inviteId, reason) {
+  console.log(`Revoking invitation for security reason: ${reason}`);
+  
+  const response = await fetch(
+    `https://api.opnform.com/api/open/workspaces/${workspaceId}/invites/${inviteId}/cancel`,
+    {
+      method: 'DELETE',
+      headers: { 'Authorization': 'Bearer YOUR_API_TOKEN' }
+    }
+  );
+  
+  if (response.ok) {
+    // Log the security action
+    await logSecurityEvent({
+      action: 'invitation_revoked',
+      workspace_id: workspaceId,
+      invite_id: inviteId,
+      reason: reason,
+      timestamp: new Date().toISOString()
+    });
+  }
+}
+```
+
+### Bulk Cancellation
+
+Cancel multiple invitations at once:
+
+```javascript
+async function cancelMultipleInvites(workspaceId, inviteIds) {
+  const results = [];
+  
+  for (const inviteId of inviteIds) {
+    try {
+      const response = await fetch(
+        `https://api.opnform.com/api/open/workspaces/${workspaceId}/invites/${inviteId}/cancel`,
+        {
+          method: 'DELETE',
+          headers: { 'Authorization': 'Bearer YOUR_API_TOKEN' }
+        }
+      );
+      
+      const data = await response.json();
+      results.push({
+        inviteId,
+        success: response.ok,
+        message: data.message
+      });
+    } catch (error) {
+      results.push({
+        inviteId,
+        success: false,
+        error: error.message
+      });
+    }
+  }
+  
+  return results;
+}
+
+// Usage
+const invitesToCancel = [42, 43, 44];
+const results = await cancelMultipleInvites(123, invitesToCancel);
+console.log(results);
+```
+
+## Important Notes
+
+### Cannot Cancel Accepted Invitations
+
+Once an invitation has been accepted:
+- The user is now a workspace member
+- The invitation cannot be cancelled
+- You'll receive an error: `"Invite already accepted."`
+- Use [Remove Workspace User](/api-reference/workspace-users/remove-workspace-user) instead to remove the user
+
+### Permanent Deletion
+
+Cancelling an invitation:
+- **Permanently deletes** the invitation record
+- The invitation token is invalidated immediately
+- The user cannot use the invitation link anymore
+- **Cannot be undone** - you'll need to create a new invitation if needed
+
+### No Notification Sent
+
+The recipient does not receive an email notification when their invitation is cancelled. Consider:
+- Contacting them via another channel if needed
+- Explaining why the invitation was cancelled
+- Sending a new invitation if appropriate
+
+### Invitation Link Behavior
+
+After cancellation, if the user tries to use the invitation link:
+- They'll see an error message
+- They won't be able to register or join the workspace
+- The error typically says "Invalid or expired invitation"
+
+## Best Practices
+
+### Communicate Cancellation
+
+If appropriate, notify the user about the cancellation:
+
+```javascript
+async function cancelWithNotification(workspaceId, inviteId, userEmail, reason) {
+  // Cancel the invitation
+  const response = await fetch(
+    `https://api.opnform.com/api/open/workspaces/${workspaceId}/invites/${inviteId}/cancel`,
+    {
+      method: 'DELETE',
+      headers: { 'Authorization': 'Bearer YOUR_API_TOKEN' }
+    }
+  );
+  
+  if (response.ok) {
+    // Send notification via your preferred channel
+    await sendEmail({
+      to: userEmail,
+      subject: 'Workspace Invitation Cancelled',
+      body: `Your invitation to the workspace has been cancelled. Reason: ${reason}`
+    });
+  }
+}
+```
+
+### Audit Trail
+
+Keep a record of cancelled invitations for security auditing:
+
+```javascript
+async function cancelWithAuditLog(workspaceId, inviteId, invite) {
+  // Cancel the invitation
+  const response = await fetch(
+    `https://api.opnform.com/api/open/workspaces/${workspaceId}/invites/${inviteId}/cancel`,
+    {
+      method: 'DELETE',
+      headers: { 'Authorization': 'Bearer YOUR_API_TOKEN' }
+    }
+  );
+  
+  if (response.ok) {
+    // Log the cancellation
+    await auditLog.record({
+      action: 'invite_cancelled',
+      workspace_id: workspaceId,
+      invite_email: invite.email,
+      invite_role: invite.role,
+      cancelled_by: currentUser.id,
+      cancelled_at: new Date().toISOString()
+    });
+  }
+}
+```
+
+### Confirm Before Cancellation
+
+Implement a confirmation step:
+
+```javascript
+function confirmCancelInvite(email) {
+  return confirm(
+    `Are you sure you want to cancel the invitation for ${email}?\n\n` +
+    'This action cannot be undone. The user will not be able to use their invitation link.'
+  );
+}
+
+async function safeCancelInvite(workspaceId, inviteId, email) {
+  if (!confirmCancelInvite(email)) {
+    return { cancelled: false, reason: 'user_cancelled' };
+  }
+  
+  const response = await fetch(
+    `https://api.opnform.com/api/open/workspaces/${workspaceId}/invites/${inviteId}/cancel`,
+    {
+      method: 'DELETE',
+      headers: { 'Authorization': 'Bearer YOUR_API_TOKEN' }
+    }
+  );
+  
+  return { cancelled: response.ok, message: await response.json() };
+}
+```
+
+### Handle Errors Gracefully
+
+```javascript
+async function cancelInviteWithErrorHandling(workspaceId, inviteId) {
+  try {
+    const response = await fetch(
+      `https://api.opnform.com/api/open/workspaces/${workspaceId}/invites/${inviteId}/cancel`,
+      {
+        method: 'DELETE',
+        headers: { 'Authorization': 'Bearer YOUR_API_TOKEN' }
+      }
+    );
+    
+    const data = await response.json();
+    
+    if (!response.ok) {
+      // Handle specific errors
+      if (data.message.includes('already accepted')) {
+        return {
+          success: false,
+          reason: 'already_accepted',
+          suggestion: 'Use Remove User endpoint instead'
+        };
+      } else if (data.message.includes('not found')) {
+        return {
+          success: false,
+          reason: 'not_found',
+          suggestion: 'Invitation may have already been cancelled'
+        };
+      }
+      
+      return { success: false, reason: 'unknown', message: data.message };
+    }
+    
+    return { success: true, message: data.message };
+  } catch (error) {
+    console.error('Error cancelling invite:', error);
+    return { success: false, reason: 'network_error', error };
+  }
+}
+```
+
+## Common Scenarios
+
+### Wrong Email Address
+
+**Problem**: Invited user@example.com instead of user@company.com
+
+**Solution**: Cancel and resend with correct email
+
+```javascript
+await cancelInvite(workspaceId, wrongInviteId);
+await addWorkspaceUser(workspaceId, 'user@company.com', 'user');
+```
+
+### User Declined Invitation
+
+**Problem**: User verbally declined, invitation still pending
+
+**Solution**: Cancel to keep invitations list clean
+
+```javascript
+await cancelInvite(workspaceId, inviteId);
+```
+
+### Role Changed
+
+**Problem**: Need to invite user with different role
+
+**Solution**: Cancel and create new invitation with correct role
+
+```javascript
+await cancelInvite(workspaceId, oldInviteId);
+await addWorkspaceUser(workspaceId, email, 'admin'); // instead of 'user'
+```
+
+### Security Concern
+
+**Problem**: Realized invitation was sent to wrong person or compromised
+
+**Solution**: Immediately cancel for security
+
+```javascript
+await cancelInvite(workspaceId, compromisedInviteId);
+await notifySecurityTeam('Invitation compromised and cancelled');
+```
+
+## Related Endpoints
+
+- [List Workspace Invites](/api-reference/workspace-users/list-workspace-invites) - View all invitations
+- [Resend Workspace Invite](/api-reference/workspace-users/resend-workspace-invite) - Resend an invitation email
+- [Add Workspace User](/api-reference/workspace-users/add-workspace-user) - Create a new invitation
+- [Remove Workspace User](/api-reference/workspace-users/remove-workspace-user) - Remove an existing user (for accepted invitations)

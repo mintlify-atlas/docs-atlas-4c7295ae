@@ -1,0 +1,366 @@
+---
+title: 'Authentication'
+description: 'Learn how to authenticate your API requests'
+---
+
+## Overview
+
+OpnForm supports two authentication methods:
+
+1. **API Keys (Sanctum Tokens)** - Recommended for server-side integrations and automation
+2. **JWT Tokens** - Used by the OpnForm web application and mobile apps
+
+<Note>
+  For most API integrations, **API keys are the recommended authentication method**. JWT tokens are primarily for the OpnForm client applications.
+</Note>
+
+## API Key Authentication
+
+API keys provide simple, secure authentication for server-side applications.
+
+### Using API Keys
+
+Include your API key in the `Authorization` header with the `Bearer` scheme:
+
+```bash
+curl https://api.opnform.com/api/open/workspaces \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+### Creating an API Key
+
+Generate API keys from your account settings or via the API:
+
+<CodeGroup>
+```bash Dashboard
+1. Go to Account Settings → API Tokens
+2. Click "Create New Token"
+3. Select permissions and save
+4. Copy the generated token
+```
+
+```bash API Request
+curl -X POST https://api.opnform.com/api/settings/tokens \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "My Integration",
+    "abilities": ["forms-read", "forms-write"]
+  }'
+```
+</CodeGroup>
+
+<Tip>
+  See the [API Keys guide](/api-reference/api-keys) for detailed information on creating and managing API keys.
+</Tip>
+
+### Scope-Based Access
+
+API keys use permission scopes to control access. Request only the scopes you need:
+
+- `forms-read` - Read form data
+- `forms-write` - Create and modify forms
+- `workspaces-read` - Read workspace data
+- `workspaces-write` - Create and modify workspaces
+- `workspace-users-read` - View workspace members
+- `workspace-users-write` - Manage workspace members
+- `manage-integrations` - Manage form integrations
+
+## JWT Authentication
+
+JWT (JSON Web Token) authentication is used by OpnForm's web and mobile applications. This method is more complex and typically not needed for API integrations.
+
+### Obtaining a JWT Token
+
+Login with email and password to receive a JWT token:
+
+```bash
+curl -X POST https://api.opnform.com/api/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "user@example.com",
+    "password": "your-password",
+    "remember": false
+  }'
+```
+
+**Response:**
+
+```json
+{
+  "access_token": "eyJ0eXAiOiJKV1QiLCJhbGc...",
+  "token_type": "bearer",
+  "expires_in": 10080
+}
+```
+
+### Using JWT Tokens
+
+Include the JWT token in the `Authorization` header:
+
+```bash
+curl https://api.opnform.com/api/user \
+  -H "Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGc..."
+```
+
+### Token Expiration
+
+JWT tokens have configurable expiration times:
+
+- **Default TTL**: 10,080 minutes (7 days)
+- **Remember Me TTL**: 43,200 minutes (30 days)
+- Configure via `JWT_TTL` and `JWT_REMEMBER_TTL` environment variables
+
+<Warning>
+  JWT tokens expire and must be refreshed periodically. For long-running integrations, API keys are more reliable.
+</Warning>
+
+### User Agent Validation
+
+JWT tokens include user agent fingerprinting for additional security:
+
+- The user agent is hashed and stored in the token payload
+- Each request validates the user agent matches the token
+- Can be disabled with `JWT_SKIP_IP_UA_VALIDATION=true` (not recommended)
+
+### Logout
+
+Invalidate a JWT token by calling the logout endpoint:
+
+```bash
+curl -X POST https://api.opnform.com/api/logout \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN"
+```
+
+**Response:**
+
+```json
+{
+  "message": "Successfully logged out"
+}
+```
+
+## Authentication Methods Comparison
+
+<div className="overflow-x-auto">
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>API Keys</th>
+        <th>JWT Tokens</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Use Case</strong></td>
+        <td>Server-side integrations, automation</td>
+        <td>Web/mobile applications</td>
+      </tr>
+      <tr>
+        <td><strong>Expiration</strong></td>
+        <td>Never (until revoked)</td>
+        <td>7-30 days</td>
+      </tr>
+      <tr>
+        <td><strong>Granular Permissions</strong></td>
+        <td>✅ Yes (scopes)</td>
+        <td>❌ No (full user access)</td>
+      </tr>
+      <tr>
+        <td><strong>Route Access</strong></td>
+        <td>Limited to allowed routes</td>
+        <td>All authenticated routes</td>
+      </tr>
+      <tr>
+        <td><strong>Revocation</strong></td>
+        <td>✅ Immediate</td>
+        <td>On expiration or logout</td>
+      </tr>
+      <tr>
+        <td><strong>Setup Complexity</strong></td>
+        <td>⭐ Simple</td>
+        <td>⭐⭐ Moderate</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<Tip>
+  **When to use each method:**
+  - Use **API Keys** for scripts, integrations, and server-side applications
+  - Use **JWT** only if you're building a custom client application that requires full user access
+</Tip>
+
+## Authentication Errors
+
+### 401 Unauthorized
+
+You'll receive a 401 error when:
+
+- No authentication is provided
+- The API key or JWT token is invalid
+- The JWT token has expired
+- User agent validation fails (JWT only)
+
+**Response:**
+
+```json
+{
+  "message": "Unauthenticated."
+}
+```
+
+**Solutions:**
+
+- Verify your token is included in the Authorization header
+- Check the token format: `Authorization: Bearer YOUR_TOKEN`
+- For JWT: Request a new token via login
+- For API keys: Verify the key hasn't been revoked
+
+### 403 Forbidden
+
+You'll receive a 403 error when:
+
+- Your API key lacks required scopes for the operation
+- You don't have access to the requested resource
+
+**Response:**
+
+```json
+{
+  "message": "This action is unauthorized."
+}
+```
+
+**Solutions:**
+
+- Verify your API key has the required scope
+- Confirm you're a member of the workspace
+- Check that the form exists and you have access
+
+### 404 Not Found (API Keys)
+
+With API keys, attempting to access non-whitelisted routes returns 404:
+
+**Response:**
+
+```json
+{
+  "message": "Not Found."
+}
+```
+
+**Solution:**
+
+- Check the [allowed routes list](/api-reference/api-keys#allowed-routes)
+- Use JWT authentication if you need access to other routes
+
+## Security Best Practices
+
+<AccordionGroup>
+  <Accordion title="Store Credentials Securely" icon="lock">
+    - Never commit API keys or tokens to version control
+    - Use environment variables or secret management services
+    - Rotate API keys periodically
+    - Immediately revoke exposed keys
+  </Accordion>
+  
+  <Accordion title="Use HTTPS Only" icon="shield">
+    - Always use HTTPS for API requests
+    - Never send credentials over unencrypted connections
+    - Verify SSL certificates
+  </Accordion>
+  
+  <Accordion title="Implement Least Privilege" icon="user-shield">
+    - Request only the API scopes you need
+    - Use separate API keys for different integrations
+    - Create read-only keys when write access isn't needed
+  </Accordion>
+  
+  <Accordion title="Monitor Usage" icon="chart-line">
+    - Track API key usage via `last_used_at` timestamps
+    - Set up alerts for unusual activity
+    - Review and remove unused API keys
+  </Accordion>
+</AccordionGroup>
+
+## Testing Authentication
+
+Verify your authentication is working by requesting your user information:
+
+<CodeGroup>
+```bash API Key
+curl https://api.opnform.com/api/user \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```bash JWT Token
+curl https://api.opnform.com/api/user \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN"
+```
+</CodeGroup>
+
+**Success Response:**
+
+```json
+{
+  "id": 123,
+  "name": "John Doe",
+  "email": "john@example.com",
+  "created_at": "2024-01-15T10:30:00Z"
+}
+```
+
+## Environment Configuration
+
+For self-hosted deployments, configure JWT authentication in your `.env` file:
+
+```bash .env
+# JWT Secret - Generate with: php artisan jwt:secret
+JWT_SECRET=your-secret-key
+
+# Token TTL (in minutes)
+JWT_TTL=10080  # 7 days
+JWT_REMEMBER_TTL=43200  # 30 days
+
+# Skip user agent validation (not recommended for production)
+JWT_SKIP_IP_UA_VALIDATION=false
+```
+
+<Warning>
+  The `JWT_SECRET` must be kept secure. If compromised, all JWT tokens must be invalidated by generating a new secret.
+</Warning>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card
+    title="Create API Keys"
+    icon="key"
+    href="/api-reference/api-keys"
+  >
+    Learn how to create and manage API keys
+  </Card>
+  <Card
+    title="Workspaces API"
+    icon="folder"
+    href="/api-reference/workspaces/list-workspaces"
+  >
+    Start using the API with workspaces
+  </Card>
+  <Card
+    title="Forms API"
+    icon="file-lines"
+    href="/api-reference/forms/list-workspace-forms"
+  >
+    Create and manage forms via API
+  </Card>
+  <Card
+    title="Submissions API"
+    icon="inbox"
+    href="/api-reference/submissions/list-submissions"
+  >
+    Retrieve form submissions
+  </Card>
+</CardGroup>

@@ -1,0 +1,378 @@
+---
+title: Disable Two-Factor Authentication
+description: Admin guide to disabling 2FA for users
+---
+
+OpnForm supports two-factor authentication (2FA) for enhanced account security. In cases where users lose access to their 2FA device, administrators can disable 2FA via command line.
+
+## Overview
+
+Two-factor authentication adds an extra layer of security by requiring:
+1. Password (something you know)
+2. TOTP code from authenticator app (something you have)
+
+When a user loses access to their authenticator app, they can't log in. Administrators can disable 2FA to restore access.
+
+## Disable 2FA Command
+
+### Basic Usage
+
+```bash
+php artisan user:disable-two-factor {user_email} {reason}
+```
+
+### Parameters
+
+<ParamField path="user_email" type="string" required>
+  Email address of the user whose 2FA should be disabled
+</ParamField>
+
+<ParamField path="reason" type="string" required>
+  Reason for disabling 2FA (logged for audit purposes)
+</ParamField>
+
+### Options
+
+<ParamField path="--force" type="flag">
+  Skip confirmation prompt. **Cannot be used with `--allow-admin`**
+</ParamField>
+
+<ParamField path="--allow-admin" type="flag">
+  Allow disabling 2FA for admin users (requires additional confirmation). **Cannot be used with `--force`**
+</ParamField>
+
+## Examples
+
+### Standard User
+
+```bash
+php artisan user:disable-two-factor user@example.com "Lost access to authenticator app"
+```
+
+Output:
+```
+Are you sure you want to disable two-factor authentication for user user@example.com? (yes/no) [yes]:
+> yes
+
+Two-factor authentication has been disabled successfully.
+```
+
+### Admin User
+
+```bash
+php artisan user:disable-two-factor admin@example.com "Device lost" --allow-admin
+```
+
+Output:
+```
+WARNING: This user is an admin. Are you sure you want to disable their 2FA? (yes/no) [no]:
+> yes
+
+Are you sure you want to disable two-factor authentication for user admin@example.com? (yes/no) [yes]:
+> yes
+
+Two-factor authentication has been disabled successfully.
+```
+
+### With Force Flag
+
+```bash
+php artisan user:disable-two-factor user@example.com "Emergency access" --force
+```
+
+Skips confirmation prompts (not allowed for admin users).
+
+## Safety Features
+
+### Admin Protection
+
+<Warning>
+  By default, the command prevents disabling 2FA for admin users to maintain security.
+</Warning>
+
+To disable 2FA for an admin:
+1. Use `--allow-admin` flag
+2. Cannot use `--force` flag (requires manual confirmation)
+3. Additional warning prompt appears
+
+```bash
+# This will FAIL
+php artisan user:disable-two-factor admin@example.com "reason" --force --allow-admin
+
+# Error: Cannot use --force with --allow-admin for safety reasons.
+```
+
+### Audit Logging
+
+All 2FA disable operations are logged to Slack (if configured) with:
+- User ID and email
+- Timestamp
+- Reason provided
+- Whether admin override was used
+
+```php
+Log::channel('slack_admin')->warning('Via Command: Disable Two-Factor Authentication', [
+    'user_id' => $user->id,
+    'user_email' => $user->email,
+    'reason' => $reason,
+    'admin_override' => $allowAdmin,
+]);
+```
+
+## Error Handling
+
+### User Not Found
+
+```bash
+php artisan user:disable-two-factor nonexistent@example.com "reason"
+```
+
+Output:
+```
+User not found.
+```
+
+### 2FA Not Enabled
+
+```bash
+php artisan user:disable-two-factor user@example.com "reason"
+```
+
+Output:
+```
+Two-factor authentication is not enabled.
+```
+
+### Admin Without Flag
+
+```bash
+php artisan user:disable-two-factor admin@example.com "reason"
+```
+
+Output:
+```
+You cannot disable 2FA for an admin. Use --allow-admin flag if intended.
+```
+
+## User 2FA Management
+
+### Checking 2FA Status
+
+Users can check their 2FA status in:
+- Account Settings → Security → Two-Factor Authentication
+
+### User-Initiated Disable
+
+Users can disable their own 2FA:
+1. Navigate to Settings → Security
+2. Click "Disable Two-Factor Authentication"
+3. Enter password to confirm
+4. Enter current TOTP code
+
+### Recovery Codes
+
+<Info>
+  When enabling 2FA, users receive recovery codes. These can be used to log in if the authenticator device is unavailable.
+</Info>
+
+Users should:
+- Save recovery codes in a secure location
+- Regenerate codes if compromised
+- Use recovery codes as a last resort before contacting admin
+
+## Login Flow with 2FA
+
+### Standard Login
+
+1. User enters email and password
+2. If 2FA enabled, API returns `requires_2fa: true`
+3. User enters TOTP code from authenticator app
+4. System validates code and issues JWT token
+
+### Using Recovery Code
+
+1. User enters email and password
+2. On 2FA prompt, click "Use recovery code"
+3. Enter one of the saved recovery codes
+4. Recovery code is consumed (can only be used once)
+5. User is logged in
+
+### Rate Limiting
+
+2FA verification is rate-limited to prevent brute force attacks:
+- Max 5 attempts per pending auth token
+- 60-second lockout after exceeding limit
+
+## Programmatic Access
+
+### Check 2FA Status
+
+```bash
+php artisan tinker
+```
+
+```php
+$user = User::where('email', 'user@example.com')->first();
+$user->hasTwoFactorEnabled(); // Returns true/false
+```
+
+### Disable 2FA Programmatically
+
+```php
+$user = User::where('email', 'user@example.com')->first();
+$user->disableTwoFactorAuth();
+```
+
+### Get 2FA Secret
+
+```php
+$user->two_factor_secret; // Encrypted TOTP secret
+$user->two_factor_recovery_codes; // Encrypted recovery codes
+```
+
+## Database Schema
+
+2FA data is stored in the `users` table:
+
+```php
+two_factor_secret: string|null          // Encrypted TOTP secret
+two_factor_recovery_codes: string|null  // Encrypted recovery codes
+two_factor_confirmed_at: datetime|null  // When 2FA was confirmed
+```
+
+## Security Best Practices
+
+<Check>
+  - Require admin approval for 2FA disables
+  - Document reason for every 2FA disable operation
+  - Monitor audit logs for unauthorized disables
+  - Educate users to save recovery codes securely
+  - Consider requiring 2FA for all admin accounts
+  - Implement IP allowlisting for admin 2FA disables
+  - Set up Slack alerts for 2FA disable events
+</Check>
+
+## Emergency Access Scenarios
+
+### User Lost Device
+
+<Steps>
+  <Step title="Verify User Identity">
+    - Confirm user identity through alternative channels (email, video call)
+    - Verify they own the account
+  </Step>
+  
+  <Step title="Disable 2FA">
+    ```bash
+    php artisan user:disable-two-factor user@example.com "Lost device - verified via email"
+    ```
+  </Step>
+  
+  <Step title="Notify User">
+    - Email user that 2FA has been disabled
+    - Recommend re-enabling 2FA immediately
+    - Provide setup instructions
+  </Step>
+</Steps>
+
+### Admin Account Lockout
+
+<Steps>
+  <Step title="Assess Situation">
+    - Verify legitimate admin lockout
+    - Check for suspicious activity
+  </Step>
+  
+  <Step title="Use Allow Admin Flag">
+    ```bash
+    php artisan user:disable-two-factor admin@example.com "Admin device lost - verified via video call" --allow-admin
+    ```
+  </Step>
+  
+  <Step title="Security Review">
+    - Force password reset
+    - Review recent account activity
+    - Re-enable 2FA immediately after access restored
+  </Step>
+</Steps>
+
+## Moderator 2FA Disable
+
+Moderators can disable 2FA for users via the admin panel:
+
+```http
+POST /moderator/disable-two-factor-authentication
+Authorization: Bearer {moderator-token}
+Content-Type: application/json
+
+{
+  "user_id": 123,
+  "reason": "User lost access to device"
+}
+```
+
+<Warning>
+  - Requires moderator or admin role
+  - Cannot disable 2FA for other admins
+  - All operations are logged
+</Warning>
+
+## Testing 2FA
+
+Run the test suite:
+
+```bash
+cd api
+./vendor/bin/pest --group=two-factor
+```
+
+Tests cover:
+- 2FA enable/disable flow
+- TOTP code validation
+- Recovery code usage
+- Rate limiting
+- Admin disable restrictions
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Command not found">
+    Verify you're in the API directory:
+    ```bash
+    cd api
+    php artisan list | grep two-factor
+    ```
+  </Accordion>
+  
+  <Accordion title="User has no 2FA to disable">
+    Check user's 2FA status:
+    ```bash
+    php artisan tinker
+    User::where('email', 'user@example.com')->first()->hasTwoFactorEnabled()
+    ```
+  </Accordion>
+  
+  <Accordion title="Cannot disable admin 2FA">
+    Use `--allow-admin` flag:
+    ```bash
+    php artisan user:disable-two-factor admin@example.com "reason" --allow-admin
+    ```
+  </Accordion>
+  
+  <Accordion title="Slack notifications not working">
+    - Verify `SLACK_BOT_TOKEN` is configured
+    - Check `slack_admin` log channel exists in `config/logging.php`
+    - Test Slack integration separately
+  </Accordion>
+</AccordionGroup>
+
+## Related Documentation
+
+<CardGroup cols={2}>
+  <Card title="OIDC SSO" icon="shield" href="/configuration/oidc-sso">
+    Enterprise single sign-on setup
+  </Card>
+  <Card title="Environment Variables" icon="gear" href="/configuration/environment-variables">
+    Security configuration options
+  </Card>
+</CardGroup>

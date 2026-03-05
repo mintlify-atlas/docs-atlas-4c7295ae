@@ -1,0 +1,62 @@
+---
+title: "Delete Template"
+openapi: "DELETE /templates/{id}"
+---
+
+# Delete Template
+
+Delete a template. You can only delete templates you created.
+
+## Authentication & Authorization
+
+Requires a Personal Access Token. You must be the creator of the template.
+
+```http
+Authorization: Bearer <token>
+```
+
+## Request
+
+```http
+DELETE /templates/{id} HTTP/1.1
+Host: api.opnform.com
+Authorization: Bearer <token>
+```
+
+### Path Parameters
+
+| Parameter | Type   | Required | Description                    |
+| --------- | ------ | -------- | ------------------------------ |
+| id        | number | Yes      | Unique identifier of the template |
+
+## Response
+
+`200 OK` – Template deleted successfully.
+
+```json
+{
+  "message": "Template was deleted."
+}
+```
+
+`403 Forbidden` – You don't have permission to delete this template (you're not the creator).
+
+`404 Not Found` – Template with the specified ID does not exist.
+
+<Warning>
+Deleting a template is permanent and cannot be undone. Forms that were created from this template will not be affected.
+</Warning>
+
+## Example
+
+```bash
+curl -X DELETE "https://api.opnform.com/templates/42" \
+  -H "Authorization: Bearer <token>"
+```
+
+## Important Notes
+
+- Deleting a template does **not** delete forms that were created from it
+- Once deleted, the template slug becomes available for reuse
+- If the template was publicly listed, it will immediately disappear from the template gallery
+- This action requires you to be the original creator of the template

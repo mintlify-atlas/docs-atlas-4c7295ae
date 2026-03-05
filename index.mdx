@@ -1,97 +1,343 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "OpnForm Documentation"
+description: "Build beautiful forms with unlimited submissions, powerful integrations, and AI-powered features"
+mode: "custom"
 ---
 
-## Setting up
+<div className="relative overflow-hidden bg-gradient-to-br from-[#3c7df1] via-[#589df9] to-[#2563eb] dark:from-[#1a1d27] dark:via-[#242838] dark:to-[#0f1117] py-20 border-b dark:border-[#27272a] border-gray-200">
+  <div className="max-w-7xl mx-auto px-6 lg:px-8">
+    <div className="grid lg:grid-cols-12 gap-12 items-center">
+      <div className="lg:col-span-7">
+        <h1 className="text-5xl lg:text-6xl font-bold text-white dark:text-gray-100 mb-6">
+          Build beautiful forms in minutes
+        </h1>
+        <p className="text-xl text-white/90 dark:text-gray-300 max-w-2xl mb-8">
+          OpnForm is an open-source form builder with no-code design, unlimited forms and submissions, powerful integrations, and AI-powered features. Learn how to deploy, customize, and extend OpnForm.
+        </p>
+        <div className="flex flex-wrap gap-4">
+          <a 
+            href="/quickstart" 
+            className="inline-flex items-center px-6 py-3 rounded-lg bg-white dark:bg-[#1a1d27] text-[#3c7df1] dark:text-[#589df9] font-semibold hover:bg-gray-100 dark:hover:bg-[#242838] transition-colors no-underline"
+          >
+            Get Started
+            <svg className="ml-2 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+          </a>
+          <a 
+            href="/api-reference/introduction" 
+            className="inline-flex items-center px-6 py-3 rounded-lg border-2 border-white/30 dark:border-gray-600 bg-white/10 dark:bg-white/5 text-white dark:text-gray-100 font-semibold hover:bg-white/20 dark:hover:bg-white/10 transition-colors no-underline"
+          >
+            Explore API
+          </a>
+        </div>
+      </div>
+      <div className="lg:col-span-5 hidden lg:block">
+        <div className="relative">
+          <div className="absolute inset-0 bg-gradient-to-r from-[#3c7df1]/20 to-[#589df9]/20 rounded-2xl blur-3xl"></div>
+          <div className="relative bg-white/10 dark:bg-white/5 backdrop-blur-sm rounded-2xl p-8 border border-white/20 dark:border-gray-700">
+            <div className="space-y-4">
+              <div className="h-3 bg-white/60 dark:bg-gray-600 rounded w-3/4"></div>
+              <div className="h-3 bg-white/40 dark:bg-gray-700 rounded w-1/2"></div>
+              <div className="h-24 bg-white/30 dark:bg-gray-700 rounded-xl mt-6"></div>
+              <div className="grid grid-cols-2 gap-4 mt-6">
+                <div className="h-16 bg-white/40 dark:bg-gray-700 rounded-lg"></div>
+                <div className="h-16 bg-white/40 dark:bg-gray-700 rounded-lg"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
-Get your documentation site up and running in minutes.
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="text-center mb-12">
+    <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">Quick Start</h2>
+    <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+      Get OpnForm up and running in minutes with our cloud service or self-hosted deployment
+    </p>
+  </div>
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
+  <Steps>
+    <Step title="Choose your deployment method">
+      OpnForm offers two deployment options:
+      
+      - **Cloud Version**: Sign up at [opnform.com](https://opnform.com) for a fully managed service with automatic updates, backups, and support
+      - **Self-Hosted**: Deploy OpnForm on your own infrastructure for full control and customization
+      
+      For most users, the cloud version is the fastest way to get started.
+    </Step>
 
-## Make it yours
+    <Step title="Create your first workspace">
+      After signing up or deploying, create a workspace to organize your forms. Workspaces allow you to:
+      
+      - Group related forms together
+      - Collaborate with team members
+      - Manage access permissions
+      - Configure custom domains
+      
+      ```bash
+      # For API users, create a workspace programmatically
+      curl -X POST https://api.opnform.com/api/open/workspaces/create \
+        -H "Authorization: Bearer YOUR_API_KEY" \
+        -H "Content-Type: application/json" \
+        -d '{"name": "My Workspace"}'
+      ```
+    </Step>
 
-Design a docs site that looks great and empowers your users.
+    <Step title="Build your first form">
+      Use the no-code form builder to create your first form:
+      
+      1. Navigate to your workspace dashboard
+      2. Click **Create New Form**
+      3. Choose from 40+ field types (text, email, file upload, etc.)
+      4. Customize styling, logic, and notifications
+      5. Publish and share your form
+      
+      <Tip>Start with a template from our library to save time</Tip>
+    </Step>
 
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
-  </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
-  </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
-  </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
-  </Card>
-</Columns>
+    <Step title="Collect and manage submissions">
+      Once your form is live, submissions will appear in your dashboard. You can:
+      
+      - View, edit, and delete submissions
+      - Export to CSV for analysis
+      - Set up integrations to send data to other tools
+      - Configure email notifications
+      
+      Access submissions via the API:
+      
+      ```bash
+      curl https://api.opnform.com/api/open/forms/{formId}/submissions \
+        -H "Authorization: Bearer YOUR_API_KEY"
+      ```
+    </Step>
+  </Steps>
+</div>
 
-## Create beautiful pages
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="text-center mb-12">
+    <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">Explore by Topic</h2>
+    <p className="text-lg text-gray-600 dark:text-gray-400">
+      Jump into the areas that matter most to you
+    </p>
+  </div>
 
-Everything you need to create world-class documentation.
+  <CardGroup cols={2}>
+    <Card title="Form Builder" icon="wand-magic-sparkles" href="/features/form-builder">
+      Learn how to use the no-code form builder to create beautiful, functional forms with drag-and-drop simplicity
+    </Card>
+    <Card title="Field Types" icon="list-check" href="/features/field-types">
+      Explore 40+ field types including text, email, file uploads, signatures, and more
+    </Card>
+    <Card title="Form Logic" icon="code-branch" href="/features/form-logic">
+      Add conditional logic to show/hide fields based on user responses
+    </Card>
+    <Card title="AI Form Generation" icon="brain" href="/features/ai-form-generation">
+      Generate complete forms from text descriptions using AI
+    </Card>
+    <Card title="Integrations" icon="plug" href="/integrations/overview">
+      Connect OpnForm to Slack, Discord, Webhooks, Zapier, Google Sheets, and more
+    </Card>
+    <Card title="Templates" icon="layer-group" href="/features/templates">
+      Browse and use pre-built form templates for common use cases
+    </Card>
+    <Card title="Analytics" icon="chart-line" href="/features/analytics">
+      Track form views, submissions, and completion rates
+    </Card>
+    <Card title="Customization" icon="palette" href="/features/customization">
+      Customize colors, fonts, logos, and add custom code
+    </Card>
+  </CardGroup>
+</div>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="text-center mb-12">
+    <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">Deployment & Configuration</h2>
+    <p className="text-lg text-gray-600 dark:text-gray-400">
+      Set up and configure OpnForm for your environment
+    </p>
+  </div>
 
-## Need inspiration?
+  <CardGroup cols={2}>
+    <Card title="Cloud vs Self-Hosting" icon="cloud" href="/deployment/cloud-vs-self-hosting">
+      Compare deployment options and choose what's right for you
+    </Card>
+    <Card title="Docker Deployment" icon="docker" href="/deployment/docker">
+      Deploy OpnForm using Docker and Docker Compose
+    </Card>
+    <Card title="Environment Variables" icon="gear" href="/configuration/environment-variables">
+      Configure OpnForm with environment variables
+    </Card>
+    <Card title="Custom Domains" icon="globe" href="/configuration/custom-domain">
+      Set up custom domains for your forms
+    </Card>
+    <Card title="OAuth Setup" icon="key" href="/configuration/oauth-setup">
+      Configure social login with Google, GitHub, and more
+    </Card>
+    <Card title="OIDC SSO" icon="shield-halved" href="/configuration/oidc-sso">
+      Set up enterprise single sign-on with OIDC
+    </Card>
+  </CardGroup>
+</div>
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="text-center mb-12">
+    <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">API Reference</h2>
+    <p className="text-lg text-gray-600 dark:text-gray-400">
+      Build integrations and automate workflows with the OpnForm API
+    </p>
+  </div>
+
+  <CardGroup cols={3}>
+    <Card title="Authentication" icon="lock" href="/api-reference/authentication">
+      Learn how to authenticate API requests
+    </Card>
+    <Card title="Workspaces" icon="briefcase" href="/api-reference/workspaces/list-workspaces">
+      Manage workspaces via API
+    </Card>
+    <Card title="Forms" icon="file-lines" href="/api-reference/forms/list-workspace-forms">
+      Create and manage forms programmatically
+    </Card>
+    <Card title="Submissions" icon="inbox" href="/api-reference/submissions/list-submissions">
+      Access and manage form submissions
+    </Card>
+    <Card title="Integrations" icon="puzzle-piece" href="/api-reference/integrations/list-form-integrations">
+      Configure webhooks and integrations
+    </Card>
+    <Card title="Templates" icon="clone" href="/api-reference/templates/list-templates">
+      Work with form templates
+    </Card>
+  </CardGroup>
+</div>
+
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="text-center mb-12">
+    <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">Contributing</h2>
+    <p className="text-lg text-gray-600 dark:text-gray-400">
+      Help improve OpnForm by contributing code, documentation, or ideas
+    </p>
+  </div>
+
+  <CardGroup cols={2}>
+    <Card title="Getting Started" icon="code" href="/contributing/getting-started">
+      Set up your development environment and start contributing
+    </Card>
+    <Card title="Architecture Overview" icon="sitemap" href="/architecture/overview">
+      Understand how OpnForm is built
+    </Card>
+    <Card title="Create Form Blocks" icon="square-plus" href="/contributing/new-form-block">
+      Learn how to add new field types
+    </Card>
+    <Card title="Build Integrations" icon="link" href="/contributing/new-integration">
+      Create custom integrations
+    </Card>
+  </CardGroup>
+</div>
+
+<div className="mt-20 mb-16 max-w-5xl mx-auto px-6">
+  <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#3c7df1] to-[#2563eb] dark:from-[#1a1d27] dark:to-[#242838] p-12 border dark:border-[#27272a] border-gray-200">
+    <div className="relative z-10 text-center">
+      <h2 className="text-3xl font-bold text-white dark:text-gray-100 mb-4">
+        Ready to build your first form?
+      </h2>
+      <p className="text-xl text-white/90 dark:text-gray-300 mb-8 max-w-2xl mx-auto">
+        Start collecting responses in minutes with our intuitive form builder and powerful features
+      </p>
+      <div className="flex flex-wrap gap-4 justify-center">
+        <a 
+          href="/quickstart" 
+          className="inline-flex items-center px-6 py-3 rounded-lg bg-white dark:bg-[#1a1d27] text-[#3c7df1] dark:text-[#589df9] font-semibold hover:bg-gray-100 dark:hover:bg-[#242838] transition-colors no-underline"
+        >
+          Get Started
+        </a>
+        <a 
+          href="https://github.com/OpnForm/OpnForm" 
+          className="inline-flex items-center px-6 py-3 rounded-lg border-2 border-white/30 dark:border-gray-600 bg-white/10 dark:bg-white/5 text-white dark:text-gray-100 font-semibold hover:bg-white/20 dark:hover:bg-white/10 transition-colors no-underline"
+        >
+          <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 24 24">
+            <path fillRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clipRule="evenodd" />
+          </svg>
+          View on GitHub
+        </a>
+      </div>
+    </div>
+    <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent dark:from-white/5 dark:to-transparent"></div>
+  </div>
+</div>
+
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="text-center mb-12">
+    <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">Support & Community</h2>
+    <p className="text-lg text-gray-600 dark:text-gray-400">
+      Get help and connect with other OpnForm users
+    </p>
+  </div>
+
+  <div className="grid md:grid-cols-3 gap-6">
+    <a 
+      href="https://help.opnform.com" 
+      className="group block p-6 rounded-xl border dark:border-[#27272a] border-gray-200 bg-white dark:bg-[#1a1d27] hover:border-[#3c7df1] dark:hover:border-[#589df9] transition-colors no-underline"
+    >
+      <div className="text-[#3c7df1] dark:text-[#589df9] mb-4">
+        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+        </svg>
+      </div>
+      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Product Help</h3>
+      <p className="text-gray-600 dark:text-gray-400 text-sm mb-3">
+        Browse guides and tutorials for using OpnForm features
+      </p>
+      <span className="text-[#3c7df1] dark:text-[#589df9] text-sm font-medium inline-flex items-center">
+        Visit Help Center
+        <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+        </svg>
+      </span>
+    </a>
+
+    <a 
+      href="https://discord.gg/YTSjU2a9TS" 
+      className="group block p-6 rounded-xl border dark:border-[#27272a] border-gray-200 bg-white dark:bg-[#1a1d27] hover:border-[#3c7df1] dark:hover:border-[#589df9] transition-colors no-underline"
+    >
+      <div className="text-[#3c7df1] dark:text-[#589df9] mb-4">
+        <svg className="w-8 h-8" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M20.317 4.37a19.791 19.791 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 00.031.057 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 00-.041-.106 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.292.074.074 0 01.077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.01c.12.098.246.198.373.292a.077.077 0 01-.006.127 12.299 12.299 0 01-1.873.892.077.077 0 00-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+        </svg>
+      </div>
+      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Community</h3>
+      <p className="text-gray-600 dark:text-gray-400 text-sm mb-3">
+        Join our Discord to connect with other users and get support
+      </p>
+      <span className="text-[#3c7df1] dark:text-[#589df9] text-sm font-medium inline-flex items-center">
+        Join Discord
+        <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+        </svg>
+      </span>
+    </a>
+
+    <a 
+      href="https://github.com/OpnForm/OpnForm/issues" 
+      className="group block p-6 rounded-xl border dark:border-[#27272a] border-gray-200 bg-white dark:bg-[#1a1d27] hover:border-[#3c7df1] dark:hover:border-[#589df9] transition-colors no-underline"
+    >
+      <div className="text-[#3c7df1] dark:text-[#589df9] mb-4">
+        <svg className="w-8 h-8" fill="currentColor" viewBox="0 0 24 24">
+          <path fillRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clipRule="evenodd" />
+        </svg>
+      </div>
+      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Report Issues</h3>
+      <p className="text-gray-600 dark:text-gray-400 text-sm mb-3">
+        Found a bug or have a feature request? Let us know on GitHub
+      </p>
+      <span className="text-[#3c7df1] dark:text-[#589df9] text-sm font-medium inline-flex items-center">
+        Open an Issue
+        <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+        </svg>
+      </span>
+    </a>
+  </div>
+</div>

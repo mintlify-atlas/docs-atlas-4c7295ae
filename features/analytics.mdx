@@ -1,0 +1,665 @@
+---
+title: 'Analytics & Insights'
+description: 'Track form performance, analyze responses, and gain insights from your data'
+icon: 'chart-column'
+---
+
+## Overview
+
+OpnForm provides comprehensive analytics to help you understand form performance, user behavior, and response patterns. Make data-driven decisions to improve your forms and increase conversions.
+
+<CardGroup cols={2}>
+  <Card title="Real-time Stats" icon="gauge">
+    Monitor views and submissions as they happen
+  </Card>
+  <Card title="Completion Rates" icon="percent">
+    Track how many visitors complete your forms
+  </Card>
+  <Card title="Time Analysis" icon="clock">
+    Understand how long forms take to complete
+  </Card>
+  <Card title="Traffic Sources" icon="arrow-trend-up">
+    See where your form traffic comes from
+  </Card>
+</CardGroup>
+
+## Analytics Dashboard
+
+Access analytics from your form's dashboard:
+
+<Steps>
+  <Step title="Open Form">
+    Navigate to your form in the workspace
+  </Step>
+  
+  <Step title="View Analytics">
+    Click the **Analytics** or **Stats** tab
+  </Step>
+  
+  <Step title="Select Date Range">
+    Choose the time period to analyze
+  </Step>
+  
+  <Step title="Explore Metrics">
+    Review charts, graphs, and detailed statistics
+  </Step>
+</Steps>
+
+## Key Metrics
+
+### Overview Statistics
+
+<Tabs>
+  <Tab title="Views">
+    **Total Form Views**
+    
+    Number of times your form has been loaded.
+    
+    **Tracked data:**
+    - Unique visitors
+    - Repeat visitors
+    - Page views
+    - View timestamps
+    - View sources
+    
+    **What counts as a view:**
+    - Form page fully loaded
+    - Embedded form displayed
+    - Preview views (excluded in some contexts)
+    
+    Source: `api/app/Http/Controllers/Forms/FormStatsController.php:50`
+  </Tab>
+  
+  <Tab title="Submissions">
+    **Total Submissions**
+    
+    Number of completed form submissions.
+    
+    **Types:**
+    - **Completed**: Fully submitted forms
+    - **Partial**: Started but not completed
+    - **Total**: All submission attempts
+    
+    **Submission tracking:**
+    ```php
+    FormSubmission::STATUS_COMPLETED
+    FormSubmission::STATUS_PARTIAL
+    ```
+    
+    Source: `api/app/Http/Controllers/Forms/FormStatsController.php:34`
+  </Tab>
+  
+  <Tab title="Completion Rate">
+    **Form Completion Rate**
+    
+    Percentage of visitors who complete the form.
+    
+    **Calculation:**
+    ```
+    Completion Rate = (Total Submissions / Total Views) × 100
+    ```
+    
+    **Industry benchmarks:**
+    - Contact forms: 20-30%
+    - Lead generation: 10-15%
+    - Surveys: 30-40%
+    - Applications: 40-60%
+    
+    **Improving completion rates:**
+    - Reduce form length
+    - Remove non-essential fields
+    - Add progress indicators
+    - Improve form design
+    - Use conditional logic
+    
+    Source: `api/app/Http/Controllers/Forms/FormStatsController.php:119`
+  </Tab>
+  
+  <Tab title="Average Duration">
+    **Average Completion Time**
+    
+    Average time users take to complete the form.
+    
+    **Tracked for:**
+    - Each submission
+    - From first view to submit
+    - Excluding idle time (optional)
+    
+    **Formatted output:**
+    ```php
+    // "2h 15m 30s" or "5m 20s"
+    formatDuration(seconds)
+    ```
+    
+    **What it tells you:**
+    - Form complexity
+    - User engagement
+    - Potential friction points
+    - Mobile vs desktop differences
+    
+    Source: `api/app/Http/Controllers/Forms/FormStatsController.php:53`
+  </Tab>
+</Tabs>
+
+## Time-Series Analytics
+
+### Views & Submissions Over Time
+
+Track performance trends:
+
+<CodeGroup>
+```javascript API Request
+// Get form stats for date range
+GET /api/workspaces/{workspace}/forms/{form}/stats
+  ?date_from=2024-01-01
+  &date_to=2024-01-31
+```
+
+```json Response Format
+{
+  "views": {
+    "01-01-2024": 45,
+    "02-01-2024": 52,
+    "03-01-2024": 38,
+    // ...
+  },
+  "submissions": {
+    "01-01-2024": 12,
+    "02-01-2024": 15,
+    "03-01-2024": 10,
+    // ...
+  },
+  "partial_submissions": {
+    "01-01-2024": 5,
+    "02-01-2024": 8,
+    "03-01-2024": 3,
+    // ...
+  }
+}
+```
+</CodeGroup>
+
+Source: `api/app/Http/Controllers/Forms/FormStatsController.php:22`
+
+### Chart Visualizations
+
+Data is displayed in interactive charts:
+
+- **Line charts**: View trends over time
+- **Bar charts**: Compare daily/weekly performance
+- **Area charts**: Visualize cumulative metrics
+
+## Detailed Analytics
+
+### Metadata Analysis
+
+Get insights about your audience:
+
+<Tabs>
+  <Tab title="Traffic Sources">
+    **Where visitors come from**
+    
+    Tracked sources:
+    - Direct traffic
+    - Referral sites
+    - Social media
+    - Email campaigns
+    - Search engines
+    - QR codes
+    
+    **Top sources displayed with counts:**
+    ```json
+    {
+      "source": {
+        "direct": 450,
+        "google": 230,
+        "facebook": 120,
+        "email": 85
+      }
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Devices">
+    **Device types**
+    
+    Track form access by device:
+    - Desktop
+    - Mobile
+    - Tablet
+    - Other
+    
+    **Example data:**
+    ```json
+    {
+      "device": {
+        "desktop": 520,
+        "mobile": 380,
+        "tablet": 95
+      }
+    }
+    ```
+    
+    **Optimization insights:**
+    - High mobile traffic? Ensure mobile-friendly design
+    - Desktop-heavy? Focus on advanced features
+  </Tab>
+  
+  <Tab title="Geography">
+    **Visitor locations**
+    
+    Country-level tracking:
+    - Top countries
+    - Geographic distribution
+    - Regional performance
+    
+    **Example data:**
+    ```json
+    {
+      "country": {
+        "United States": 350,
+        "United Kingdom": 125,
+        "Canada": 98,
+        "Australia": 72
+      }
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Browsers">
+    **Browser usage**
+    
+    Track browsers accessing your form:
+    - Chrome
+    - Safari
+    - Firefox
+    - Edge
+    - Other
+    
+    **Example data:**
+    ```json
+    {
+      "browser": {
+        "Chrome": 425,
+        "Safari": 280,
+        "Firefox": 110,
+        "Edge": 85
+      }
+    }
+    ```
+    
+    **Why it matters:**
+    - Test on most-used browsers
+    - Identify compatibility issues
+  </Tab>
+  
+  <Tab title="Operating Systems">
+    **OS distribution**
+    
+    Track operating systems:
+    - Windows
+    - macOS
+    - iOS
+    - Android
+    - Linux
+    
+    **Example data:**
+    ```json
+    {
+      "os": {
+        "Windows": 380,
+        "iOS": 220,
+        "Android": 180,
+        "macOS": 150,
+        "Linux": 25
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+Source: `api/app/Http/Controllers/Forms/FormStatsController.php:59`
+
+## Statistics Storage
+
+### Daily Statistics
+
+OpnForm stores daily aggregated statistics:
+
+```php
+// api/app/Models/Forms/FormStatistic.php
+class FormStatistic extends Model
+{
+    protected $fillable = [
+        'form_id',
+        'data',
+        'date',
+    ];
+    
+    protected $casts = [
+        'data' => 'array',
+    ];
+}
+```
+
+**Data structure:**
+```json
+{
+  "date": "2024-01-01",
+  "data": {
+    "views": 45,
+    "submissions": 12,
+    "partial_submissions": 5
+  }
+}
+```
+
+Source: `api/app/Models/Forms/FormStatistic.php:1`
+
+### Real-time vs Historical Data
+
+<Tabs>
+  <Tab title="Real-time Data">
+    **Current day statistics**
+    
+    Pulled from active views table:
+    ```php
+    $form->views()->count()
+    ```
+    
+    Updates immediately as users interact with forms.
+  </Tab>
+  
+  <Tab title="Historical Data">
+    **Past day statistics**
+    
+    Retrieved from form_statistics table:
+    ```php
+    $form->statistics()
+        ->whereBetween('date', [$from, $to])
+        ->get()
+    ```
+    
+    Aggregated and stored nightly for performance.
+  </Tab>
+</Tabs>
+
+## Form View Tracking
+
+### What Gets Tracked
+
+Each form view records:
+
+<ResponseField name="form_id" type="integer">
+  Associated form identifier
+</ResponseField>
+
+<ResponseField name="meta" type="json">
+  Metadata about the view:
+  - `source`: Traffic source
+  - `device`: Device type
+  - `country`: Visitor country
+  - `browser`: Browser name
+  - `os`: Operating system
+</ResponseField>
+
+<ResponseField name="created_at" type="timestamp">
+  When the view occurred
+</ResponseField>
+
+### Metadata Extraction
+
+The system extracts metadata using database queries:
+
+```php
+// MySQL JSON extraction
+COALESCE(
+    NULLIF(
+        NULLIF(
+            JSON_UNQUOTE(JSON_EXTRACT(meta, '$.source')),
+            ''
+        ),
+        'null'
+    ),
+    'Unknown'
+)
+```
+
+Source: `api/app/Http/Controllers/Forms/FormStatsController.php:69`
+
+## Response Analysis
+
+### Submission Data
+
+Analyze response patterns:
+
+<CardGroup cols={2}>
+  <Card title="Field Completion" icon="check">
+    Which fields are most/least completed
+  </Card>
+  
+  <Card title="Drop-off Points" icon="arrow-right-from-bracket">
+    Where users abandon the form
+  </Card>
+  
+  <Card title="Popular Choices" icon="star">
+    Most selected options in choice fields
+  </Card>
+  
+  <Card title="Response Times" icon="stopwatch">
+    Time spent on each field
+  </Card>
+</CardGroup>
+
+### Partial Submissions
+
+Track incomplete form attempts:
+
+```php
+$partialSubmissions = $form->submissions()
+    ->where('status', FormSubmission::STATUS_PARTIAL)
+    ->count();
+```
+
+**Why track partial submissions:**
+- Identify problematic fields
+- Optimize form length
+- Reduce abandonment
+- Improve user experience
+
+## Export & Reporting
+
+### Exporting Analytics Data
+
+Export statistics for external analysis:
+
+<Steps>
+  <Step title="Select Date Range">
+    Choose the period to export
+  </Step>
+  
+  <Step title="Choose Format">
+    Select CSV or JSON format
+  </Step>
+  
+  <Step title="Download">
+    Export and download the data
+  </Step>
+</Steps>
+
+### Custom Reports
+
+Create custom reports combining:
+- Form statistics
+- Submission data
+- Response analysis
+- Time-series trends
+
+## Optimization Insights
+
+### Form Performance Tips
+
+Use analytics to improve forms:
+
+<AccordionGroup>
+  <Accordion title="Low Completion Rate" icon="arrow-trend-down">
+    **If completion rate is low (less than 15%):**
+    
+    - Form is too long
+    - Too many required fields
+    - Unclear instructions
+    - Technical issues
+    - Poor mobile experience
+    
+    **Actions:**
+    - Remove non-essential fields
+    - Make more fields optional
+    - Add help text
+    - Test on mobile
+    - Use progress indicators
+  </Accordion>
+  
+  <Accordion title="High Abandonment" icon="door-open">
+    **If many partial submissions:**
+    
+    - Form takes too long
+    - Difficult questions
+    - Technical errors
+    - Lost interest
+    
+    **Actions:**
+    - Add save & continue later
+    - Break into multiple pages
+    - Simplify questions
+    - Check for errors
+  </Accordion>
+  
+  <Accordion title="Long Completion Time" icon="hourglass">
+    **If average time is very high:**
+    
+    - Questions are confusing
+    - Too much data entry
+    - Users researching answers
+    
+    **Actions:**
+    - Clarify questions
+    - Use dropdowns instead of text
+    - Add field descriptions
+    - Simplify where possible
+  </Accordion>
+  
+  <Accordion title="Device Discrepancies" icon="mobile">
+    **If mobile completion rate differs:**
+    
+    - Poor mobile design
+    - Hard to tap elements
+    - Keyboard issues
+    - Slow loading
+    
+    **Actions:**
+    - Test thoroughly on mobile
+    - Use mobile-friendly fields
+    - Optimize images
+    - Increase tap targets
+  </Accordion>
+</AccordionGroup>
+
+## Privacy & Data Retention
+
+### What Data is Stored
+
+<Info>
+  OpnForm respects user privacy:
+  
+  - No personal data in analytics (unless submitted in forms)
+  - Aggregated statistics only
+  - No cross-form tracking
+  - GDPR compliant
+</Info>
+
+### Data Retention
+
+<Tabs>
+  <Tab title="View Data">
+    Form view records:
+    - Retained for 90 days (default)
+    - Then aggregated into daily stats
+    - Individual view records deleted
+  </Tab>
+  
+  <Tab title="Statistics">
+    Aggregated statistics:
+    - Kept indefinitely
+    - Daily/monthly summaries
+    - No personally identifiable information
+  </Tab>
+  
+  <Tab title="Submissions">
+    Form submissions:
+    - Retained per your settings
+    - Can be auto-deleted
+    - Export before deletion
+  </Tab>
+</Tabs>
+
+## API Access
+
+### Stats API Endpoints
+
+<CodeGroup>
+```bash Get Overview Stats
+curl -X GET \
+  'https://api.opnform.com/api/workspaces/{workspace}/forms/{form}/stats-details' \
+  -H 'Authorization: Bearer {token}'
+```
+
+```bash Get Time-Series Data
+curl -X GET \
+  'https://api.opnform.com/api/workspaces/{workspace}/forms/{form}/stats?date_from=2024-01-01&date_to=2024-01-31' \
+  -H 'Authorization: Bearer {token}'
+```
+</CodeGroup>
+
+Source: `api/app/Http/Controllers/Forms/FormStatsController.php:45`
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Review Regularly" icon="calendar-days">
+    Check analytics weekly to spot trends early
+  </Card>
+  
+  <Card title="A/B Testing" icon="flask">
+    Test different versions and compare metrics
+  </Card>
+  
+  <Card title="Set Benchmarks" icon="flag">
+    Establish baseline metrics to measure against
+  </Card>
+  
+  <Card title="Act on Insights" icon="chart-line">
+    Use data to make concrete improvements
+  </Card>
+  
+  <Card title="Monitor Changes" icon="eye">
+    Track metrics after making form changes
+  </Card>
+  
+  <Card title="Export Data" icon="download">
+    Regular exports for long-term analysis
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+<CardGroup cols={3}>
+  <Card title="Form Builder" icon="hammer" href="/features/form-builder">
+    Optimize your forms based on analytics
+  </Card>
+  <Card title="Integrations" icon="plug" href="/features/integrations">
+    Send analytics data to other tools
+  </Card>
+  <Card title="Customization" icon="palette" href="/features/customization">
+    Improve design to increase conversions
+  </Card>
+</CardGroup>

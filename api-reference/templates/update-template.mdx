@@ -1,0 +1,129 @@
+---
+title: "Update Template"
+openapi: "PUT /templates/{id}"
+---
+
+# Update Template
+
+Update an existing template. You can only update templates you created.
+
+## Authentication & Authorization
+
+Requires a Personal Access Token. You must be the creator of the template.
+
+```http
+Authorization: Bearer <token>
+```
+
+## Request
+
+```http
+PUT /templates/{id} HTTP/1.1
+Host: api.opnform.com
+Content-Type: application/json
+Authorization: Bearer <token>
+```
+
+### Path Parameters
+
+| Parameter | Type   | Required | Description                    |
+| --------- | ------ | -------- | ------------------------------ |
+| id        | number | Yes      | Unique identifier of the template |
+
+### Body Parameters
+
+You can update any of the following fields. All fields are optional in an update request.
+
+| Field              | Type    | Description                                              |
+| ------------------ | ------- | -------------------------------------------------------- |
+| form               | object  | Updated form structure                                    |
+| name               | string  | Template name (max 60 characters)                       |
+| slug               | string  | URL-friendly identifier (cannot be changed after creation)|
+| short_description  | string  | Brief description (max 1000 characters)                 |
+| description        | string  | Full HTML description                                    |
+| image_url          | string  | URL to template preview image                            |
+| publicly_listed    | boolean | Whether template is visible to all users                 |
+| types              | array   | Template type tags                                       |
+| industries         | array   | Industry tags                                            |
+| related_templates  | array   | Slugs of related templates                               |
+| questions          | array   | FAQ entries                                              |
+
+## Example Request
+
+```json
+{
+  "name": "Updated Customer Feedback Form",
+  "short_description": "Enhanced feedback collection with new fields",
+  "description": "<p>Updated description with new features...</p>",
+  "publicly_listed": true,
+  "types": ["feedback", "survey", "nps"],
+  "industries": ["business", "ecommerce", "saas"]
+}
+```
+
+## Response
+
+`200 OK` – Template updated successfully.
+
+```json
+{
+  "message": "Template was updated.",
+  "template_id": 42,
+  "data": {
+    "id": 42,
+    "creator_id": 123,
+    "name": "Updated Customer Feedback Form",
+    "slug": "customer-feedback-form",
+    "description": "<p>Updated description with new features...</p>",
+    "short_description": "Enhanced feedback collection with new fields",
+    "image_url": "https://example.com/feedback-template.png",
+    "structure": {...},
+    "publicly_listed": true,
+    "industries": ["business", "ecommerce", "saas"],
+    "types": ["feedback", "survey", "nps"],
+    "questions": [...],
+    "is_new": false,
+    "share_url": "https://opnform.com/form-templates/customer-feedback-form",
+    "created_at": "2024-03-05T15:30:00.000000Z",
+    "updated_at": "2024-03-05T16:45:00.000000Z"
+  }
+}
+```
+
+`403 Forbidden` – You don't have permission to update this template (you're not the creator).
+
+`404 Not Found` – Template with the specified ID does not exist.
+
+`422 Unprocessable Entity` – Validation failed.
+
+<Note>
+The `slug` field is validated but cannot be changed after template creation. To change the slug, you would need to delete the template and create a new one.
+</Note>
+
+## Partial Updates
+
+You can update just specific fields without providing all template data:
+
+```bash
+curl -X PUT "https://api.opnform.com/templates/42" \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "publicly_listed": false
+  }'
+```
+
+This example only updates the visibility of the template.
+
+## Example
+
+```bash
+curl -X PUT "https://api.opnform.com/templates/42" \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Updated Template Name",
+    "short_description": "New description",
+    "publicly_listed": true
+  }'
+```

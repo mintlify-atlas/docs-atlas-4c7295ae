@@ -1,0 +1,403 @@
+---
+title: 'Webhooks'
+description: 'Send form submission data to any URL endpoint with secure webhook notifications'
+icon: 'webhook'
+---
+
+Webhooks allow you to send form submission data to any URL endpoint in real-time. This enables you to integrate OpnForm with custom applications, third-party services, or internal systems.
+
+## Configuration
+
+<Steps>
+  <Step title="Add Webhook Integration">
+    In your form editor, go to the **Integrations** tab and select **Webhook Notification**
+  </Step>
+  
+  <Step title="Enter Webhook URL">
+    Provide the URL endpoint where you want to receive submissions:
+    
+    ```
+    https://your-domain.com/api/webhook/opnform
+    ```
+    
+    The URL must be a valid HTTPS endpoint (HTTP is also supported)
+  </Step>
+  
+  <Step title="Configure Security (Optional)">
+    Add a **Webhook Secret** for signature verification (minimum 12 characters):
+    
+    ```
+    your-secure-random-secret-key-here
+    ```
+  </Step>
+  
+  <Step title="Add Custom Headers (Optional)">
+    Add up to 10 custom headers for authentication or routing:
+    
+    ```json
+    {
+      "X-Custom-Header": "value",
+      "X-API-Key": "your-api-key"
+    }
+    ```
+  </Step>
+  
+  <Step title="Test Your Webhook">
+    Submit a test form to verify your endpoint receives the data correctly
+  </Step>
+</Steps>
+
+## Webhook Payload
+
+OpnForm sends a POST request with JSON payload to your webhook URL. The payload includes form metadata and submission data.
+
+### Payload Structure
+
+```json
+{
+  "form_title": "Contact Form",
+  "form_slug": "contact-form-abc123",
+  "submission": {
+    "name": "John Doe",
+    "email": "[email protected]",
+    "message": "Hello, I have a question..."
+  },
+  "data": {
+    "field-id-1": {
+      "value": "John Doe",
+      "name": "name",
+      "type": "text"
+    },
+    "field-id-2": {
+      "value": "[email protected]",
+      "name": "email",
+      "type": "email"
+    },
+    "field-id-3": {
+      "value": "Hello, I have a question...",
+      "name": "message",
+      "type": "textarea"
+    }
+  },
+  "message": "Please do not use the `submission` field. It is deprecated and will be removed in the future.",
+  "edit_link": "https://opnform.com/forms/contact-form/submissions/edit/xyz789"
+}
+```
+
+### Field Descriptions
+
+<ResponseField name="form_title" type="string" required>
+  The title of the form that was submitted
+</ResponseField>
+
+<ResponseField name="form_slug" type="string" required>
+  The unique slug identifier for the form
+</ResponseField>
+
+<ResponseField name="submission" type="object" deprecated>
+  **Deprecated**: Legacy format using field names as keys. Use the `data` field instead. This will be removed in a future version.
+</ResponseField>
+
+<ResponseField name="data" type="object" required>
+  Recommended format with field IDs as keys. Each field contains:
+  
+  <Expandable title="Field Object Structure">
+    <ResponseField name="value" type="any" required>
+      The submitted value (string, number, array, etc.)
+    </ResponseField>
+    
+    <ResponseField name="name" type="string" required>
+      Human-readable field name
+    </ResponseField>
+    
+    <ResponseField name="type" type="string" required>
+      Field type (text, email, number, select, multi_select, file, etc.)
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="edit_link" type="string">
+  Only included if editable submissions are enabled and the form is on a Pro plan. Provides a URL for editing the submission.
+</ResponseField>
+
+### File Uploads
+
+For file upload fields, the `value` contains a signed URL that expires after a certain time:
+
+```json
+{
+  "field-id-upload": {
+    "value": "https://storage.example.com/signed-url?token=...",
+    "name": "resume",
+    "type": "file"
+  }
+}
+```
+
+## Webhook Security
+
+### Signature Verification
+
+When you configure a webhook secret, OpnForm includes an `X-Webhook-Signature` header with each request. This header contains an HMAC-SHA256 signature of the payload.
+
+#### Implementation (Source)
+
+From `api/app/Integrations/Handlers/WebhookIntegration.php:110-118`:
+
+```php
+protected function generateSignature(string $payload): string
+{
+    $secret = $this->getWebhookSecret();
+    if (!$secret) {
+        return '';
+    }
+
+    return 'sha256=' . hash_hmac('sha256', $payload, $secret);
+}
+```
+
+#### Verifying Signatures
+
+<CodeGroup>
+
+```javascript Node.js
+const crypto = require('crypto');
+
+function verifyWebhookSignature(payload, signature, secret) {
+  const expectedSignature = 'sha256=' + crypto
+    .createHmac('sha256', secret)
+    .update(JSON.stringify(payload))
+    .digest('hex');
+  
+  return crypto.timingSafeEqual(
+    Buffer.from(signature),
+    Buffer.from(expectedSignature)
+  );
+}
+
+// Express.js example
+app.post('/webhook', express.json(), (req, res) => {
+  const signature = req.headers['x-webhook-signature'];
+  const secret = process.env.OPNFORM_WEBHOOK_SECRET;
+  
+  if (!verifyWebhookSignature(req.body, signature, secret)) {
+    return res.status(401).send('Invalid signature');
+  }
+  
+  // Process webhook
+  console.log('Form submission:', req.body);
+  res.status(200).send('OK');
+});
+```
+
+```python Python
+import hmac
+import hashlib
+from flask import Flask, request, abort
+
+app = Flask(__name__)
+
+def verify_webhook_signature(payload, signature, secret):
+    expected = 'sha256=' + hmac.new(
+        secret.encode(),
+        payload.encode(),
+        hashlib.sha256
+    ).hexdigest()
+    return hmac.compare_digest(signature, expected)
+
+@app.route('/webhook', methods=['POST'])
+def webhook():
+    signature = request.headers.get('X-Webhook-Signature')
+    secret = os.environ.get('OPNFORM_WEBHOOK_SECRET')
+    payload = request.get_data(as_text=True)
+    
+    if not verify_webhook_signature(payload, signature, secret):
+        abort(401, 'Invalid signature')
+    
+    data = request.get_json()
+    print(f"Form submission: {data}")
+    return 'OK', 200
+```
+
+```php PHP
+<?php
+
+function verifyWebhookSignature($payload, $signature, $secret) {
+    $expected = 'sha256=' . hash_hmac('sha256', $payload, $secret);
+    return hash_equals($signature, $expected);
+}
+
+// Laravel example
+Route::post('/webhook', function (Request $request) {
+    $signature = $request->header('X-Webhook-Signature');
+    $secret = env('OPNFORM_WEBHOOK_SECRET');
+    $payload = $request->getContent();
+    
+    if (!verifyWebhookSignature($payload, $signature, $secret)) {
+        abort(401, 'Invalid signature');
+    }
+    
+    $data = $request->json()->all();
+    Log::info('Form submission', $data);
+    
+    return response('OK', 200);
+});
+```
+
+</CodeGroup>
+
+### Custom Headers
+
+You can add custom headers for additional authentication or routing. Note that the following headers are blocked for security reasons:
+
+- `Authorization` (use custom headers like `X-API-Key` instead)
+- `X-Webhook-Signature` (reserved for OpnForm)
+- `Content-Type`, `Content-Length`, `Host`
+- `Cookie`, `X-CSRF-Token`, `X-CSRF-TOKEN`
+- `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Real-IP`
+- `X-Requested-With`, `Accept-Encoding`, `Transfer-Encoding`
+
+Limits (from `api/app/Integrations/Handlers/WebhookIntegration.php:28-81`):
+- Maximum 10 custom headers
+- Header names: max 255 characters
+- Header values: max 255 characters
+
+## Request Configuration
+
+Webhook requests have the following defaults:
+
+- **Timeout**: 5 seconds
+- **Content-Type**: `application/json`
+- **Method**: POST
+- **Character Encoding**: UTF-8 (unescaped Unicode)
+
+## Conditional Logic
+
+You can configure webhooks to only fire when certain conditions are met. For example:
+
+- Only send to webhook when "Priority" field equals "High"
+- Only trigger for specific dropdown selections
+- Filter based on any form field value
+
+This is configured in the integration settings using OpnForm's logic condition builder.
+
+## Error Handling
+
+OpnForm tracks webhook execution status:
+
+### Success
+- Your endpoint returns a 2xx status code
+- Integration marked as successful
+
+### Error
+- Your endpoint returns a non-2xx status code
+- Request times out after 5 seconds
+- Network error occurs
+
+Error details are logged in the integration events and include:
+- Error message
+- HTTP status code
+- Response body (if available)
+
+View logs in **Form Settings → Integrations → Webhook → View Events**
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Always verify webhook signatures">
+    When using a webhook secret, always verify the `X-Webhook-Signature` header to ensure requests come from OpnForm.
+  </Accordion>
+  
+  <Accordion title="Use HTTPS endpoints">
+    Always use HTTPS endpoints to ensure data is encrypted in transit.
+  </Accordion>
+  
+  <Accordion title="Implement idempotency">
+    Webhooks may be retried in case of failures. Use a unique identifier (like `submission_id` if available) to prevent duplicate processing.
+  </Accordion>
+  
+  <Accordion title="Respond quickly">
+    Return a response within 5 seconds. For long-running tasks, return 200 immediately and process asynchronously.
+  </Accordion>
+  
+  <Accordion title="Use the 'data' field">
+    The `submission` field is deprecated. Always use the `data` field which provides field IDs, types, and proper structure.
+  </Accordion>
+</AccordionGroup>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Webhook not firing">
+    - Verify your webhook URL is correct and accessible
+    - Check if conditional logic is preventing execution
+    - Ensure your endpoint returns a 2xx status code
+    - Check integration events for error messages
+  </Accordion>
+  
+  <Accordion title="Signature verification failing">
+    - Verify you're using the exact secret from OpnForm settings
+    - Ensure you're hashing the raw request body (not parsed JSON)
+    - Use `hash_equals` or `timingSafeEqual` to compare signatures
+  </Accordion>
+  
+  <Accordion title="Timeout errors">
+    - Ensure your endpoint responds within 5 seconds
+    - Process webhooks asynchronously if tasks take longer
+    - Check for network connectivity issues
+  </Accordion>
+</AccordionGroup>
+
+## Example: Complete Webhook Handler
+
+```javascript
+const express = require('express');
+const crypto = require('crypto');
+const app = express();
+
+app.use(express.json());
+
+app.post('/opnform-webhook', async (req, res) => {
+  try {
+    // 1. Verify signature
+    const signature = req.headers['x-webhook-signature'];
+    const secret = process.env.OPNFORM_WEBHOOK_SECRET;
+    
+    if (secret) {
+      const payload = JSON.stringify(req.body);
+      const expected = 'sha256=' + crypto
+        .createHmac('sha256', secret)
+        .update(payload)
+        .digest('hex');
+      
+      if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) {
+        return res.status(401).send('Invalid signature');
+      }
+    }
+    
+    // 2. Extract submission data
+    const { form_title, form_slug, data } = req.body;
+    
+    // 3. Process using the 'data' field (not deprecated 'submission')
+    for (const [fieldId, field] of Object.entries(data)) {
+      console.log(`${field.name} (${field.type}): ${field.value}`);
+    }
+    
+    // 4. Store in database or process
+    await processSubmission({
+      formTitle: form_title,
+      formSlug: form_slug,
+      fields: data
+    });
+    
+    // 5. Respond quickly
+    res.status(200).send('OK');
+    
+  } catch (error) {
+    console.error('Webhook processing error:', error);
+    res.status(500).send('Internal server error');
+  }
+});
+
+app.listen(3000);
+```

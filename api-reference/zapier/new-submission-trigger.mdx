@@ -1,0 +1,102 @@
+---
+title: "New Submission Trigger"
+openapi: "POST /external/zapier/webhook"
+---
+
+# New Submission Trigger
+
+Subscribe to webhook notifications for new form submissions. This endpoint is called by Zapier to set up a webhook that will be triggered when someone submits the specified form.
+
+## Authentication & Scope
+
+Requires a Personal Access Token with the `manage-integrations` ability.
+
+```http
+Authorization: Bearer <token>
+```
+
+## Request
+
+```http
+POST /external/zapier/webhook HTTP/1.1
+Host: api.opnform.com
+Content-Type: application/json
+Authorization: Bearer <token>
+```
+
+### Body Parameters
+
+| Field   | Type   | Required | Description                                              |
+| ------- | ------ | -------- | -------------------------------------------------------- |
+| hookUrl | string | Yes      | The webhook URL provided by Zapier to receive submissions|
+| form_id | number | Yes      | ID of the form to monitor for new submissions           |
+
+## Example Request
+
+```json
+{
+  "hookUrl": "https://hooks.zapier.com/hooks/catch/123456/abcdef/",
+  "form_id": 42
+}
+```
+
+## Response
+
+`200 OK` – Webhook subscription created successfully.
+
+```json
+{}
+```
+
+`403 Forbidden` – You don't have permission to view this form or lack the `manage-integrations` ability.
+
+`404 Not Found` – The form does not exist.
+
+## Webhook Payload
+
+When a new submission is received, OpnForm will POST the following data to your webhook URL:
+
+```json
+{
+  "form_id": 42,
+  "form_title": "Customer Feedback",
+  "form_slug": "customer-feedback",
+  "submission_id": "abc123",
+  "fields": {
+    "name": "John Doe",
+    "email": "john@example.com",
+    "message": "Great service!",
+    "rating": 5
+  },
+  "created_at": "2024-03-05T15:30:00.000000Z"
+}
+```
+
+<Info>
+The `fields` object contains all the submitted form data with field names as keys. The structure matches your form's field configuration.
+</Info>
+
+## Example
+
+```bash
+curl -X POST "https://api.opnform.com/external/zapier/webhook" \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "hookUrl": "https://hooks.zapier.com/hooks/catch/123456/abcdef/",
+    "form_id": 42
+  }'
+```
+
+## Integration Flow
+
+1. User creates a Zap with "New Submission" as the trigger
+2. User selects a form
+3. Zapier calls this endpoint to register the webhook
+4. OpnForm stores the webhook URL
+5. When a submission is received, OpnForm sends the data to the webhook URL
+6. Zapier processes the submission and runs the user's workflow
+
+<Warning>
+Each webhook subscription is tied to a specific form and hook URL. If you need to monitor multiple forms, you'll need to create separate subscriptions for each.
+</Warning>

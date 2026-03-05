@@ -1,0 +1,357 @@
+---
+title: "Database Models"
+description: "OpnForm's data models and relationships"
+icon: "database"
+---
+
+## Overview
+
+OpnForm uses PostgreSQL as its primary database, with Eloquent ORM for data modeling. The schema is designed for multi-tenancy with workspaces as the top-level organizational unit.
+
+Source: `~/workspace/source/api/app/Models/`
+
+## Core Models
+
+### User
+
+```php app/Models/User.php
+class User extends Authenticatable
+{
+    protected $fillable = [
+        'name', 'email', 'password', 'email_verified_at'
+    ];
+    
+    // Relationships
+    public function workspaces() {
+        return $this->belongsToMany(Workspace::class, 'user_workspaces')
+                    ->withPivot('role');
+    }
+    
+    public function ownedWorkspaces() {
+        return $this->hasMany(Workspace::class, 'creator_id');
+    }
+}
+```
+
+**Fields**:
+- `id` - Primary key
+- `name` - User's display name
+- `email` - Unique email address
+- `password` - Hashed password
+- `email_verified_at` - Verification timestamp
+- `has_customer_id` - Stripe customer ID (for billing)
+
+### Workspace
+
+```php app/Models/Workspace.php
+class Workspace extends Model
+{
+    protected $fillable = ['name', 'icon'];
+    
+    // Relationships
+    public function creator() {
+        return $this->belongsTo(User::class, 'creator_id');
+    }
+    
+    public function users() {
+        return $this->belongsToMany(User::class, 'user_workspaces')
+                    ->withPivot('role');
+    }
+    
+    public function forms() {
+        return $this->hasMany(Form::class);
+    }
+}
+```
+
+**Fields**:
+- `id` - Primary key
+- `name` - Workspace name
+- `icon` - Emoji icon
+- `creator_id` - Owner user ID
+- `custom_domains` - JSON array of domains (Pro)
+
+### Form
+
+```php app/Models/Forms/Form.php
+class Form extends Model
+{
+    protected $fillable = [
+        'workspace_id', 'title', 'description', 'properties',
+        'visibility', 'theme', 'width', 'cover_picture'
+    ];
+    
+    protected $casts = [
+        'properties' => 'array',
+        'notification_settings' => 'array',
+        'tags' => 'array'
+    ];
+    
+    // Relationships
+    public function workspace() {
+        return $this->belongsTo(Workspace::class);
+    }
+    
+    public function submissions() {
+        return $this->hasMany(FormSubmission::class);
+    }
+    
+    public function integrations() {
+        return $this->hasMany(FormIntegration::class);
+    }
+}
+```
+
+**Key Fields**:
+- `id` - Primary key
+- `workspace_id` - Foreign key to workspace
+- `title` - Form title
+- `properties` - JSON: form fields, logic, settings
+- `visibility` - Enum: public, draft, closed
+- `theme` - Enum: default, simple, notion, etc.
+- `slug` - URL-friendly identifier
+- `password` - Optional form password
+
+### FormSubmission
+
+```php app/Models/Forms/FormSubmission.php
+class FormSubmission extends Model
+{
+    protected $fillable = ['form_id', 'data', 'is_partial'];
+    
+    protected $casts = [
+        'data' => 'array'
+    ];
+    
+    public function form() {
+        return $this->belongsTo(Form::class);
+    }
+}
+```
+
+**Fields**:
+- `id` - Primary key
+- `form_id` - Foreign key to form
+- `data` - JSON: submission data
+- `is_partial` - Boolean: incomplete submission
+- `created_at` - Submission timestamp
+
+### FormIntegration
+
+```php app/Models/Integration/FormIntegration.php
+class FormIntegration extends Model
+{
+    protected $fillable = [
+        'form_id', 'integration_id', 'status', 'data', 'settings', 'logic'
+    ];
+    
+    protected $casts = [
+        'data' => 'array',
+        'settings' => 'array',
+        'logic' => 'array'
+    ];
+    
+    public function form() {
+        return $this->belongsTo(Form::class);
+    }
+}
+```
+
+**Fields**:
+- `integration_id` - Type: 'webhook', 'email', 'slack', etc.
+- `status` - Enum: active, inactive
+- `data` - JSON: integration-specific config
+- `logic` - JSON: conditional triggers
+
+## Relationships
+
+```mermaid
+erDiagram
+    User ||--o{ Workspace : creates
+    User }o--o{ Workspace : member_of
+    Workspace ||--o{ Form : contains
+    Form ||--o{ FormSubmission : has
+    Form ||--o{ FormIntegration : has
+    Form ||--o{ Template : basis_for
+    Form ||--o{ FormView : tracks
+```
+
+## Key Relationships Explained
+
+### User ↔ Workspace (Many-to-Many)
+
+```php
+// A user can be a member of multiple workspaces
+$user->workspaces; // Collection of Workspace
+
+// A workspace has multiple users with roles
+$workspace->users; // Collection of User with pivot 'role'
+
+// Pivot table: user_workspaces
+// Columns: user_id, workspace_id, role (admin, user, readonly)
+```
+
+### Workspace → Form (One-to-Many)
+
+```php
+// A workspace contains many forms
+$workspace->forms; // Collection of Form
+
+// A form belongs to one workspace
+$form->workspace; // Workspace instance
+```
+
+### Form → FormSubmission (One-to-Many)
+
+```php
+// A form has many submissions
+$form->submissions; // Collection of FormSubmission
+
+// Get submission count
+$form->submissions_count; // Integer
+```
+
+### Form → FormIntegration (One-to-Many)
+
+```php
+// A form can have multiple integrations
+$form->integrations; // Collection of FormIntegration
+
+// Filter by type
+$form->integrations()->where('integration_id', 'webhook')->get();
+```
+
+## Database Schema
+
+### Users Table
+
+```sql
+CREATE TABLE users (
+    id BIGSERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    password VARCHAR(255),
+    email_verified_at TIMESTAMP,
+    has_customer_id VARCHAR(255),
+    created_at TIMESTAMP,
+    updated_at TIMESTAMP
+);
+```
+
+### Forms Table
+
+```sql
+CREATE TABLE forms (
+    id BIGSERIAL PRIMARY KEY,
+    workspace_id BIGINT REFERENCES workspaces(id) ON DELETE CASCADE,
+    title VARCHAR(255) NOT NULL,
+    slug VARCHAR(255) UNIQUE,
+    properties JSONB,
+    visibility VARCHAR(50) DEFAULT 'public',
+    created_at TIMESTAMP,
+    updated_at TIMESTAMP,
+    INDEX idx_workspace_visibility (workspace_id, visibility),
+    INDEX idx_slug (slug)
+);
+```
+
+### Form Submissions Table
+
+```sql
+CREATE TABLE form_submissions (
+    id BIGSERIAL PRIMARY KEY,
+    form_id BIGINT REFERENCES forms(id) ON DELETE CASCADE,
+    data JSONB NOT NULL,
+    is_partial BOOLEAN DEFAULT false,
+    created_at TIMESTAMP,
+    updated_at TIMESTAMP,
+    INDEX idx_form_created (form_id, created_at)
+);
+```
+
+## Migrations
+
+Migrations are located in `database/migrations/`:
+
+```bash
+# Run migrations
+php artisan migrate
+
+# Rollback last batch
+php artisan migrate:rollback
+
+# Create new migration
+php artisan make:migration create_forms_table
+```
+
+Example migration:
+
+```php database/migrations/2024_01_01_create_forms_table.php
+public function up()
+{
+    Schema::create('forms', function (Blueprint $table) {
+        $table->id();
+        $table->foreignId('workspace_id')->constrained()->onDelete('cascade');
+        $table->string('title');
+        $table->string('slug')->unique();
+        $table->json('properties')->nullable();
+        $table->timestamps();
+    });
+}
+```
+
+## Querying Best Practices
+
+### Eager Loading
+
+Avoid N+1 queries:
+
+```php
+// Bad: N+1 query problem
+$forms = Form::all();
+foreach ($forms as $form) {
+    echo $form->workspace->name; // Queries workspace for each form
+}
+
+// Good: Eager load relationships
+$forms = Form::with('workspace')->get();
+foreach ($forms as $form) {
+    echo $form->workspace->name; // No additional queries
+}
+```
+
+### Scopes
+
+Use query scopes for common filters:
+
+```php app/Models/Forms/Form.php
+public function scopeVisible($query)
+{
+    return $query->where('visibility', 'public');
+}
+
+public function scopeForWorkspace($query, $workspaceId)
+{
+    return $query->where('workspace_id', $workspaceId);
+}
+
+// Usage
+$forms = Form::visible()->forWorkspace($workspaceId)->get();
+```
+
+## Related Documentation
+
+<CardGroup cols={2}>
+  <Card title="API Backend" icon="server" href="/architecture/api-backend">
+    Laravel architecture overview
+  </Card>
+  <Card title="API Reference" icon="code" href="/api-reference/introduction">
+    REST API documentation
+  </Card>
+  <Card title="Deployment" icon="rocket" href="/deployment/docker">
+    Database setup and migrations
+  </Card>
+  <Card title="Environment Variables" icon="gear" href="/configuration/environment-variables">
+    Database configuration
+  </Card>
+</CardGroup>

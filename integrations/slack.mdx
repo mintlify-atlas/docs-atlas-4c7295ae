@@ -1,0 +1,267 @@
+---
+title: 'Slack Integration'
+description: 'Send form submissions directly to Slack channels'
+icon: 'slack'
+---
+
+<Info>Slack integration is available on **OpnForm Pro** plans only.</Info>
+
+The Slack integration allows you to automatically post form submissions to Slack channels using incoming webhooks. Get instant notifications when someone submits your form.
+
+## Prerequisites
+
+- OpnForm Pro subscription
+- Slack workspace where you have permission to add apps
+- A Slack channel to receive notifications
+
+## Setup
+
+<Steps>
+  <Step title="Create Slack Incoming Webhook">
+    Go to your Slack workspace and create an incoming webhook:
+    
+    1. Visit [api.slack.com/messaging/webhooks](https://api.slack.com/messaging/webhooks)
+    2. Click **Create New App**
+    3. Choose **From scratch**
+    4. Name your app (e.g., "OpnForm Notifications")
+    5. Select your workspace
+    6. Navigate to **Incoming Webhooks**
+    7. Toggle **Activate Incoming Webhooks** to On
+    8. Click **Add New Webhook to Workspace**
+    9. Select the channel to post to
+    10. Copy the webhook URL (starts with `https://hooks.slack.com/`)
+  </Step>
+  
+  <Step title="Add Integration in OpnForm">
+    In your form editor:
+    
+    1. Go to **Integrations** tab
+    2. Select **Slack Notification**
+    3. Paste your Slack webhook URL
+  </Step>
+  
+  <Step title="Configure Notification Settings">
+    Customize what appears in your Slack messages:
+    
+    - **Custom Message**: Customize the notification text
+    - **Include Submission Data**: Show all form field values
+    - **Include Hidden Fields**: Show hidden fields in submission data
+    - **Link to Open Form**: Add button to view the public form
+    - **Link to Edit Form**: Add button to edit the form in OpnForm
+    - **Link to Edit Submission**: Add button to edit submission (if enabled)
+    - **Show Views & Submissions Count**: Display form statistics
+  </Step>
+  
+  <Step title="Test Your Integration">
+    Submit a test form to see the notification appear in Slack
+  </Step>
+</Steps>
+
+## Message Format
+
+Slack notifications are sent using [Slack's Block Kit](https://api.slack.com/block-kit) format for rich, interactive messages.
+
+### Message Components
+
+1. **Header Message**: Customizable text announcing the submission
+2. **Submission Data** (optional): Field names and values in a formatted block
+3. **Statistics** (optional): Views and submissions count
+4. **Action Links** (optional): Quick access buttons
+
+### Example Slack Message
+
+```
+🎉 New contact form submission from John Doe!
+
+> Name: John Doe
+> Email: [email protected]
+> Message: I'm interested in learning more about your services.
+> Priority: High
+
+👀 Views: 127
+🖊️ Submissions: 45
+
+🔗 Open Form     ✍️ Edit Form     ✍️ Edit Submission
+```
+
+## Custom Messages with Mentions
+
+You can use field values in your custom message using the mention syntax:
+
+```
+🎉 New submission from {{name}}!
+
+Priority: {{priority}}
+Email: {{email}}
+```
+
+The system will replace `{{field_name}}` with actual submitted values. This is powered by OpnForm's MentionParser (see `api/app/Open/MentionParser.php`).
+
+## Implementation Details
+
+The Slack integration sends data using Slack's webhook format with blocks.
+
+### Payload Structure (Source)
+
+From `api/app/Integrations/Handlers/SlackIntegration.php:36-111`:
+
+```php
+protected function getWebhookData(): array
+{
+    $settings = (array) $this->integrationData ?? [];
+    
+    // Build action links
+    $externalLinks = [];
+    if (Arr::get($settings, 'link_open_form', true)) {
+        $externalLinks[] = '*<' . $this->form->share_url . '|🔗 Open Form>*';
+    }
+    if (Arr::get($settings, 'link_edit_form', true)) {
+        $editFormURL = front_url('forms/' . $this->form->slug . '/show');
+        $externalLinks[] = '*<' . $editFormURL . '|✍️ Edit Form>*';
+    }
+    
+    // Build message blocks
+    $blocks = [
+        [
+            'type' => 'section',
+            'text' => [
+                'type' => 'mrkdwn',
+                'text' => (new MentionParser($message, $formattedData))->parse(),
+            ],
+        ],
+    ];
+    
+    // Add submission data block if enabled
+    if (Arr::get($settings, 'include_submission_data', true)) {
+        $submissionString = '';
+        foreach ($formattedData as $field) {
+            $tmpVal = is_array($field['value']) ? implode(',', $field['value']) : $field['value'];
+            $submissionString .= '>*' . ucfirst($field['name']) . '*: ' . $tmpVal . " \n";
+        }
+        $blocks[] = [
+            'type' => 'section',
+            'text' => [
+                'type' => 'mrkdwn',
+                'text' => $submissionString,
+            ],
+        ];
+    }
+    
+    return [
+        'blocks' => $blocks,
+    ];
+}
+```
+
+## Configuration Options
+
+<ParamField path="slack_webhook_url" type="string" required>
+  Your Slack incoming webhook URL. Must start with `https://hooks.slack.com/`
+</ParamField>
+
+<ParamField path="message" type="string" default="New form submission">
+  Custom message text. Supports field mentions using `{{field_name}}` syntax
+</ParamField>
+
+<ParamField path="include_submission_data" type="boolean" default="true">
+  Include all form field values in the notification
+</ParamField>
+
+<ParamField path="include_hidden_fields_submission_data" type="boolean" default="false">
+  Include hidden fields in the submission data block
+</ParamField>
+
+<ParamField path="link_open_form" type="boolean" default="true">
+  Add a link to open the public form
+</ParamField>
+
+<ParamField path="link_edit_form" type="boolean" default="true">
+  Add a link to edit the form in OpnForm dashboard
+</ParamField>
+
+<ParamField path="link_edit_submission" type="boolean" default="true">
+  Add a link to edit the submission (only if editable submissions are enabled)
+</ParamField>
+
+<ParamField path="views_submissions_count" type="boolean" default="true">
+  Show form views and submissions count in the message
+</ParamField>
+
+## Conditional Logic
+
+You can configure the Slack integration to only trigger when certain conditions are met:
+
+- Send to Slack only when "Priority" is "High"
+- Post to Slack when "Interested in demo" is checked
+- Filter based on any form field value
+
+Configure conditions in the integration settings using the logic builder.
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Notifications not appearing in Slack">
+    **Check webhook URL**: Verify the URL starts with `https://hooks.slack.com/` and is correct
+    
+    **Verify Pro subscription**: Slack integration requires OpnForm Pro
+    
+    **Check conditional logic**: Ensure conditions are met for the integration to trigger
+    
+    **Review integration logs**: Check Form Settings → Integrations → Slack → View Events for error messages
+  </Accordion>
+  
+  <Accordion title="Message formatting issues">
+    **Use Slack markdown**: Slack uses [mrkdwn](https://api.slack.com/reference/surfaces/formatting) syntax:
+    - `*bold*` for bold text
+    - `_italic_` for italic text
+    - Links: `<url|text>`
+    
+    **Field mentions**: Use `{{field_name}}` exactly as the field name appears in your form
+  </Accordion>
+  
+  <Accordion title="Webhook URL invalid error">
+    The webhook URL must:
+    - Start with `https://hooks.slack.com/`
+    - Be a valid incoming webhook from Slack
+    - Not be revoked or deleted in Slack
+    
+    Create a new webhook if the old one is invalid.
+  </Accordion>
+  
+  <Accordion title="Missing submission data">
+    - Ensure **Include Submission Data** is enabled
+    - Check if **Include Hidden Fields** is needed
+    - Verify field values are not empty
+  </Accordion>
+</AccordionGroup>
+
+## Best Practices
+
+<Card title="Channel Organization" icon="folder">
+  Create dedicated channels for different forms:
+  - `#form-contact-submissions`
+  - `#form-support-requests`
+  - `#form-registrations`
+</Card>
+
+<Card title="Custom Messages" icon="message">
+  Write contextual messages that help your team take action:
+  ```
+  🚨 High priority support request from {{customer_name}}
+  Issue: {{issue_type}}
+  Email: {{email}}
+  ```
+</Card>
+
+<Card title="Filter with Logic" icon="filter">
+  Use conditional logic to avoid notification fatigue:
+  - Only notify for high-priority submissions
+  - Route different submission types to different channels
+  - Filter out test submissions
+</Card>
+
+## Related Resources
+
+- [Slack Incoming Webhooks Documentation](https://api.slack.com/messaging/webhooks)
+- [Slack Block Kit Builder](https://app.slack.com/block-kit-builder)
+- [OpnForm Conditional Logic](/features/logic)

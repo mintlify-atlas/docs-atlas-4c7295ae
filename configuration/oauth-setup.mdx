@@ -1,0 +1,271 @@
+---
+title: OAuth Setup
+description: Configure OAuth providers for social login and integrations
+---
+
+OpnForm supports OAuth authentication for user login and form integrations with external services.
+
+## Google OAuth
+
+Google OAuth is used for both user authentication and Google Sheets integration.
+
+### Configuration
+
+<ParamField path="GOOGLE_CLIENT_ID" type="string" required>
+  Google OAuth 2.0 Client ID
+</ParamField>
+
+<ParamField path="GOOGLE_CLIENT_SECRET" type="string" required>
+  Google OAuth 2.0 Client Secret
+</ParamField>
+
+<ParamField path="GOOGLE_REDIRECT_URL" type="string">
+  OAuth callback URL. Defaults to `{FRONT_URL}/oauth/google/callback`
+</ParamField>
+
+### Setup Steps
+
+<Steps>
+  <Step title="Create Google Cloud Project">
+    1. Go to [Google Cloud Console](https://console.cloud.google.com/)
+    2. Create a new project or select an existing one
+    3. Navigate to **APIs & Services** → **Credentials**
+  </Step>
+  
+  <Step title="Configure OAuth Consent Screen">
+    1. Click **OAuth consent screen**
+    2. Choose **External** for public access or **Internal** for organization-only
+    3. Fill in application name and support email
+    4. Add scopes: `openid`, `profile`, `email`
+    5. For Google Sheets integration, also add:
+       - `https://www.googleapis.com/auth/spreadsheets`
+       - `https://www.googleapis.com/auth/drive.file`
+  </Step>
+  
+  <Step title="Create OAuth Credentials">
+    1. Click **Create Credentials** → **OAuth 2.0 Client ID**
+    2. Choose **Web application**
+    3. Add authorized redirect URIs:
+       ```
+       https://yourdomain.com/oauth/google/callback
+       ```
+    4. Copy the **Client ID** and **Client Secret**
+  </Step>
+  
+  <Step title="Update Environment Variables">
+    Add to your `api/.env`:
+    ```bash
+    GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
+    GOOGLE_CLIENT_SECRET=your-client-secret
+    ```
+  </Step>
+</Steps>
+
+## Stripe OAuth
+
+Stripe OAuth enables payment collection in forms via Stripe Connect.
+
+### Configuration
+
+<ParamField path="STRIPE_CLIENT_ID" type="string" required>
+  Stripe Connect Client ID (starts with `ca_`)
+</ParamField>
+
+<ParamField path="STRIPE_CLIENT_SECRET" type="string" required>
+  Stripe secret key. Falls back to `STRIPE_SECRET` if not set
+</ParamField>
+
+<ParamField path="STRIPE_REDIRECT_URL" type="string">
+  OAuth callback URL. Defaults to `{FRONT_URL}/oauth/stripe/callback`
+</ParamField>
+
+### Setup Steps
+
+<Steps>
+  <Step title="Enable Stripe Connect">
+    1. Log in to your [Stripe Dashboard](https://dashboard.stripe.com/)
+    2. Go to **Connect** → **Settings**
+    3. Enable Stripe Connect for your platform
+  </Step>
+  
+  <Step title="Configure OAuth Settings">
+    1. Under **Connect** → **Settings** → **Integration**
+    2. Add your redirect URI:
+       ```
+       https://yourdomain.com/oauth/stripe/callback
+       ```
+    3. Copy your **Client ID** (starts with `ca_`)
+  </Step>
+  
+  <Step title="Get API Keys">
+    1. Go to **Developers** → **API keys**
+    2. Copy your **Secret key** (starts with `sk_`)
+    3. For production, use live mode keys
+  </Step>
+  
+  <Step title="Update Environment Variables">
+    Add to your `api/.env`:
+    ```bash
+    STRIPE_CLIENT_ID=ca_xxxxxxxxxxxxxxxxxxxx
+    STRIPE_CLIENT_SECRET=sk_live_xxxxxxxxxxxxxxxxxxxx
+    STRIPE_SECRET=sk_live_xxxxxxxxxxxxxxxxxxxx
+    ```
+  </Step>
+</Steps>
+
+## GitHub OAuth (Optional)
+
+GitHub authentication for user login.
+
+<ParamField path="GITHUB_CLIENT_ID" type="string">
+  GitHub OAuth App Client ID
+</ParamField>
+
+<ParamField path="GITHUB_CLIENT_SECRET" type="string">
+  GitHub OAuth App Client Secret
+</ParamField>
+
+### Setup Steps
+
+<Steps>
+  <Step title="Create GitHub OAuth App">
+    1. Go to [GitHub Developer Settings](https://github.com/settings/developers)
+    2. Click **New OAuth App**
+    3. Fill in:
+       - **Application name**: Your application name
+       - **Homepage URL**: `https://yourdomain.com`
+       - **Authorization callback URL**: `https://yourdomain.com/oauth/github/callback`
+  </Step>
+  
+  <Step title="Get Credentials">
+    1. Click **Generate a new client secret**
+    2. Copy the **Client ID** and **Client Secret**
+  </Step>
+  
+  <Step title="Update Environment Variables">
+    Add to your `api/.env`:
+    ```bash
+    GITHUB_CLIENT_ID=your-client-id
+    GITHUB_CLIENT_SECRET=your-client-secret
+    ```
+  </Step>
+</Steps>
+
+## Slack Integration (Optional)
+
+<ParamField path="SLACK_BOT_TOKEN" type="string">
+  Slack Bot OAuth token for workspace notifications
+</ParamField>
+
+### Setup Steps
+
+<Steps>
+  <Step title="Create Slack App">
+    1. Go to [Slack API](https://api.slack.com/apps)
+    2. Click **Create New App** → **From scratch**
+    3. Name your app and select your workspace
+  </Step>
+  
+  <Step title="Configure OAuth Scopes">
+    1. Go to **OAuth & Permissions**
+    2. Add Bot Token Scopes:
+       - `chat:write`
+       - `incoming-webhook`
+  </Step>
+  
+  <Step title="Install to Workspace">
+    1. Click **Install to Workspace**
+    2. Copy the **Bot User OAuth Token** (starts with `xoxb-`)
+  </Step>
+  
+  <Step title="Update Environment Variables">
+    Add to your `api/.env`:
+    ```bash
+    SLACK_BOT_TOKEN=xoxb-your-token-here
+    ```
+  </Step>
+</Steps>
+
+## OAuth Provider Models
+
+OpnForm stores OAuth credentials in the `oauth_providers` table with the following schema:
+
+```php
+- user_id: Foreign key to users table
+- provider: Provider name (google, stripe, etc.)
+- provider_user_id: External user/account ID
+- oauth_id: OAuth application identifier
+- access_token: Encrypted access token
+- refresh_token: Encrypted refresh token (if available)
+- expires_at: Token expiration timestamp
+```
+
+## Security Notes
+
+<Warning>
+  - Never commit OAuth secrets to version control
+  - Use separate credentials for development and production
+  - Regularly rotate OAuth secrets
+  - Store tokens encrypted in the database (OpnForm handles this automatically)
+  - Implement token refresh logic for long-lived integrations
+</Warning>
+
+## Testing OAuth Flow
+
+<Steps>
+  <Step title="Verify Configuration">
+    Check that all required environment variables are set:
+    ```bash
+    php artisan config:clear
+    php artisan config:cache
+    ```
+  </Step>
+  
+  <Step title="Test Login Flow">
+    1. Navigate to your application login page
+    2. Click "Sign in with Google" or your configured provider
+    3. Authorize the application
+    4. Verify successful redirect and authentication
+  </Step>
+  
+  <Step title="Check Logs">
+    Monitor logs for OAuth errors:
+    ```bash
+    tail -f api/storage/logs/laravel.log
+    ```
+  </Step>
+</Steps>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Redirect URI Mismatch">
+    Ensure the redirect URI in your OAuth provider settings exactly matches your configured callback URL:
+    - No trailing slashes
+    - Same protocol (http vs https)
+    - Same domain and port
+  </Accordion>
+  
+  <Accordion title="Invalid Client ID/Secret">
+    - Verify you're using the correct environment credentials (test vs production)
+    - Check for extra whitespace in environment variables
+    - Regenerate secrets if compromised
+  </Accordion>
+  
+  <Accordion title="Scope Errors">
+    - Verify all required scopes are enabled in your OAuth app
+    - Re-authorize the application after scope changes
+    - Check provider-specific scope requirements
+  </Accordion>
+</AccordionGroup>
+
+## Related Documentation
+
+<CardGroup cols={2}>
+  <Card title="Environment Variables" icon="gear" href="/configuration/environment-variables">
+    Complete environment variable reference
+  </Card>
+  <Card title="OIDC SSO" icon="shield" href="/configuration/oidc-sso">
+    Enterprise single sign-on setup
+  </Card>
+</CardGroup>

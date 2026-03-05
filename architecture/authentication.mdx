@@ -1,0 +1,373 @@
+---
+title: "Authentication"
+description: "Authentication flows, JWT tokens, and API key management"
+icon: "lock"
+---
+
+## Overview
+
+OpnForm uses a dual authentication system to support both web users (JWT) and API integrations (Sanctum tokens). This provides flexibility for different use cases while maintaining security.
+
+## Authentication Methods
+
+<CardGroup cols={2}>
+  <Card title="JWT Tokens" icon="key">
+    For web application users, providing session management and user authentication
+  </Card>
+  <Card title="API Keys" icon="code">
+    For third-party integrations, automation, and programmatic access
+  </Card>
+</CardGroup>
+
+## JWT Authentication
+
+### How It Works
+
+JWT (JSON Web Token) authentication is used for the Nuxt frontend:
+
+<Steps>
+  <Step title="User Login">
+    User submits credentials to `/api/login`
+    
+    ```bash
+    curl -X POST https://api.opnform.com/api/login \
+      -H "Content-Type: application/json" \
+      -d '{
+        "email": "user@example.com",
+        "password": "password123"
+      }'
+    ```
+  </Step>
+  
+  <Step title="Token Generation">
+    Server validates credentials and generates a JWT token
+    
+    ```json
+    {
+      "token": "eyJ0eXAiOiJKV1QiLCJhbGc...",
+      "user": {
+        "id": 1,
+        "name": "John Doe",
+        "email": "user@example.com"
+      }
+    }
+    ```
+  </Step>
+  
+  <Step title="Token Storage">
+    Client stores token (localStorage/cookie) and includes it in subsequent requests
+    
+    ```typescript client/composables/useAuthStore.ts
+    export const useAuthStore = defineStore('auth', () => {
+      const token = ref(localStorage.getItem('auth_token'))
+      
+      function setToken(newToken: string) {
+        token.value = newToken
+        localStorage.setItem('auth_token', newToken)
+      }
+      
+      return { token, setToken }
+    })
+    ```
+  </Step>
+  
+  <Step title="Authenticated Requests">
+    All API requests include the JWT token in the Authorization header
+    
+    ```bash
+    curl https://api.opnform.com/api/open/forms \
+      -H "Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGc..."
+    ```
+  </Step>
+</Steps>
+
+### JWT Configuration
+
+```php config/jwt.php
+'secret' => env('JWT_SECRET'),
+'ttl' => env('JWT_TTL', 525600), // 1 year in minutes
+'refresh_ttl' => env('JWT_REFRESH_TTL', 1051200), // 2 years
+```
+
+Environment variables:
+
+```bash api/.env
+JWT_SECRET=your-secret-key-here
+JWT_TTL=525600
+JWT_ALGO=HS256
+```
+
+### Token Refresh
+
+Tokens can be refreshed before expiration:
+
+```bash
+curl -X POST https://api.opnform.com/api/refresh \
+  -H "Authorization: Bearer OLD_TOKEN"
+```
+
+Response:
+
+```json
+{
+  "token": "eyJ0eXAiOiJKV1QiLCJhbGc..."
+}
+```
+
+## API Key Authentication
+
+### Creating API Keys
+
+API keys are created via the dashboard or API:
+
+```bash
+curl -X POST https://api.opnform.com/api/settings/tokens \
+  -H "Authorization: Bearer JWT_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "My Integration",
+    "abilities": ["forms-read", "forms-write"]
+  }'
+```
+
+Response:
+
+```json
+{
+  "token": {
+    "id": 1,
+    "name": "My Integration",
+    "abilities": ["forms-read", "forms-write"],
+    "last_used_at": null,
+    "created_at": "2024-03-05T10:00:00Z"
+  },
+  "plainTextToken": "1|abcdefghijklmnopqrstuvwxyz123456"
+}
+```
+
+<Warning>
+The `plainTextToken` is only shown once. Store it securely - you cannot retrieve it again.
+</Warning>
+
+### Using API Keys
+
+Include the API key in the Authorization header:
+
+```bash
+curl https://api.opnform.com/api/open/forms \
+  -H "Authorization: Bearer 1|abcdefghijklmnopqrstuvwxyz123456"
+```
+
+### Scopes and Abilities
+
+API keys can have restricted permissions:
+
+| Ability | Description |
+|---------|-------------|
+| `forms-read` | Read forms and their configurations |
+| `forms-write` | Create, update, and delete forms |
+| `workspaces-read` | View workspace information |
+| `workspaces-write` | Modify workspace settings |
+| `workspace-users-read` | List workspace members |
+| `workspace-users-write` | Add/remove workspace users |
+| `manage-integrations` | Configure webhooks and integrations |
+
+See [/api-reference/api-keys](/api-reference/api-keys) for full documentation.
+
+## OAuth Integration
+
+OpnForm supports OAuth for social login and third-party integrations.
+
+### Supported Providers
+
+- **Google** - Login + Google Sheets integration
+- **Stripe** - Payment collection (Stripe Connect)
+- **GitHub** - Developer login
+
+### OAuth Flow
+
+<Steps>
+  <Step title="Initiate OAuth">
+    User clicks "Sign in with Google"
+    
+    ```bash
+    curl -X POST https://api.opnform.com/api/oauth/connect/google \
+      -H "Content-Type: application/json" \
+      -d '{
+        "redirect_url": "https://app.opnform.com/auth/callback"
+      }'
+    ```
+  </Step>
+  
+  <Step title="Redirect to Provider">
+    User is redirected to Google's consent screen
+  </Step>
+  
+  <Step title="Authorization Code">
+    After consent, provider redirects back with an authorization code
+  </Step>
+  
+  <Step title="Exchange for Token">
+    Backend exchanges code for access token and user info
+    
+    ```bash
+    curl -X POST https://api.opnform.com/api/oauth/google/callback \
+      -H "Content-Type: application/json" \
+      -d '{
+        "code": "authorization_code_here",
+        "state": "random_state_string"
+      }'
+    ```
+  </Step>
+  
+  <Step title="Login or Link Account">
+    Creates new user or links OAuth account to existing user
+  </Step>
+</Steps>
+
+### OAuth Configuration
+
+```bash api/.env
+GOOGLE_CLIENT_ID=your-client-id
+GOOGLE_CLIENT_SECRET=your-client-secret
+GOOGLE_REDIRECT_URI=https://api.opnform.com/api/oauth/google/callback
+```
+
+## OIDC SSO (Enterprise)
+
+OpenID Connect for enterprise single sign-on:
+
+```bash api/.env
+OIDC_FORCE_LOGIN=false
+```
+
+When enabled, users can authenticate via their organization's identity provider.
+
+See [/configuration/oidc-sso](/configuration/oidc-sso) for setup.
+
+## Two-Factor Authentication
+
+OpnForm supports TOTP-based 2FA:
+
+### Enable 2FA
+
+```bash
+curl -X POST https://api.opnform.com/api/settings/two-factor/enable \
+  -H "Authorization: Bearer JWT_TOKEN"
+```
+
+Response includes QR code for authenticator app:
+
+```json
+{
+  "qrCode": "data:image/svg+xml;base64,...",
+  "secret": "BASE32ENCODEDSECRET",
+  "recoveryCodes": [
+    "abc123",
+    "def456",
+    "ghi789"
+  ]
+}
+```
+
+### Confirm 2FA Setup
+
+```bash
+curl -X POST https://api.opnform.com/api/settings/two-factor/confirm \
+  -H "Authorization: Bearer JWT_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "code": "123456"
+  }'
+```
+
+### Login with 2FA
+
+After initial login, verify 2FA code:
+
+```bash
+curl -X POST https://api.opnform.com/api/auth/two-factor/verify \
+  -H "Content-Type: application/json" \
+  -d '{
+    "code": "123456",
+    "pending_token": "temp_token_from_login"
+  }'
+```
+
+## Middleware
+
+Authentication middleware in `app/Http/Middleware/`:
+
+```php app/Http/Middleware/AuthenticateWithJwtOrSanctum.php
+public function handle($request, Closure $next)
+{
+    // Try JWT first
+    try {
+        $user = JWTAuth::parseToken()->authenticate();
+        auth()->login($user);
+        return $next($request);
+    } catch (JWTException $e) {
+        // Fall back to Sanctum
+        if ($request->bearerToken()) {
+            $user = PersonalAccessToken::findToken($request->bearerToken())?->tokenable;
+            if ($user) {
+                auth()->login($user);
+                return $next($request);
+            }
+        }
+    }
+    
+    return response()->json(['message' => 'Unauthenticated'], 401);
+}
+```
+
+## Security Best Practices
+
+<AccordionGroup>
+  <Accordion title="Rotate API Keys Regularly">
+    Create new API keys periodically and revoke old ones:
+    
+    ```bash
+    # Revoke old key
+    curl -X DELETE https://api.opnform.com/api/settings/tokens/{tokenId} \
+      -H "Authorization: Bearer JWT_TOKEN"
+    ```
+  </Accordion>
+  
+  <Accordion title="Use HTTPS Only">
+    Always use HTTPS to prevent token interception. OpnForm enforces HTTPS in production.
+  </Accordion>
+  
+  <Accordion title="Scope API Keys">
+    Grant minimum necessary permissions:
+    
+    ```json
+    {
+      "abilities": ["forms-read"]  // Read-only access
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Store Tokens Securely">
+    - Never commit tokens to version control
+    - Use environment variables
+    - Rotate tokens if exposed
+  </Accordion>
+</AccordionGroup>
+
+## Related Documentation
+
+<CardGroup cols={2}>
+  <Card title="API Keys Guide" icon="key" href="/api-reference/api-keys">
+    Complete API key documentation
+  </Card>
+  <Card title="OAuth Setup" icon="shield" href="/configuration/oauth-setup">
+    Configure social login
+  </Card>
+  <Card title="OIDC SSO" icon="building" href="/configuration/oidc-sso">
+    Enterprise single sign-on
+  </Card>
+  <Card title="2FA Configuration" icon="mobile" href="/configuration/disable-2fa">
+    Two-factor authentication
+  </Card>
+</CardGroup>

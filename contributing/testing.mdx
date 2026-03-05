@@ -1,0 +1,509 @@
+---
+title: Testing
+description: Run and write tests for OpnForm's API and client
+---
+
+OpnForm uses comprehensive testing to ensure code quality and prevent regressions. The API uses **Pest** (a PHP testing framework), and the client uses **Vitest** (a modern JavaScript testing framework).
+
+## Testing Philosophy
+
+When contributing to OpnForm:
+
+- **Write tests for new features**: Every new feature should include appropriate tests
+- **Update tests for changes**: Modify existing tests when changing functionality
+- **Fix failing tests**: Never commit code with failing tests
+- **Test edge cases**: Consider error conditions and boundary cases
+
+## API Testing (Pest)
+
+### Running API Tests
+
+API tests use an in-memory SQLite database, so you don't need PostgreSQL running.
+
+#### Inside Docker Container
+
+```bash
+# Run all tests
+docker exec opnform-api ./vendor/bin/pest
+
+# Run tests in a specific directory
+docker exec opnform-api ./vendor/bin/pest tests/Feature
+
+# Run a specific test file
+docker exec opnform-api ./vendor/bin/pest tests/Feature/FormTest.php
+
+# Run tests with coverage
+docker exec opnform-api ./vendor/bin/pest --coverage
+
+# Run tests in parallel (faster)
+docker exec opnform-api ./vendor/bin/pest --parallel
+```
+
+#### Outside Docker (Local)
+
+If you prefer to run tests locally without Docker:
+
+<Steps>
+  <Step title="Set up permissions">
+    Before the first run, ensure storage directories are writable:
+    ```bash
+    sudo chmod -R 777 api/storage api/bootstrap/cache
+    ```
+  </Step>
+
+  <Step title="Clear cached config">
+    Remove any Docker-cached configuration:
+    ```bash
+    rm -f api/bootstrap/cache/config.php
+    ```
+  </Step>
+
+  <Step title="Run tests">
+    ```bash
+    cd api
+    ./vendor/bin/pest
+    ```
+  </Step>
+</Steps>
+
+### Test Structure
+
+API tests are organized in the `api/tests/` directory:
+
+```
+api/tests/
+├── Feature/          # Feature/integration tests
+│   ├── FormTest.php
+│   ├── WorkspaceTest.php
+│   └── ...
+├── Unit/             # Unit tests
+│   └── ...
+├── Pest.php          # Pest configuration
+└── TestCase.php      # Base test case
+```
+
+### Writing API Tests
+
+#### Example Feature Test
+
+```php
+<?php
+
+use App\Models\User;
+use App\Models\Form;
+
+it('can create a form', function () {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)
+        ->postJson('/api/forms', [
+            'title' => 'My Test Form',
+            'description' => 'A test form',
+        ]);
+
+    $response->assertStatus(201)
+        ->assertJson([
+            'title' => 'My Test Form',
+        ]);
+
+    $this->assertDatabaseHas('forms', [
+        'title' => 'My Test Form',
+    ]);
+});
+
+it('requires authentication to create a form', function () {
+    $response = $this->postJson('/api/forms', [
+        'title' => 'My Test Form',
+    ]);
+
+    $response->assertStatus(401);
+});
+```
+
+#### Example Unit Test
+
+```php
+<?php
+
+use App\Models\Form;
+
+it('generates a unique slug', function () {
+    $form = Form::factory()->create([
+        'title' => 'Test Form',
+    ]);
+
+    expect($form->slug)
+        ->toBeString()
+        ->not->toBeEmpty();
+});
+
+it('validates email fields correctly', function () {
+    $form = Form::factory()->create();
+
+    expect($form->validateEmail('test@example.com'))->toBeTrue();
+    expect($form->validateEmail('invalid-email'))->toBeFalse();
+});
+```
+
+### Pest Features
+
+#### Expectations API
+
+Pest provides a fluent expectations API:
+
+```php
+expect($value)->toBe('expected');
+expect($value)->toBeString();
+expect($value)->not->toBeEmpty();
+expect($array)->toHaveCount(3);
+expect($response)->toBeInstanceOf(Response::class);
+```
+
+#### Test Datasets
+
+Use datasets to run the same test with different inputs:
+
+```php
+it('validates phone numbers', function (string $phone, bool $expected) {
+    $result = validatePhoneNumber($phone);
+    expect($result)->toBe($expected);
+})->with([
+    ['+1234567890', true],
+    ['1234567890', true],
+    ['invalid', false],
+    ['', false],
+]);
+```
+
+#### Hooks
+
+Use hooks to set up test state:
+
+```php
+beforeEach(function () {
+    $this->user = User::factory()->create();
+});
+
+afterEach(function () {
+    // Cleanup
+});
+
+it('can access the user', function () {
+    expect($this->user)->toBeInstanceOf(User::class);
+});
+```
+
+### Common Testing Patterns
+
+#### Testing API Endpoints
+
+```php
+it('returns paginated forms', function () {
+    $user = User::factory()->create();
+    Form::factory()->count(15)->create(['user_id' => $user->id]);
+
+    $response = $this->actingAs($user)
+        ->getJson('/api/forms');
+
+    $response->assertStatus(200)
+        ->assertJsonStructure([
+            'data' => [
+                '*' => ['id', 'title', 'created_at']
+            ],
+            'meta' => ['total', 'per_page'],
+        ]);
+});
+```
+
+#### Testing Validation
+
+```php
+it('validates required fields', function () {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)
+        ->postJson('/api/forms', []);
+
+    $response->assertStatus(422)
+        ->assertJsonValidationErrors(['title']);
+});
+```
+
+#### Testing Authorization
+
+```php
+it('prevents unauthorized access', function () {
+    $user = User::factory()->create();
+    $otherUser = User::factory()->create();
+    $form = Form::factory()->create(['user_id' => $otherUser->id]);
+
+    $response = $this->actingAs($user)
+        ->deleteJson("/api/forms/{$form->id}");
+
+    $response->assertStatus(403);
+});
+```
+
+## Client Testing (Vitest)
+
+### Running Client Tests
+
+#### Inside Docker Container
+
+```bash
+# Run all tests
+docker exec opnform-client npm run test -- --run
+
+# Run tests in watch mode (re-run on changes)
+docker exec opnform-client npm run test
+
+# Run tests with UI
+docker exec opnform-client npm run test:ui
+
+# Run tests with coverage
+docker exec opnform-client npm run test -- --run --coverage
+```
+
+#### Outside Docker (Local)
+
+If you prefer to run tests locally:
+
+<Steps>
+  <Step title="Fix permissions (if needed)">
+    ```bash
+    sudo chown -R $(whoami) client/.nuxt
+    ```
+  </Step>
+
+  <Step title="Run tests">
+    ```bash
+    cd client
+    npm run test -- --run
+    ```
+  </Step>
+</Steps>
+
+### Test Structure
+
+Client tests are organized in the `client/tests/` directory:
+
+```
+client/tests/
+├── components/       # Component tests
+│   ├── FormBuilder.test.js
+│   └── ...
+├── composables/      # Composable tests
+│   └── ...
+├── stores/           # Store tests
+│   └── ...
+└── setup.js          # Test setup
+```
+
+### Writing Client Tests
+
+#### Example Component Test
+
+```javascript
+import { mount } from '@vue/test-utils'
+import { describe, it, expect } from 'vitest'
+import FormBuilder from '~/components/FormBuilder.vue'
+
+describe('FormBuilder', () => {
+  it('renders form builder', () => {
+    const wrapper = mount(FormBuilder, {
+      props: {
+        form: {
+          title: 'Test Form',
+          fields: []
+        }
+      }
+    })
+
+    expect(wrapper.text()).toContain('Test Form')
+  })
+
+  it('adds a new field', async () => {
+    const wrapper = mount(FormBuilder, {
+      props: {
+        form: {
+          title: 'Test Form',
+          fields: []
+        }
+      }
+    })
+
+    await wrapper.find('[data-test="add-field"]').trigger('click')
+    
+    expect(wrapper.emitted()).toHaveProperty('field-added')
+  })
+})
+```
+
+#### Example Composable Test
+
+```javascript
+import { describe, it, expect } from 'vitest'
+import { useFormValidation } from '~/composables/useFormValidation'
+
+describe('useFormValidation', () => {
+  it('validates email addresses', () => {
+    const { validateEmail } = useFormValidation()
+
+    expect(validateEmail('test@example.com')).toBe(true)
+    expect(validateEmail('invalid-email')).toBe(false)
+  })
+
+  it('validates required fields', () => {
+    const { validateRequired } = useFormValidation()
+
+    expect(validateRequired('value')).toBe(true)
+    expect(validateRequired('')).toBe(false)
+    expect(validateRequired(null)).toBe(false)
+  })
+})
+```
+
+#### Example Store Test
+
+```javascript
+import { setActivePinia, createPinia } from 'pinia'
+import { describe, it, expect, beforeEach } from 'vitest'
+import { useFormStore } from '~/stores/form'
+
+describe('Form Store', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('adds a form', () => {
+    const store = useFormStore()
+    
+    store.addForm({
+      id: 1,
+      title: 'Test Form'
+    })
+
+    expect(store.forms).toHaveLength(1)
+    expect(store.forms[0].title).toBe('Test Form')
+  })
+
+  it('removes a form', () => {
+    const store = useFormStore()
+    
+    store.addForm({ id: 1, title: 'Test Form' })
+    store.removeForm(1)
+
+    expect(store.forms).toHaveLength(0)
+  })
+})
+```
+
+### Vitest Features
+
+#### Mocking
+
+```javascript
+import { vi } from 'vitest'
+
+// Mock a function
+const mockFn = vi.fn(() => 'mocked value')
+
+// Mock a module
+vi.mock('~/composables/useApi', () => ({
+  useApi: () => ({
+    get: vi.fn(() => Promise.resolve({ data: [] }))
+  })
+}))
+```
+
+#### Async Testing
+
+```javascript
+it('fetches data from API', async () => {
+  const wrapper = mount(MyComponent)
+  
+  await wrapper.vm.$nextTick()
+  
+  expect(wrapper.vm.data).toBeDefined()
+})
+```
+
+## Continuous Integration
+
+Tests run automatically on GitHub Actions for every pull request. Ensure all tests pass locally before pushing:
+
+```bash
+# API tests
+docker exec opnform-api ./vendor/bin/pest
+
+# Client tests
+docker exec opnform-client npm run test -- --run
+
+# Client linting
+docker exec opnform-client npm run lint
+```
+
+## Test Coverage
+
+Aim for high test coverage, especially for:
+
+- **Critical features**: Form creation, submissions, authentication
+- **Business logic**: Validation, data processing, calculations
+- **API endpoints**: All public API routes
+- **Complex components**: Form builder, field editors, analytics
+
+### Viewing Coverage
+
+```bash
+# API coverage
+docker exec opnform-api ./vendor/bin/pest --coverage
+
+# Client coverage
+docker exec opnform-client npm run test -- --run --coverage
+```
+
+## Best Practices
+
+1. **Keep tests focused**: Each test should verify one specific behavior
+2. **Use descriptive names**: Test names should clearly describe what they're testing
+3. **Avoid test interdependence**: Tests should not rely on the execution order
+4. **Clean up after tests**: Use hooks to reset state between tests
+5. **Mock external dependencies**: Don't make real API calls or database queries in unit tests
+6. **Test error cases**: Don't just test the happy path
+
+## Troubleshooting
+
+### API Tests Fail with Database Errors
+
+Clear cached configuration:
+
+```bash
+rm -f api/bootstrap/cache/config.php
+docker exec opnform-api php artisan config:clear
+```
+
+### Client Tests Fail with Permission Errors
+
+Fix `.nuxt/` permissions:
+
+```bash
+sudo chown -R $(whoami) client/.nuxt
+```
+
+### Tests Run Slowly
+
+Use parallel execution:
+
+```bash
+# API (Pest)
+docker exec opnform-api ./vendor/bin/pest --parallel
+
+# Client (Vitest runs in parallel by default)
+docker exec opnform-client npm run test -- --run
+```
+
+## Next Steps
+
+- Review [code style guidelines](/contributing/code-style)
+- Learn about the [development workflow](/contributing/development-workflow)
+- Join our [Discord community](https://discord.gg/YTSjU2a9TS) for testing questions

@@ -1,0 +1,747 @@
+---
+title: 'Form Templates'
+description: 'Start with pre-built form templates and customize them to your needs'
+icon: 'layer-group'
+---
+
+## Overview
+
+OpnForm's template library provides professionally designed forms that you can customize for your specific needs. Skip the initial setup and start with a proven structure.
+
+<CardGroup cols={2}>
+  <Card title="Ready-to-Use" icon="bolt">
+    Launch forms in minutes, not hours
+  </Card>
+  <Card title="Professionally Designed" icon="award">
+    Created with best practices and optimal field selection
+  </Card>
+  <Card title="Fully Customizable" icon="sliders">
+    Modify every aspect to match your requirements
+  </Card>
+  <Card title="Industry-Specific" icon="briefcase">
+    Templates for different use cases and industries
+  </Card>
+</CardGroup>
+
+## Using Templates
+
+<Steps>
+  <Step title="Browse Templates">
+    Navigate to the Templates page to explore available templates
+  </Step>
+  
+  <Step title="Preview Template">
+    Click on any template to see its structure and fields
+  </Step>
+  
+  <Step title="Use Template">
+    Click **Use Template** to create a copy in your workspace
+  </Step>
+  
+  <Step title="Customize">
+    Edit fields, styling, and settings to match your needs
+  </Step>
+  
+  <Step title="Publish">
+    Share your customized form and start collecting responses
+  </Step>
+</Steps>
+
+## Template Categories
+
+### By Industry
+
+<AccordionGroup>
+  <Accordion title="Business & Corporate" icon="briefcase">
+    **Available templates:**
+    - Contact Forms
+    - Lead Generation Forms
+    - Quote Request Forms
+    - Partnership Applications
+    - Vendor Registration
+    - RFP (Request for Proposal)
+    - Business Inquiry Forms
+    
+    Perfect for: B2B companies, consultancies, agencies
+  </Accordion>
+  
+  <Accordion title="Education" icon="graduation-cap">
+    **Available templates:**
+    - Course Registration
+    - Student Application Forms
+    - Scholarship Applications
+    - Parent-Teacher Conference Signup
+    - Class Feedback Surveys
+    - Assignment Submission Forms
+    - Online Quiz/Test Forms
+    
+    Perfect for: schools, universities, online courses
+  </Accordion>
+  
+  <Accordion title="Events" icon="calendar">
+    **Available templates:**
+    - Event Registration
+    - RSVP Forms
+    - Conference Registration
+    - Workshop Signup
+    - Volunteer Registration
+    - Ticket Booking
+    - Speaker Submission Forms
+    
+    Perfect for: event organizers, conferences, meetups
+  </Accordion>
+  
+  <Accordion title="Healthcare" icon="heart-pulse">
+    **Available templates:**
+    - Patient Registration
+    - Appointment Booking
+    - Medical History Forms
+    - Consent Forms
+    - Telehealth Intake
+    - Symptom Checker
+    - Insurance Information
+    
+    Perfect for: clinics, doctors, healthcare providers
+  </Accordion>
+  
+  <Accordion title="Human Resources" icon="users">
+    **Available templates:**
+    - Job Applications
+    - Employee Onboarding
+    - Exit Interviews
+    - Time-Off Requests
+    - Performance Reviews
+    - Recruitment Forms
+    - Background Check Authorization
+    
+    Perfect for: HR departments, recruiters
+  </Accordion>
+  
+  <Accordion title="Real Estate" icon="house">
+    **Available templates:**
+    - Property Inquiry
+    - Showing Request
+    - Rental Applications
+    - Lease Agreements
+    - Property Valuation Request
+    - Maintenance Request
+    - Buyer Questionnaire
+    
+    Perfect for: real estate agents, property managers
+  </Accordion>
+  
+  <Accordion title="E-commerce" icon="cart-shopping">
+    **Available templates:**
+    - Custom Order Forms
+    - Return/Exchange Requests
+    - Product Inquiry
+    - Wholesale Application
+    - Customer Feedback
+    - Shipping Address Collection
+    - Pre-order Forms
+    
+    Perfect for: online stores, retailers
+  </Accordion>
+</AccordionGroup>
+
+### By Form Type
+
+<Tabs>
+  <Tab title="Contact & Inquiry">
+    **General communication templates:**
+    
+    - Basic Contact Form
+    - Support Request
+    - General Inquiry
+    - Information Request
+    - Complaint Form
+    - Suggestion Box
+    
+    **Common fields:**
+    - Name, Email, Phone
+    - Subject/Topic
+    - Message/Description
+    - Preferred contact method
+    - Urgency level
+  </Tab>
+  
+  <Tab title="Registration">
+    **Signup and registration templates:**
+    
+    - Event Registration
+    - Course Enrollment
+    - Membership Application
+    - Account Registration
+    - Newsletter Signup
+    - Waitlist Registration
+    
+    **Common fields:**
+    - Personal Information
+    - Contact Details
+    - Preferences
+    - Payment Information
+    - Terms & Conditions
+  </Tab>
+  
+  <Tab title="Applications">
+    **Application and submission templates:**
+    
+    - Job Applications
+    - Scholarship Applications
+    - Grant Applications
+    - Vendor Applications
+    - Speaker Proposals
+    - Contest Entries
+    
+    **Common fields:**
+    - Personal/Company Details
+    - Qualifications
+    - Experience
+    - File Uploads (resume, portfolio)
+    - Essay Questions
+    - References
+  </Tab>
+  
+  <Tab title="Surveys & Feedback">
+    **Research and feedback templates:**
+    
+    - Customer Satisfaction (CSAT)
+    - Net Promoter Score (NPS)
+    - Product Feedback
+    - Event Feedback
+    - Employee Satisfaction
+    - Market Research
+    
+    **Common fields:**
+    - Rating Scales
+    - Multiple Choice Questions
+    - Open-ended Feedback
+    - Demographic Information
+    - Likelihood to Recommend
+  </Tab>
+  
+  <Tab title="Booking & Orders">
+    **Reservation and order templates:**
+    
+    - Appointment Booking
+    - Service Booking
+    - Table Reservation
+    - Custom Orders
+    - Consultation Request
+    - Demo Request
+    
+    **Common fields:**
+    - Date/Time Selection
+    - Service/Product Selection
+    - Quantity
+    - Special Requirements
+    - Payment Details
+    - Confirmation Preferences
+  </Tab>
+</Tabs>
+
+## Template Structure
+
+### What's Included in Templates
+
+Each template includes:
+
+<CodeGroup>
+```json Template Structure
+{
+  "name": "Contact Form Template",
+  "slug": "contact-form",
+  "description": "Simple contact form for...",
+  "short_description": "Get in touch with customers",
+  "image_url": "/templates/contact-form.png",
+  "structure": {
+    "properties": [...],
+    "theme": "default",
+    "colors": {...}
+  },
+  "industries": ["business", "general"],
+  "types": ["contact", "inquiry"],
+  "questions": [...]
+}
+```
+
+```json Form Properties
+{
+  "properties": [
+    {
+      "id": "name_field",
+      "type": "text",
+      "name": "full_name",
+      "label": "Your Name",
+      "required": true
+    },
+    {
+      "id": "email_field",
+      "type": "email",
+      "name": "email",
+      "label": "Email Address",
+      "required": true
+    }
+  ]
+}
+```
+</CodeGroup>
+
+Source: `api/app/Models/Template.php:1`
+
+### Template Metadata
+
+Templates include rich metadata:
+
+<ResponseField name="name" type="string" required>
+  Template display name
+</ResponseField>
+
+<ResponseField name="slug" type="string" required>
+  URL-friendly identifier
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  Detailed HTML description of the template
+</ResponseField>
+
+<ResponseField name="short_description" type="string">
+  Brief summary for listings
+</ResponseField>
+
+<ResponseField name="image_url" type="string">
+  Preview image URL
+</ResponseField>
+
+<ResponseField name="industries" type="array">
+  Related industries (e.g., "healthcare", "education")
+</ResponseField>
+
+<ResponseField name="types" type="array">
+  Form types (e.g., "contact", "survey", "registration")
+</ResponseField>
+
+<ResponseField name="questions" type="array">
+  FAQ about the template with answers
+</ResponseField>
+
+Source: `api/app/Models/Template.php:17`
+
+## Browsing Templates
+
+### Template Gallery
+
+Access the template library:
+
+```
+GET /api/templates
+```
+
+**Filter options:**
+- By industry
+- By form type
+- By popularity
+- Search by keyword
+
+**Response:**
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "name": "Contact Form",
+      "slug": "contact-form",
+      "short_description": "Simple contact form",
+      "image_url": "...",
+      "share_url": "/form-templates/contact-form"
+    }
+  ]
+}
+```
+
+Source: `api/app/Http/Controllers/Forms/TemplateController.php:1`
+
+### Template Preview
+
+View template details before using:
+
+```
+GET /api/templates/{slug}
+```
+
+**Includes:**
+- Full field list
+- Form styling
+- Sample preview
+- FAQ
+- Related templates
+
+## Customizing Templates
+
+### After Using a Template
+
+When you use a template, you get a complete copy that you can modify:
+
+<Tabs>
+  <Tab title="Modify Fields">
+    **Change any field:**
+    - Edit field labels
+    - Change field types
+    - Add or remove fields
+    - Reorder fields
+    - Update help text
+    
+    All fields are fully editable.
+  </Tab>
+  
+  <Tab title="Update Styling">
+    **Customize appearance:**
+    - Change theme
+    - Update colors
+    - Modify fonts
+    - Adjust spacing
+    - Add logo
+    - Custom backgrounds
+    
+    Make the form match your brand.
+  </Tab>
+  
+  <Tab title="Configure Settings">
+    **Form settings:**
+    - Submission notifications
+    - Success message
+    - Redirect URL
+    - Privacy settings
+    - Access controls
+    - Expiry dates
+    
+    Configure behavior and permissions.
+  </Tab>
+  
+  <Tab title="Add Logic">
+    **Enhance with logic:**
+    - Conditional fields
+    - Skip logic
+    - Dynamic requirements
+    - Field calculations
+    
+    Templates provide base structure; add custom logic as needed.
+  </Tab>
+  
+  <Tab title="Set Up Integrations">
+    **Connect services:**
+    - Email notifications
+    - Slack/Discord alerts
+    - Webhooks
+    - Google Sheets
+    - CRM connections
+    
+    Integrations are not included in templates and must be configured.
+  </Tab>
+</Tabs>
+
+## Creating Custom Templates
+
+<Info>
+  **Enterprise Feature**: Creating public templates is typically reserved for administrators. However, you can save your own forms as personal templates.
+</Info>
+
+### Save Form as Template
+
+1. Design your perfect form
+2. Test thoroughly
+3. Export form structure
+4. Reuse for future projects
+
+### Template Generation
+
+Generate templates programmatically:
+
+```php
+// api/app/Console/Commands/GenerateTemplate.php
+php artisan generate:template
+```
+
+Source: `api/app/Console/Commands/GenerateTemplate.php:1`
+
+## Template Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Start with Templates" icon="play">
+    Always check if a template exists before building from scratch
+  </Card>
+  
+  <Card title="Customize Thoroughly" icon="pen">
+    Adapt templates to your specific needs - don't use as-is
+  </Card>
+  
+  <Card title="Test After Changes" icon="vial">
+    Test the form after customization to ensure everything works
+  </Card>
+  
+  <Card title="Update Content" icon="file-edit">
+    Replace placeholder text with your actual content
+  </Card>
+  
+  <Card title="Add Your Branding" icon="palette">
+    Apply your colors, logo, and styling
+  </Card>
+  
+  <Card title="Configure Integrations" icon="plug">
+    Set up notifications and data connections
+  </Card>
+</CardGroup>
+
+## Template Categories
+
+### Industry Classification
+
+Templates are tagged with industries:
+
+```json
+"industries": [
+  "healthcare",
+  "education",
+  "business",
+  "real-estate",
+  "events",
+  "hr",
+  "marketing",
+  "non-profit"
+]
+```
+
+### Type Classification
+
+Templates are categorized by type:
+
+```json
+"types": [
+  "contact",
+  "registration",
+  "application",
+  "survey",
+  "feedback",
+  "booking",
+  "order",
+  "quiz"
+]
+```
+
+Source: `api/app/Models/Template.php:36`
+
+## Popular Templates
+
+### Most Used Templates
+
+<CardGroup cols={2}>
+  <Card title="Contact Form" icon="envelope">
+    Simple contact form with name, email, and message
+  </Card>
+  
+  <Card title="Event Registration" icon="ticket">
+    Collect attendee information for events
+  </Card>
+  
+  <Card title="Job Application" icon="briefcase">
+    Complete job application with resume upload
+  </Card>
+  
+  <Card title="Customer Feedback" icon="star">
+    Satisfaction survey with ratings and comments
+  </Card>
+  
+  <Card title="Lead Generation" icon="bullseye">
+    Capture potential customer information
+  </Card>
+  
+  <Card title="Appointment Booking" icon="calendar-check">
+    Schedule appointments with date/time selection
+  </Card>
+</CardGroup>
+
+## Template Features
+
+### Related Templates
+
+Each template suggests related alternatives:
+
+```json
+{
+  "related_templates": ["event-rsvp", "conference-registration", "workshop-signup"]
+}
+```
+
+Helps users discover similar options.
+
+### Template FAQs
+
+Templates include common questions and answers:
+
+```json
+{
+  "questions": [
+    {
+      "question": "Can I add more fields?",
+      "answer": "Yes, you can add unlimited fields to any template."
+    },
+    {
+      "question": "Is this template free?",
+      "answer": "All templates are free to use and customize."
+    }
+  ]
+}
+```
+
+Source: `api/app/Models/Template.php:65`
+
+## API Access
+
+### Template Endpoints
+
+<CodeGroup>
+```bash List Templates
+curl https://api.opnform.com/api/templates
+```
+
+```bash Get Template
+curl https://api.opnform.com/api/templates/contact-form
+```
+
+```bash Search Templates
+curl https://api.opnform.com/api/templates?search=registration&industry=events
+```
+</CodeGroup>
+
+### Template Resources
+
+API returns formatted template data:
+
+```php
+// api/app/Http/Resources/FormTemplateResource.php
+class FormTemplateResource extends JsonResource
+{
+    public function toArray($request)
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'slug' => $this->slug,
+            'description' => $this->description,
+            'structure' => $this->structure,
+            'share_url' => $this->share_url,
+            // ...
+        ];
+    }
+}
+```
+
+Source: `api/app/Http/Resources/FormTemplateResource.php:1`
+
+## Advanced Template Features
+
+### AI-Generated Templates
+
+Some templates can be generated with AI:
+
+```php
+// api/app/Jobs/Template/GenerateTemplateJob.php
+class GenerateTemplateJob
+{
+    public function handle()
+    {
+        // AI generates template metadata
+        // Creates preview
+        // Optimizes structure
+    }
+}
+```
+
+Source: `api/app/Jobs/Template/GenerateTemplateJob.php:1`
+
+### Template Metadata Generation
+
+AI can enhance template descriptions:
+
+```php
+// api/app/Service/AI/Prompts/Template/GenerateTemplateMetadataPrompt.php
+class GenerateTemplateMetadataPrompt
+{
+    public function generate($template)
+    {
+        // Generates descriptions
+        // Suggests industries
+        // Creates FAQs
+    }
+}
+```
+
+Source: `api/app/Service/AI/Prompts/Template/GenerateTemplateMetadataPrompt.php:1`
+
+## Template Visibility
+
+### Public vs Private Templates
+
+<Tabs>
+  <Tab title="Public Templates">
+    **Publicly listed templates:**
+    - Visible to all users
+    - Appear in template gallery
+    - Searchable
+    - Can be used by anyone
+    
+    ```php
+    $template->publicly_listed = true;
+    ```
+  </Tab>
+  
+  <Tab title="Private Templates">
+    **Private templates:**
+    - Only visible to creator
+    - Not in public gallery
+    - Can be shared via direct link
+    - Useful for organization-specific templates
+    
+    ```php
+    $template->publicly_listed = false;
+    ```
+  </Tab>
+</Tabs>
+
+Source: `api/app/Models/Template.php:45`
+
+## Tips for Using Templates
+
+<Tip>
+  **Preview before using**: Always preview a template to ensure it matches your needs before creating a copy.
+</Tip>
+
+<Tip>
+  **Customize field names**: Update field names to match your data requirements and naming conventions.
+</Tip>
+
+<Tip>
+  **Remove unused fields**: Delete any fields you don't need to keep forms concise.
+</Tip>
+
+<Tip>
+  **Test all integrations**: Templates don't include integrations - configure and test them after customization.
+</Tip>
+
+<Warning>
+  Templates are starting points, not final products. Always customize and test before publishing.
+</Warning>
+
+## Next Steps
+
+<CardGroup cols={3}>
+  <Card title="Form Builder" icon="hammer" href="/features/form-builder">
+    Learn to customize template forms
+  </Card>
+  <Card title="AI Generation" icon="wand-magic-sparkles" href="/features/ai-form-generation">
+    Generate custom forms with AI instead
+  </Card>
+  <Card title="Customization" icon="palette" href="/features/customization">
+    Style your template to match your brand
+  </Card>
+</CardGroup>

@@ -1,80 +1,715 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quickstart Guide
+description: Get up and running with OpnForm in minutes
 ---
 
-## Get started in three steps
+# Quickstart Guide
 
-Get your documentation site running locally and make your first customization.
+Get OpnForm running in minutes! This guide will help you choose the best deployment method and create your first form.
 
-### Step 1: Set up your local environment
-
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
+## Choose Your Path
 
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Cloud (Recommended)" icon="cloud" href="#cloud-deployment">
+    Instant setup with our managed service
+  </Card>
+  <Card title="Self-Hosted" icon="server" href="#self-hosted-deployment">
+    Deploy with Docker on your own infrastructure
+  </Card>
 </CardGroup>
 
+---
+
+## Cloud Deployment
+
+The fastest way to get started is with our cloud-hosted service.
+
+<Steps>
+  <Step title="Sign up for OpnForm Cloud">
+    Visit [opnform.com](https://opnform.com) and create your free account.
+    
+    <Note>
+    **Free Forever Plan includes**:
+    - Unlimited forms and submissions
+    - All form field types
+    - Basic integrations (webhooks, email)
+    - 5MB file upload limit
+    - Community support
+    </Note>
+  </Step>
+
+  <Step title="Create your first workspace">
+    After signing in, you'll be prompted to create a workspace. Workspaces help you organize forms by project or team.
+    
+    ```bash
+    Workspace Name: "My First Workspace"
+    ```
+    
+    <Info>
+    You can create multiple workspaces and invite team members to collaborate (Pro feature).
+    </Info>
+  </Step>
+
+  <Step title="Create your first form">
+    Click **"Create Form"** and choose from:
+    - **Start from scratch** - Build a custom form
+    - **Use a template** - Choose from 100+ pre-built templates
+    - **AI-powered generation** - Describe your form and let AI create it (Pro)
+    
+    For this guide, select **"Start from scratch"** and name your form:
+    ```bash
+    Form Name: "Contact Form"
+    ```
+  </Step>
+
+  <Step title="Add form fields">
+    Use the drag-and-drop builder to add fields:
+    
+    1. Click **"Add Field"** in the left sidebar
+    2. Select field type (e.g., "Text", "Email", "Phone")
+    3. Configure field properties:
+       - Label: "Full Name"
+       - Placeholder: "Enter your full name"
+       - Required: ✓ Enabled
+    4. Repeat for additional fields
+    
+    <Tip>
+    **Quick field types**:
+    - `Text` - Single line text input
+    - `Email` - Email validation built-in
+    - `Phone Number` - International phone formatting
+    - `Multi-line Text` - Text area for longer responses
+    - `Select` - Dropdown options
+    - `Multi-Select` - Multiple choice checkboxes
+    - `File Upload` - Document/image uploads
+    </Tip>
+  </Step>
+
+  <Step title="Customize form appearance">
+    Click on the **"Customize"** tab to style your form:
+    
+    ```yaml
+    Theme: "default" | "simple" | "notion" | "minimal" | "transparent"
+    Dark Mode: "auto" | "light" | "dark"
+    Size: "sm" | "md" | "lg"
+    Border Radius: "none" | "small" | "full"
+    Width: "centered" | "full"
+    Custom Color: #3B82F6
+    ```
+    
+    <Info>
+    Advanced customization options like custom CSS, JavaScript, and branding removal are available in the Pro plan.
+    </Info>
+  </Step>
+
+  <Step title="Configure form settings">
+    Click **"Settings"** to configure submission behavior:
+    
+    **Submission Settings**:
+    - ✓ Show after-submission message
+    - Custom "Thank You" message
+    - Redirect to URL after submission
+    - Email notifications for new submissions
+    
+    **Security & Access**:
+    - Enable CAPTCHA (hCaptcha or reCAPTCHA)
+    - Password protect form
+    - Set closing date/time
+    - Limit maximum submissions
+    
+    **Notifications**:
+    ```yaml
+    Send notification to: [email protected]
+    Reply-to: Respondent's email
+    Include submission data: ✓ Enabled
+    ```
+  </Step>
+
+  <Step title="Publish and share your form">
+    Click **"Publish"** in the top-right corner. Your form is now live!
+    
+    **Sharing options**:
+    
+    <Tabs>
+      <Tab title="Direct Link">
+        ```bash
+        https://opnform.com/forms/your-form-slug
+        ```
+        Copy and share this URL anywhere.
+      </Tab>
+      
+      <Tab title="Embed Code">
+        ```html
+        <!-- iframe embed -->
+        <iframe 
+          src="https://opnform.com/forms/your-form-slug" 
+          width="100%" 
+          height="600" 
+          frameborder="0">
+        </iframe>
+        ```
+      </Tab>
+      
+      <Tab title="JavaScript Embed">
+        ```html
+        <!-- Popup embed -->
+        <script src="https://opnform.com/embed.js"></script>
+        <script>
+          OpnForm.embed('your-form-slug', {
+            mode: 'popup',
+            trigger: '#contact-button'
+          });
+        </script>
+        ```
+      </Tab>
+      
+      <Tab title="QR Code">
+        Generate a QR code for easy mobile access. Click **"Share"** → **"QR Code"** to download.
+      </Tab>
+    </Tabs>
+  </Step>
+
+  <Step title="View submissions">
+    Navigate to the **"Results"** tab to view submissions in real-time:
+    
+    - View individual responses
+    - Export to CSV/Excel
+    - View analytics and charts
+    - Set up integrations (Slack, webhooks, etc.)
+    
+    <Tip>
+    Enable **email notifications** to receive alerts for new submissions instantly.
+    </Tip>
+  </Step>
+</Steps>
+
+<Check>**Congratulations!** You've created and published your first OpnForm. 🎉</Check>
+
+---
+
+## Self-Hosted Deployment
+
+Deploy OpnForm on your own infrastructure using Docker.
+
+<Warning>
+**Prerequisites**:
+- Docker 24.0+ and Docker Compose 2.20+
+- At least 2GB RAM
+- PostgreSQL 16 and Redis 7 (included in Docker setup)
+</Warning>
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/OpnForm/OpnForm.git
+    cd OpnForm
+    ```
+  </Step>
+
+  <Step title="Configure environment variables">
+    Create environment files for both API and client:
+    
+    <CodeGroup>
+    ```bash API Environment (api/.env)
+    cp api/.env.example api/.env
+    
+    # Edit api/.env
+    APP_NAME="OpnForm"
+    APP_ENV=production
+    APP_URL=http://localhost
+    APP_DEBUG=false
+    
+    # Generate application key
+    php artisan key:generate
+    php artisan jwt:secret
+    
+    # Database settings (Docker default)
+    DB_CONNECTION=pgsql
+    DB_HOST=db
+    DB_PORT=5432
+    DB_DATABASE=forge
+    DB_USERNAME=forge
+    DB_PASSWORD=forge
+    
+    # Redis settings
+    REDIS_HOST=redis
+    REDIS_PORT=6379
+    
+    # Frontend URL
+    FRONT_URL=http://localhost:3000
+    FRONT_API_SECRET=your-secret-key
+    ```
+    
+    ```bash Client Environment (client/.env)
+    cp client/.env.example client/.env
+    
+    # Edit client/.env
+    NUXT_PUBLIC_APP_URL=http://localhost:3000
+    NUXT_PUBLIC_API_BASE=http://localhost/api
+    NUXT_API_SECRET=your-secret-key
+    ```
+    </CodeGroup>
+    
+    <Warning>
+    Make sure `FRONT_API_SECRET` in `api/.env` matches `NUXT_API_SECRET` in `client/.env`.
+    </Warning>
+  </Step>
+
+  <Step title="Start Docker containers">
+    Launch all services using Docker Compose:
+    
+    ```bash
+    docker compose up -d
+    ```
+    
+    This will start:
+    - `opnform-api` - Laravel API (port 80)
+    - `opnform-api-worker` - Queue worker
+    - `opnform-api-scheduler` - Scheduled tasks
+    - `opnform-client` - Nuxt client (port 3000)
+    - `opnform-db` - PostgreSQL database
+    - `opnform-redis` - Redis cache/queue
+    - `opnform-ingress` - Nginx reverse proxy
+    
+    <Info>
+    First startup may take 2-3 minutes as containers download and build.
+    </Info>
+  </Step>
+
+  <Step title="Run database migrations">
+    Initialize the database schema:
+    
+    ```bash
+    docker exec opnform-api php artisan migrate --force
+    ```
+    
+    <Note>
+    The `--force` flag is required in production environments.
+    </Note>
+  </Step>
+
+  <Step title="Create admin account">
+    Navigate to `http://localhost:3000/setup` in your browser and create your admin account:
+    
+    ```yaml
+    Name: Admin User
+    Email: [email protected]
+    Password: ••••••••••
+    ```
+    
+    <Warning>
+    The `/setup` route is only accessible when no users exist in the database. After creating the first user, this route is automatically disabled.
+    </Warning>
+  </Step>
+
+  <Step title="Verify deployment">
+    Check that all services are healthy:
+    
+    ```bash
+    docker compose ps
+    ```
+    
+    Expected output:
+    ```bash
+    NAME                  STATUS
+    opnform-api           Up (healthy)
+    opnform-api-worker    Up (healthy)
+    opnform-api-scheduler Up (healthy)
+    opnform-client        Up (healthy)
+    opnform-db            Up (healthy)
+    opnform-redis         Up (healthy)
+    opnform-ingress       Up (healthy)
+    ```
+    
+    <Check>
+    All services should show **"Up (healthy)"** status.
+    </Check>
+  </Step>
+
+  <Step title="Access OpnForm">
+    Open your browser and navigate to:
+    
+    - **Frontend**: `http://localhost:3000`
+    - **API**: `http://localhost/api`
+    - **Health Check**: `http://localhost/api/health`
+    
+    Log in with the admin account you created in step 5.
+  </Step>
+</Steps>
+
+### Docker Management Commands
+
+<CodeGroup>
+```bash View Logs
+# All services
+docker compose logs -f
+
+# Specific service
+docker compose logs -f api
+docker compose logs -f ui
+```
+
+```bash Restart Services
+# All services
+docker compose restart
+
+# Specific service
+docker compose restart api
+```
+
+```bash Stop Services
+# Stop all containers
+docker compose stop
+
+# Stop and remove containers
+docker compose down
+
+# Stop and remove with volumes (deletes data!)
+docker compose down -v
+```
+
+```bash Update OpnForm
+# Pull latest changes
+git pull origin main
+
+# Rebuild and restart
+docker compose down
+docker compose pull
+docker compose up -d
+
+# Run migrations
+docker exec opnform-api php artisan migrate --force
+```
+</CodeGroup>
+
+---
+
+## Creating Your First Form
+
+Now that OpnForm is running, let's create your first form!
+
+<Steps>
+  <Step title="Create a workspace">
+    After logging in, click **"Create Workspace"**:
+    
+    ```yaml
+    Workspace Name: Development
+    Icon: 💻 (optional)
+    ```
+    
+    <Info>
+    Workspaces allow you to organize forms by project, client, or team.
+    </Info>
+  </Step>
+
+  <Step title="Start building">
+    Click **"Create Form"** and select **"Start from scratch"**.
+    
+    Name your form:
+    ```bash
+    Form Title: "Lead Capture Form"
+    ```
+  </Step>
+
+  <Step title="Add fields with the visual builder">
+    Build your form by adding fields from the left sidebar:
+    
+    **Example: Lead Capture Form**
+    
+    1. **Text Field**
+       - Label: "Company Name"
+       - Placeholder: "Acme Inc."
+       - Required: ✓
+    
+    2. **Email Field**
+       - Label: "Business Email"
+       - Placeholder: "[email protected]"
+       - Required: ✓
+    
+    3. **Phone Number Field**
+       - Label: "Phone Number"
+       - International format: ✓
+    
+    4. **Select Field**
+       - Label: "Company Size"
+       - Options: "1-10", "11-50", "51-200", "200+"
+    
+    5. **Multi-line Text**
+       - Label: "How can we help?"
+       - Rows: 4
+       - Max length: 500
+    
+    <Tip>
+    Drag and drop fields to reorder them. Click any field to edit its properties in the right sidebar.
+    </Tip>
+  </Step>
+
+  <Step title="Add conditional logic (optional)">
+    Show/hide fields based on user responses:
+    
+    ```yaml
+    If "Company Size" is "200+"
+    Then show "Enterprise Contact" field
+    ```
+    
+    Click **"Logic"** tab → **"Add Rule"** to configure.
+  </Step>
+
+  <Step title="Configure notifications">
+    Set up email notifications for new submissions:
+    
+    ```yaml
+    Settings → Notifications:
+      
+    Email to: [email protected]
+    Subject: New lead from {Company Name}
+    Reply-to: {Business Email}
+    Include CSV: ✓ Enabled
+    ```
+  </Step>
+
+  <Step title="Set up integrations">
+    Connect your form to external services:
+    
+    **Available integrations**:
+    - **Slack**: Post submissions to a Slack channel
+    - **Discord**: Send webhooks to Discord
+    - **Custom Webhook**: POST data to any URL
+    - **Zapier**: Connect to 5,000+ apps
+    - **Google Sheets**: Automatically append rows
+    
+    Example Slack integration:
+    ```yaml
+    Settings → Integrations → Add Slack:
+      
+    Channel: #leads
+    Message: "New lead from {Company Name}!"
+    Include fields: Company Name, Business Email, Company Size
+    ```
+  </Step>
+
+  <Step title="Customize appearance">
+    Make your form match your brand:
+    
+    ```yaml
+    Customize Tab:
+      
+    Theme: simple
+    Primary Color: #6366F1
+    Font: Inter
+    Size: md
+    Border Radius: small
+    Width: centered
+    
+    # Add custom CSS (Pro)
+    .form-wrapper {
+      box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+    }
+    ```
+  </Step>
+
+  <Step title="Test your form">
+    Click **"Preview"** to test the form before publishing.
+    
+    <Warning>
+    Test submissions are saved to the database. Delete them from the Results tab before going live.
+    </Warning>
+  </Step>
+
+  <Step title="Publish and embed">
+    Click **"Publish"** → Choose sharing method:
+    
+    <Tabs>
+      <Tab title="Direct Link">
+        ```
+        http://localhost:3000/forms/lead-capture-form
+        ```
+      </Tab>
+      
+      <Tab title="Embed (iframe)">
+        ```html
+        <iframe 
+          src="http://localhost:3000/forms/lead-capture-form"
+          width="100%"
+          height="800"
+          frameborder="0">
+        </iframe>
+        ```
+      </Tab>
+      
+      <Tab title="Popup Embed">
+        ```html
+        <button id="lead-form-trigger">
+          Get Started
+        </button>
+        
+        <script src="http://localhost:3000/embed.js"></script>
+        <script>
+          OpnForm.popup('lead-capture-form', {
+            trigger: '#lead-form-trigger',
+            width: 600
+          });
+        </script>
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+</Steps>
+
+---
+
+## Collecting & Managing Submissions
+
+Once your form is live, manage submissions from the **Results** tab.
+
+### Viewing Submissions
+
+<Tabs>
+  <Tab title="Table View">
+    View all submissions in a spreadsheet-like table:
+    
+    - Click any row to view full submission details
+    - Filter by date, status, or custom fields
+    - Search submissions by keyword
+    - Sort by any column
+  </Tab>
+  
+  <Tab title="Individual View">
+    Click a submission to see:
+    
+    - All field responses
+    - Submission timestamp
+    - IP address and location (if enabled)
+    - User agent and device info
+    - Referrer URL
+  </Tab>
+  
+  <Tab title="Analytics">
+    View form performance metrics:
+    
+    - Total views vs. submissions
+    - Conversion rate
+    - Submissions over time (chart)
+    - Traffic sources
+    - Top performing days/times
+  </Tab>
+</Tabs>
+
+### Exporting Data
+
+Export submissions in multiple formats:
+
+```bash
+Results → Export:
+  
+Format: CSV | Excel | JSON
+Date Range: Last 30 days | All time | Custom
+Fields: All fields | Selected fields
+```
+
+<Tip>
+**Pro tip**: Set up automatic exports via integrations (Google Sheets, webhooks) to sync data in real-time.
+</Tip>
+
+---
+
+## Next Steps
+
+You're now ready to build powerful forms with OpnForm! Here's what to explore next:
+
+<CardGroup cols={2}>
+  <Card title="Form Templates" icon="layer-group" href="/templates">
+    Browse 100+ pre-built form templates
+  </Card>
+  <Card title="Advanced Features" icon="wand-magic-sparkles" href="/features">
+    Conditional logic, calculations, and more
+  </Card>
+  <Card title="Integrations" icon="puzzle-piece" href="/integrations">
+    Connect to Slack, Zapier, webhooks, and more
+  </Card>
+  <Card title="API Documentation" icon="code" href="/api-reference/introduction">
+    Build custom integrations with the API
+  </Card>
+  <Card title="Custom Domains" icon="globe" href="/custom-domains">
+    Host forms on your own domain
+  </Card>
+  <Card title="Deployment Guides" icon="rocket" href="/deployment/cloud-vs-self-hosting">
+    Production deployment best practices
+  </Card>
+</CardGroup>
+
+---
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Docker containers won't start" icon="docker">
+    **Check Docker status**:
+    ```bash
+    docker compose ps
+    docker compose logs
+    ```
+    
+    **Common issues**:
+    - Port 80 or 3000 already in use → Change ports in `docker-compose.yml`
+    - Insufficient memory → Increase Docker memory limit to 2GB+
+    - Permission errors → Run `sudo chmod -R 777 api/storage api/bootstrap/cache`
+  </Accordion>
+  
+  <Accordion title="Database connection errors" icon="database">
+    **Verify database is running**:
+    ```bash
+    docker compose ps db
+    docker exec opnform-db pg_isready -U forge
+    ```
+    
+    **Reset database**:
+    ```bash
+    docker compose down
+    docker volume rm opnform_postgres-data
+    docker compose up -d
+    docker exec opnform-api php artisan migrate --force
+    ```
+  </Accordion>
+  
+  <Accordion title="Form submissions not saving" icon="floppy-disk">
+    **Check API logs**:
+    ```bash
+    docker compose logs -f api
+    ```
+    
+    **Verify queue worker is running**:
+    ```bash
+    docker compose ps api-worker
+    ```
+    
+    **Restart queue worker**:
+    ```bash
+    docker compose restart api-worker
+    ```
+  </Accordion>
+  
+  <Accordion title="Email notifications not sending" icon="envelope">
+    **Configure mail settings in `api/.env`**:
+    ```bash
+    MAIL_MAILER=smtp
+    MAIL_HOST=smtp.mailtrap.io
+    MAIL_PORT=2525
+    MAIL_USERNAME=your-username
+    MAIL_PASSWORD=your-password
+    MAIL_FROM_ADDRESS=[email protected]
+    ```
+    
+    **Test email configuration**:
+    ```bash
+    docker exec opnform-api php artisan tinker
+    Mail::raw('Test email', function($message) {
+        $message->to('[email protected]')->subject('Test');
+    });
+    ```
+  </Accordion>
+</AccordionGroup>
+
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+Need more help? Join our [Discord community](https://discord.gg/YTSjU2a9TS) or check the [Product Helpdesk](https://help.opnform.com).
 </Note>

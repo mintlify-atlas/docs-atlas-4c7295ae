@@ -1,0 +1,309 @@
+---
+title: Environment Variables
+description: Complete reference for OpnForm environment variables
+---
+
+OpnForm uses environment variables to configure both the API (Laravel) and client (Nuxt) applications.
+
+## Core Application Settings
+
+<ParamField path="APP_NAME" type="string" default="OpnForm">
+  Application name displayed throughout the platform
+</ParamField>
+
+<ParamField path="APP_ENV" type="string" default="local">
+  Application environment: `local`, `production`, `staging`
+</ParamField>
+
+<ParamField path="APP_KEY" type="string" required>
+  Laravel application encryption key. Generate with `php artisan key:generate`
+</ParamField>
+
+<ParamField path="APP_DEBUG" type="boolean" default="false">
+  Enable debug mode. **Never enable in production**
+</ParamField>
+
+<ParamField path="APP_URL" type="string" required>
+  Backend API URL (e.g., `http://localhost` or `https://api.yourdomain.com`)
+</ParamField>
+
+<ParamField path="FRONT_URL" type="string" required>
+  Frontend application URL (e.g., `http://localhost:3000` or `https://yourdomain.com`)
+</ParamField>
+
+<ParamField path="FRONT_API_SECRET" type="string" required>
+  Shared secret for authentication between frontend and backend
+</ParamField>
+
+## Database Configuration
+
+<ParamField path="DB_CONNECTION" type="string" default="pgsql">
+  Database driver: `pgsql`, `mysql`, `sqlite`
+</ParamField>
+
+<ParamField path="DB_HOST" type="string" default="127.0.0.1">
+  Database host address
+</ParamField>
+
+<ParamField path="DB_PORT" type="string" default="5432">
+  Database port (5432 for PostgreSQL, 3306 for MySQL)
+</ParamField>
+
+<ParamField path="DB_DATABASE" type="string" required>
+  Database name
+</ParamField>
+
+<ParamField path="DB_USERNAME" type="string" required>
+  Database username
+</ParamField>
+
+<ParamField path="DB_PASSWORD" type="string" required>
+  Database password
+</ParamField>
+
+## File Storage
+
+<ParamField path="FILESYSTEM_DRIVER" type="string" default="local">
+  Storage driver: `local` or `s3`. See [AWS S3 Setup](/configuration/aws-s3) for S3 configuration
+</ParamField>
+
+## Cache & Queue
+
+<ParamField path="CACHE_STORE" type="string" default="file">
+  Cache driver: `file`, `redis`, `database`
+</ParamField>
+
+<ParamField path="QUEUE_CONNECTION" type="string" default="sync">
+  Queue driver: `sync`, `redis`, `database`, `sqs`
+</ParamField>
+
+<ParamField path="SESSION_DRIVER" type="string" default="file">
+  Session driver: `file`, `cookie`, `database`, `redis`
+</ParamField>
+
+<ParamField path="SESSION_LIFETIME" type="number" default="120">
+  Session lifetime in minutes
+</ParamField>
+
+## Redis Configuration
+
+<ParamField path="REDIS_HOST" type="string" default="127.0.0.1">
+  Redis server host
+</ParamField>
+
+<ParamField path="REDIS_PORT" type="number" default="6379">
+  Redis server port
+</ParamField>
+
+<ParamField path="REDIS_PASSWORD" type="string" default="null">
+  Redis authentication password
+</ParamField>
+
+## JWT Authentication
+
+<ParamField path="JWT_SECRET" type="string" required>
+  Secret key for JWT token signing. Generate a random 32+ character string
+</ParamField>
+
+<ParamField path="JWT_TTL" type="number" default="10080">
+  JWT token lifetime in minutes (default: 7 days)
+</ParamField>
+
+<ParamField path="JWT_REMEMBER_TTL" type="number" default="43200">
+  "Remember me" JWT token lifetime in minutes (default: 30 days)
+</ParamField>
+
+## User Permissions
+
+<ParamField path="ADMIN_EMAILS" type="string">
+  Comma-separated list of admin user emails
+  
+  ```bash
+  ADMIN_EMAILS=admin@example.com,owner@example.com
+  ```
+</ParamField>
+
+<ParamField path="MODERATOR_EMAILS" type="string">
+  Comma-separated list of moderator user emails
+</ParamField>
+
+<ParamField path="TEMPLATE_EDITOR_EMAILS" type="string">
+  Comma-separated list of users who can edit form templates
+</ParamField>
+
+<ParamField path="EXTRA_PRO_USERS_EMAILS" type="string">
+  Comma-separated list of users granted Pro features
+</ParamField>
+
+## CAPTCHA Configuration
+
+<ParamField path="H_CAPTCHA_SITE_KEY" type="string">
+  hCaptcha site key for form spam protection
+</ParamField>
+
+<ParamField path="H_CAPTCHA_SECRET_KEY" type="string">
+  hCaptcha secret key
+</ParamField>
+
+<ParamField path="RE_CAPTCHA_SITE_KEY" type="string">
+  Google reCAPTCHA v2 site key
+</ParamField>
+
+<ParamField path="RE_CAPTCHA_SECRET_KEY" type="string">
+  Google reCAPTCHA v2 secret key
+</ParamField>
+
+## Third-Party Services
+
+<ParamField path="OPEN_AI_API_KEY" type="string">
+  OpenAI API key for AI-powered form features
+</ParamField>
+
+<ParamField path="GOOGLE_FONTS_API_KEY" type="string">
+  Google Fonts API key for custom font loading
+</ParamField>
+
+<ParamField path="IPINFO_TOKEN" type="string">
+  IPInfo.io token for geolocation data
+</ParamField>
+
+<ParamField path="ZAPIER_ENABLED" type="boolean" default="false">
+  Enable Zapier integration endpoints
+</ParamField>
+
+## Stripe Payment Configuration
+
+<ParamField path="STRIPE_KEY" type="string">
+  Stripe publishable key
+</ParamField>
+
+<ParamField path="STRIPE_SECRET" type="string">
+  Stripe secret key
+</ParamField>
+
+<ParamField path="STRIPE_PROD_DEFAULT_PRODUCT_ID" type="string">
+  Production Stripe product ID for Pro subscriptions
+</ParamField>
+
+<ParamField path="STRIPE_PROD_DEFAULT_PRICING_MONTHLY" type="string">
+  Production monthly pricing ID
+</ParamField>
+
+<ParamField path="STRIPE_PROD_DEFAULT_PRICING_YEARLY" type="string">
+  Production yearly pricing ID
+</ParamField>
+
+## Telegram Integration
+
+<ParamField path="TELEGRAM_BOT_ID" type="string">
+  Telegram bot ID for notifications
+</ParamField>
+
+<ParamField path="TELEGRAM_BOT_TOKEN" type="string">
+  Telegram bot authentication token
+</ParamField>
+
+## Client (Nuxt) Variables
+
+These variables are used by the frontend Nuxt application:
+
+<ParamField path="NUXT_PUBLIC_APP_URL" type="string" required>
+  Public-facing application URL
+</ParamField>
+
+<ParamField path="NUXT_PUBLIC_API_BASE" type="string" required>
+  Backend API base URL
+</ParamField>
+
+<ParamField path="NUXT_API_SECRET" type="string" required>
+  Must match `FRONT_API_SECRET` from backend
+</ParamField>
+
+<ParamField path="NUXT_PUBLIC_ENV" type="string">
+  Environment identifier: `production`, `staging`, `local`
+</ParamField>
+
+<ParamField path="NUXT_PUBLIC_H_CAPTCHA_SITE_KEY" type="string">
+  hCaptcha site key for client-side rendering
+</ParamField>
+
+<ParamField path="NUXT_PUBLIC_RE_CAPTCHA_SITE_KEY" type="string">
+  reCAPTCHA site key for client-side rendering
+</ParamField>
+
+<ParamField path="NUXT_PUBLIC_ROOT_REDIRECT_URL" type="string">
+  URL to redirect from root path (optional)
+</ParamField>
+
+<ParamField path="NUXT_PUBLIC_AMPLITUDE_CODE" type="string">
+  Amplitude analytics tracking code
+</ParamField>
+
+<ParamField path="NUXT_PUBLIC_GOOGLE_ANALYTICS_CODE" type="string">
+  Google Analytics measurement ID
+</ParamField>
+
+<ParamField path="NUXT_PUBLIC_CRISP_WEBSITE_ID" type="string">
+  Crisp chat widget ID
+</ParamField>
+
+<ParamField path="NUXT_PUBLIC_CLARITY_PROJECT_ID" type="string">
+  Microsoft Clarity project ID
+</ParamField>
+
+## Example .env Files
+
+<CodeGroup>
+
+```bash api/.env
+APP_NAME="OpnForm"
+APP_ENV=production
+APP_KEY=base64:YOUR_GENERATED_KEY_HERE
+APP_DEBUG=false
+APP_URL=https://api.yourdomain.com
+
+FRONT_URL=https://yourdomain.com
+FRONT_API_SECRET=your-random-secret-here
+
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=opnform
+DB_USERNAME=opnform
+DB_PASSWORD=your-secure-password
+
+MAIL_MAILER=ses
+MAIL_FROM_ADDRESS=noreply@yourdomain.com
+MAIL_FROM_NAME="${APP_NAME}"
+
+FILESYSTEM_DRIVER=s3
+
+JWT_SECRET=your-random-jwt-secret-here
+JWT_TTL=10080
+```
+
+```bash client/.env
+NUXT_PUBLIC_APP_URL=https://yourdomain.com
+NUXT_PUBLIC_API_BASE=https://api.yourdomain.com
+NUXT_API_SECRET=your-random-secret-here
+NUXT_PUBLIC_ENV=production
+```
+
+</CodeGroup>
+
+## Related Configuration
+
+<CardGroup cols={2}>
+  <Card title="Email Setup" icon="envelope" href="/configuration/email-setup">
+    Configure SMTP and email notifications
+  </Card>
+  <Card title="AWS S3 Setup" icon="aws" href="/configuration/aws-s3">
+    Set up cloud file storage
+  </Card>
+  <Card title="OAuth Setup" icon="key" href="/configuration/oauth-setup">
+    Configure social login providers
+  </Card>
+  <Card title="Custom Domains" icon="globe" href="/configuration/custom-domain">
+    Set up custom domains for workspaces
+  </Card>
+</CardGroup>

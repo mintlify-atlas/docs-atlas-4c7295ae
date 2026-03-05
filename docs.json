@@ -1,68 +1,221 @@
 {
   "$schema": "https://mintlify.com/docs.json",
+  "name": "OpnForm",
   "theme": "mint",
-  "name": "Mint Starter Kit",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#3c7df1",
+    "light": "#589df9",
+    "dark": "#2563eb"
   },
-  "favicon": "/favicon.svg",
+  "logo": {
+    "light": "https://media.brand.dev/9aeeec1d-e353-426f-b2bb-337fb5bba5f2.svg",
+    "dark": "https://media.brand.dev/9aeeec1d-e353-426f-b2bb-337fb5bba5f2.svg"
+  },
+  "navbar": {
+    "links": [
+      {
+        "label": "OpnForm",
+        "href": "https://opnform.com"
+      },
+      {
+        "label": "GitHub",
+        "href": "https://github.com/OpnForm/OpnForm"
+      }
+    ],
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/OpnForm/OpnForm"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/OpnForm/OpnForm",
+      "twitter": "https://twitter.com/opnform",
+      "discord": "https://discord.gg/YTSjU2a9TS"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentation",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Get Started",
             "pages": [
-              "index",
-              "quickstart",
-              "development"
+              "introduction",
+              "tech-stack",
+              "quickstart"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Core Features",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
+              "features/form-builder",
+              "features/field-types",
+              "features/form-logic",
+              "features/ai-form-generation",
+              "features/integrations",
+              "features/templates",
+              "features/analytics",
+              "features/customization"
             ]
           },
           {
-            "group": "Writing content",
+            "group": "Deployment",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
+              "deployment/cloud-vs-self-hosting",
+              "deployment/docker",
+              "deployment/docker-development",
+              "deployment/local-deployment",
+              "deployment/production-considerations"
             ]
           },
           {
-            "group": "AI tools",
+            "group": "Configuration",
             "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "configuration/environment-variables",
+              "configuration/oauth-setup",
+              "configuration/aws-s3",
+              "configuration/email-setup",
+              "configuration/custom-domain",
+              "configuration/subdomain-redirect",
+              "configuration/oidc-sso",
+              "configuration/disable-2fa"
+            ]
+          },
+          {
+            "group": "Integrations",
+            "pages": [
+              "integrations/overview",
+              "integrations/webhooks",
+              "integrations/slack",
+              "integrations/discord",
+              "integrations/zapier",
+              "integrations/google-sheets",
+              "integrations/email-notifications"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "API Reference",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Overview",
             "pages": [
-              "api-reference/introduction"
+              "api-reference/introduction",
+              "api-reference/api-keys",
+              "api-reference/authentication",
+              "api-reference/changelog"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Workspaces",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "api-reference/workspaces/list-workspaces",
+              "api-reference/workspaces/create-workspace",
+              "api-reference/workspaces/update-workspace",
+              "api-reference/workspaces/delete-workspace"
+            ]
+          },
+          {
+            "group": "Forms",
+            "pages": [
+              "api-reference/forms/list-workspace-forms",
+              "api-reference/forms/create-form",
+              "api-reference/forms/get-form",
+              "api-reference/forms/update-form",
+              "api-reference/forms/delete-form",
+              "api-reference/forms/duplicate-form"
+            ]
+          },
+          {
+            "group": "Submissions",
+            "pages": [
+              "api-reference/submissions/list-submissions",
+              "api-reference/submissions/create-submission",
+              "api-reference/submissions/get-submission",
+              "api-reference/submissions/update-submission",
+              "api-reference/submissions/delete-submission",
+              "api-reference/submissions/export-submissions-csv",
+              "api-reference/submissions/export-status"
+            ]
+          },
+          {
+            "group": "Integrations",
+            "pages": [
+              "api-reference/integrations/list-form-integrations",
+              "api-reference/integrations/create-webhook-integration",
+              "api-reference/integrations/update-webhook-integration",
+              "api-reference/integrations/delete-webhook-integration",
+              "api-reference/integrations/list-webhook-events",
+              "api-reference/integrations/webhook-security"
+            ]
+          },
+          {
+            "group": "Workspace Users",
+            "pages": [
+              "api-reference/workspace-users/list-workspace-users",
+              "api-reference/workspace-users/list-workspace-invites",
+              "api-reference/workspace-users/add-workspace-user",
+              "api-reference/workspace-users/remove-workspace-user",
+              "api-reference/workspace-users/update-workspace-user-role",
+              "api-reference/workspace-users/leave-workspace",
+              "api-reference/workspace-users/resend-workspace-invite",
+              "api-reference/workspace-users/cancel-workspace-invite"
+            ]
+          },
+          {
+            "group": "Templates",
+            "pages": [
+              "api-reference/templates/list-templates",
+              "api-reference/templates/get-template",
+              "api-reference/templates/create-template",
+              "api-reference/templates/update-template",
+              "api-reference/templates/delete-template"
+            ]
+          },
+          {
+            "group": "Zapier",
+            "pages": [
+              "api-reference/zapier/validate-api-key",
+              "api-reference/zapier/list-forms",
+              "api-reference/zapier/new-submission-trigger",
+              "api-reference/zapier/unsubscribe-webhook",
+              "api-reference/zapier/sample-submission-polling"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Contributing",
+        "groups": [
+          {
+            "group": "Development",
+            "pages": [
+              "contributing/getting-started",
+              "contributing/development-workflow",
+              "contributing/testing",
+              "contributing/code-style"
+            ]
+          },
+          {
+            "group": "Architecture",
+            "pages": [
+              "architecture/overview",
+              "architecture/api-backend",
+              "architecture/client-frontend",
+              "architecture/database-models",
+              "architecture/authentication"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "contributing/new-form-block",
+              "contributing/new-integration",
+              "front-end/data-fetching",
+              "front-end/forms"
             ]
           }
         ]
@@ -71,52 +224,21 @@
     "global": {
       "anchors": [
         {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
+          "anchor": "Product Documentation",
+          "href": "https://help.opnform.com",
           "icon": "book-open-cover"
         },
         {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
+          "anchor": "Community",
+          "href": "https://discord.gg/YTSjU2a9TS",
+          "icon": "discord"
+        },
+        {
+          "anchor": "Changelog",
+          "href": "https://feedback.opnform.com/changelog",
+          "icon": "sparkles"
         }
       ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
     }
   }
 }

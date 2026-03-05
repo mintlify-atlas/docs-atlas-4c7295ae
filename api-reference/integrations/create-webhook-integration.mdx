@@ -1,0 +1,180 @@
+---
+title: "Create Webhook Integration"
+api: "POST /api/open/workspaces/{workspaceId}/forms/{formId}/integration"
+description: "Create a webhook integration for a form to receive real-time notifications"
+---
+
+Webhook integrations allow you to receive HTTP POST requests to your endpoint whenever a form submission occurs. OpnForm supports webhook signatures for security and custom headers for authentication.
+
+## Authentication
+
+Requires authentication via Bearer token or Sanctum session.
+
+## Authorization
+
+The authenticated user must have the `manageIntegrations` permission for the form.
+
+## Path Parameters
+
+<ParamField path="workspaceId" type="string" required>
+  The ID of the workspace
+</ParamField>
+
+<ParamField path="formId" type="string" required>
+  The ID of the form
+</ParamField>
+
+## Body Parameters
+
+<ParamField body="integration_id" type="string" required>
+  Must be set to `webhook` for webhook integrations
+</ParamField>
+
+<ParamField body="status" type="string" required>
+  Integration status: `active` or `inactive`
+</ParamField>
+
+<ParamField body="data" type="object" required>
+  Webhook configuration object
+  
+  <Expandable title="Data Object">
+    <ParamField body="data.webhook_url" type="string" required>
+      The URL where webhook notifications will be sent. Must be a valid HTTPS or HTTP URL.
+    </ParamField>
+    
+    <ParamField body="data.webhook_secret" type="string" optional>
+      Secret key for generating HMAC-SHA256 signatures. Minimum 12 characters. Used to verify webhook authenticity. See [Webhook Security](/api-reference/integrations/webhook-security) for details.
+    </ParamField>
+    
+    <ParamField body="data.webhook_headers" type="object" optional>
+      Custom HTTP headers to include with webhook requests. Maximum 10 headers allowed. See security restrictions below.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="logic" type="object" optional>
+  Conditional logic rules for when the webhook should trigger. If not specified, the webhook triggers for all submissions.
+</ParamField>
+
+<ParamField body="oauth_id" type="integer" optional>
+  OAuth provider ID (not used for webhooks, but required for integrations like Google Sheets)
+</ParamField>
+
+## Custom Header Restrictions
+
+For security reasons, the following headers **cannot** be customized:
+
+- `Authorization` - Reserved for authentication
+- `X-Webhook-Signature` - Reserved for signature verification
+- `Content-Type` - Always set to `application/json`
+- `Content-Length` - Set automatically
+- `Host` - Set automatically
+- `Cookie` - Blocked for security
+- `X-CSRF-Token` / `X-CSRF-TOKEN` - Blocked for security
+- `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Real-IP` - Blocked for security
+- `X-Requested-With` - Blocked for security
+- `Accept-Encoding`, `Transfer-Encoding` - Blocked for security
+
+### Header Validation Rules
+
+- Maximum 10 custom headers
+- Header names: max 255 characters
+- Header values: max 255 characters
+- Header names must be non-empty strings
+
+## Response
+
+<ResponseField name="message" type="string">
+  Success message
+</ResponseField>
+
+<ResponseField name="form_integration" type="object">
+  The created integration object with all configuration details
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X POST https://api.opnform.com/api/open/workspaces/123/forms/456/integration \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "integration_id": "webhook",
+    "status": "active",
+    "data": {
+      "webhook_url": "https://example.com/webhook",
+      "webhook_secret": "whsec_1234567890abcdefghijklmnop",
+      "webhook_headers": {
+        "X-API-Key": "your-api-key",
+        "X-Custom-Header": "custom-value"
+      }
+    }
+  }'
+```
+
+```json Simple Webhook
+{
+  "integration_id": "webhook",
+  "status": "active",
+  "data": {
+    "webhook_url": "https://example.com/webhook"
+  }
+}
+```
+
+```json With Secret & Headers
+{
+  "integration_id": "webhook",
+  "status": "active",
+  "data": {
+    "webhook_url": "https://example.com/webhook",
+    "webhook_secret": "whsec_verylongsecretstring123456",
+    "webhook_headers": {
+      "X-API-Key": "sk_live_abc123",
+      "X-Environment": "production"
+    }
+  }
+}
+```
+</RequestExample>
+
+<ResponseExample>
+```json Success
+{
+  "message": "Form Integration was created.",
+  "form_integration": {
+    "id": 42,
+    "form_id": 456,
+    "status": "active",
+    "integration_id": "webhook",
+    "logic": null,
+    "data": {
+      "webhook_url": "https://example.com/webhook",
+      "webhook_secret": "whsec_1234567890abcdefghijklmnop",
+      "webhook_headers": {
+        "X-API-Key": "your-api-key",
+        "X-Custom-Header": "custom-value"
+      }
+    },
+    "oauth_id": null,
+    "provider": null,
+    "created_at": "2024-01-15T10:30:00.000000Z",
+    "updated_at": "2024-01-15T10:30:00.000000Z"
+  }
+}
+```
+
+```json Validation Error
+{
+  "message": "The data.webhook_secret must be at least 12 characters.",
+  "errors": {
+    "data.webhook_secret": [
+      "The data.webhook_secret must be at least 12 characters."
+    ]
+  }
+}
+```
+</ResponseExample>
+
+## Webhook Payload
+
+When a form is submitted, OpnForm sends a POST request to your webhook URL with the form submission data. See [Webhook Security](/api-reference/integrations/webhook-security) for payload structure and signature verification.

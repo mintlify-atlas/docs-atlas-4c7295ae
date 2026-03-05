@@ -1,0 +1,195 @@
+---
+title: "List Webhook Events"
+api: "GET /api/open/workspaces/{workspaceId}/forms/{formId}/integration/{integrationId}/events"
+description: "Retrieve the history of webhook delivery attempts for an integration"
+---
+
+This endpoint returns a log of all webhook delivery attempts, including both successful deliveries and failures. This is useful for debugging webhook issues and monitoring delivery status.
+
+## Authentication
+
+Requires authentication via Bearer token or Sanctum session.
+
+## Authorization
+
+The authenticated user must have the `manageIntegrations` permission for the form.
+
+## Path Parameters
+
+<ParamField path="workspaceId" type="string" required>
+  The ID of the workspace
+</ParamField>
+
+<ParamField path="formId" type="string" required>
+  The ID of the form
+</ParamField>
+
+<ParamField path="integrationId" type="string" required>
+  The ID of the integration to retrieve events for
+</ParamField>
+
+## Response
+
+<ResponseField name="data" type="array">
+  Array of integration event objects, ordered by most recent first
+  
+  <Expandable title="Event Object">
+    <ResponseField name="id" type="integer">
+      Unique identifier for the event
+    </ResponseField>
+    
+    <ResponseField name="integration_id" type="integer">
+      ID of the associated integration
+    </ResponseField>
+    
+    <ResponseField name="status" type="string">
+      Event status: `success` or `error`
+    </ResponseField>
+    
+    <ResponseField name="data" type="object">
+      Event data containing details about the webhook delivery attempt
+      
+      <Expandable title="Data Object">
+        <ResponseField name="error" type="string" optional>
+          Error message if the webhook delivery failed
+        </ResponseField>
+        
+        <ResponseField name="status_code" type="integer" optional>
+          HTTP status code received from the webhook endpoint
+        </ResponseField>
+        
+        <ResponseField name="response_body" type="string" optional>
+          Response body received from the webhook endpoint (may be truncated)
+        </ResponseField>
+        
+        <ResponseField name="request_payload" type="object" optional>
+          The payload that was sent to the webhook (may be included for debugging)
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    
+    <ResponseField name="created_at" type="string">
+      ISO 8601 timestamp of when the event occurred
+    </ResponseField>
+    
+    <ResponseField name="updated_at" type="string">
+      ISO 8601 timestamp of when the event was last updated
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X GET https://api.opnform.com/api/open/workspaces/123/forms/456/integration/42/events \
+  -H "Authorization: Bearer YOUR_API_TOKEN"
+```
+
+```javascript JavaScript
+const response = await fetch(
+  'https://api.opnform.com/api/open/workspaces/123/forms/456/integration/42/events',
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_TOKEN'
+    }
+  }
+);
+
+const events = await response.json();
+console.log(events.data);
+```
+
+```python Python
+import requests
+
+response = requests.get(
+    'https://api.opnform.com/api/open/workspaces/123/forms/456/integration/42/events',
+    headers={'Authorization': 'Bearer YOUR_API_TOKEN'}
+)
+
+events = response.json()
+for event in events['data']:
+    print(f"{event['status']}: {event['created_at']}")
+```
+</RequestExample>
+
+<ResponseExample>
+```json Success Response
+{
+  "data": [
+    {
+      "id": 157,
+      "integration_id": 42,
+      "status": "success",
+      "data": {
+        "status_code": 200,
+        "response_body": "{\"received\":true}"
+      },
+      "created_at": "2024-01-20T10:30:00.000000Z",
+      "updated_at": "2024-01-20T10:30:00.000000Z"
+    },
+    {
+      "id": 156,
+      "integration_id": 42,
+      "status": "error",
+      "data": {
+        "error": "Connection timeout after 5 seconds",
+        "status_code": null
+      },
+      "created_at": "2024-01-19T15:45:00.000000Z",
+      "updated_at": "2024-01-19T15:45:00.000000Z"
+    },
+    {
+      "id": 155,
+      "integration_id": 42,
+      "status": "error",
+      "data": {
+        "error": "HTTP 500 Internal Server Error",
+        "status_code": 500,
+        "response_body": "{\"error\":\"Database connection failed\"}"
+      },
+      "created_at": "2024-01-18T09:20:00.000000Z",
+      "updated_at": "2024-01-18T09:20:00.000000Z"
+    }
+  ]
+}
+```
+</ResponseExample>
+
+## Event Status Types
+
+### Success
+
+A webhook delivery is marked as `success` when:
+- The HTTP request completed successfully
+- The webhook endpoint returned an HTTP 2xx status code
+- No network errors occurred
+
+### Error
+
+A webhook delivery is marked as `error` when:
+- The webhook endpoint returned an HTTP error status (4xx, 5xx)
+- A network timeout occurred (5 second timeout)
+- The webhook endpoint is unreachable
+- DNS resolution failed
+- SSL/TLS certificate validation failed
+
+## Common Error Messages
+
+- **Connection timeout after 5 seconds** - Your webhook endpoint took too long to respond
+- **HTTP [status] [message]** - Your endpoint returned an error status code
+- **Could not resolve host** - DNS lookup failed for your webhook URL
+- **SSL certificate problem** - SSL/TLS certificate validation failed
+
+## Use Cases
+
+- **Debugging**: Identify why webhooks are failing to reach your endpoint
+- **Monitoring**: Track webhook delivery success rates
+- **Troubleshooting**: Review error messages to diagnose configuration issues
+- **Auditing**: Maintain a log of all integration activity
+
+## Notes
+
+- Events are returned in reverse chronological order (newest first)
+- The events list includes all delivery attempts, not just unique submissions
+- Failed deliveries are not automatically retried. Consider implementing retry logic on your end or monitoring this endpoint.
+- Event data may be truncated for large payloads to prevent excessive storage usage

@@ -1,0 +1,193 @@
+---
+title: "Update Webhook Integration"
+api: "PUT /api/open/workspaces/{workspaceId}/forms/{formId}/integration/{integrationId}"
+description: "Update an existing webhook integration configuration"
+---
+
+Update webhook URLs, rotate secrets, modify custom headers, or change the status of a webhook integration. This is useful for rotating webhook secrets or updating endpoints.
+
+## Authentication
+
+Requires authentication via Bearer token or Sanctum session.
+
+## Authorization
+
+The authenticated user must have the `manageIntegrations` permission for the form.
+
+## Path Parameters
+
+<ParamField path="workspaceId" type="string" required>
+  The ID of the workspace
+</ParamField>
+
+<ParamField path="formId" type="string" required>
+  The ID of the form
+</ParamField>
+
+<ParamField path="integrationId" type="string" required>
+  The ID of the integration to update
+</ParamField>
+
+## Body Parameters
+
+<ParamField body="integration_id" type="string" required>
+  Must be set to `webhook`
+</ParamField>
+
+<ParamField body="status" type="string" required>
+  Integration status: `active` or `inactive`
+</ParamField>
+
+<ParamField body="data" type="object" required>
+  Webhook configuration object
+  
+  <Expandable title="Data Object">
+    <ParamField body="data.webhook_url" type="string" required>
+      The URL where webhook notifications will be sent
+    </ParamField>
+    
+    <ParamField body="data.webhook_secret" type="string" optional>
+      Secret key for generating HMAC-SHA256 signatures. Minimum 12 characters.
+    </ParamField>
+    
+    <ParamField body="data.webhook_headers" type="object" optional>
+      Custom HTTP headers to include with webhook requests. Maximum 10 headers.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="logic" type="object" optional>
+  Conditional logic rules for when the webhook should trigger
+</ParamField>
+
+## Common Use Cases
+
+### Rotating Webhook Secrets
+
+It's a security best practice to periodically rotate your webhook secrets:
+
+```json
+{
+  "integration_id": "webhook",
+  "status": "active",
+  "data": {
+    "webhook_url": "https://example.com/webhook",
+    "webhook_secret": "whsec_newsecret1234567890xyz"
+  }
+}
+```
+
+### Updating Webhook URL
+
+Change the endpoint that receives webhooks:
+
+```json
+{
+  "integration_id": "webhook",
+  "status": "active",
+  "data": {
+    "webhook_url": "https://newdomain.com/webhooks/opnform",
+    "webhook_secret": "whsec_existingsecret123456"
+  }
+}
+```
+
+### Disabling a Webhook
+
+Temporarily disable a webhook without deleting it:
+
+```json
+{
+  "integration_id": "webhook",
+  "status": "inactive",
+  "data": {
+    "webhook_url": "https://example.com/webhook"
+  }
+}
+```
+
+## Response
+
+<ResponseField name="message" type="string">
+  Success message
+</ResponseField>
+
+<ResponseField name="form_integration" type="object">
+  The updated integration object
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X PUT https://api.opnform.com/api/open/workspaces/123/forms/456/integration/42 \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "integration_id": "webhook",
+    "status": "active",
+    "data": {
+      "webhook_url": "https://example.com/webhook",
+      "webhook_secret": "whsec_newsecret1234567890xyz",
+      "webhook_headers": {
+        "X-API-Key": "new-api-key"
+      }
+    }
+  }'
+```
+
+```json Rotate Secret
+{
+  "integration_id": "webhook",
+  "status": "active",
+  "data": {
+    "webhook_url": "https://example.com/webhook",
+    "webhook_secret": "whsec_newsecret1234567890xyz"
+  }
+}
+```
+
+```json Update Headers
+{
+  "integration_id": "webhook",
+  "status": "active",
+  "data": {
+    "webhook_url": "https://example.com/webhook",
+    "webhook_headers": {
+      "X-API-Key": "updated-key",
+      "X-Version": "v2"
+    }
+  }
+}
+```
+</RequestExample>
+
+<ResponseExample>
+```json Success
+{
+  "message": "Form Integration was updated.",
+  "form_integration": {
+    "id": 42,
+    "form_id": 456,
+    "status": "active",
+    "integration_id": "webhook",
+    "logic": null,
+    "data": {
+      "webhook_url": "https://example.com/webhook",
+      "webhook_secret": "whsec_newsecret1234567890xyz",
+      "webhook_headers": {
+        "X-API-Key": "new-api-key"
+      }
+    },
+    "oauth_id": null,
+    "provider": null,
+    "created_at": "2024-01-15T10:30:00.000000Z",
+    "updated_at": "2024-01-20T15:45:00.000000Z"
+  }
+}
+```
+</ResponseExample>
+
+## Notes
+
+- All webhook configuration fields are replaced when updating. Include all desired fields in the request.
+- The same security restrictions apply as when creating a webhook.
+- See [Webhook Security](/api-reference/integrations/webhook-security) for details on signature verification.

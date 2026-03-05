@@ -1,0 +1,398 @@
+---
+title: 'Zapier Integration'
+description: 'Connect OpnForm with 5,000+ apps using Zapier'
+icon: 'bolt'
+---
+
+Zapier enables you to connect OpnForm with over 5,000 applications without writing code. When someone submits your OpnForm form, you can automatically trigger actions in other apps.
+
+## What is Zapier?
+
+Zapier is an automation platform that connects web applications together. A "Zap" is an automated workflow that consists of:
+
+- **Trigger**: The event that starts the workflow (e.g., new OpnForm submission)
+- **Actions**: What happens automatically (e.g., create Trello card, send email, add to CRM)
+
+## Getting Started
+
+<Steps>
+  <Step title="Create a Zapier Account">
+    Sign up for a free account at [zapier.com](https://zapier.com)
+  </Step>
+  
+  <Step title="Visit OpnForm Integration Page">
+    Go to the [OpnForm Zapier Integration](https://zapier.com/apps/opnform/integrations)
+  </Step>
+  
+  <Step title="Create a Zap">
+    Click **Create Zap** to start building your automation
+  </Step>
+  
+  <Step title="Set OpnForm as Trigger">
+    1. Search for "OpnForm" in the trigger app
+    2. Select **New Form Submission** as the trigger event
+    3. Click **Continue**
+  </Step>
+  
+  <Step title="Connect Your OpnForm Account">
+    1. Click **Sign in to OpnForm**
+    2. Enter your OpnForm API credentials
+    3. Authorize Zapier to access your forms
+  </Step>
+  
+  <Step title="Select a Workspace and Form">
+    1. Choose the workspace containing your form
+    2. Select the specific form you want to monitor
+    3. Test the trigger to ensure it works
+  </Step>
+  
+  <Step title="Add Actions">
+    1. Click **Add step** to add an action
+    2. Search for the app you want to connect to
+    3. Configure the action using OpnForm form field data
+    4. Test the action
+  </Step>
+  
+  <Step title="Turn on Your Zap">
+    Once everything is configured and tested, turn on your Zap!
+  </Step>
+</Steps>
+
+## Popular Use Cases
+
+<CardGroup cols={2}>
+  <Card title="Add to CRM" icon="address-book">
+    Automatically add form submissions to:
+    - Salesforce
+    - HubSpot
+    - Pipedrive
+    - Zoho CRM
+  </Card>
+  
+  <Card title="Email Marketing" icon="envelope">
+    Add subscribers to:
+    - Mailchimp
+    - ConvertKit
+    - ActiveCampaign
+    - Sendinblue
+  </Card>
+  
+  <Card title="Project Management" icon="tasks">
+    Create tasks in:
+    - Trello
+    - Asana
+    - Monday.com
+    - ClickUp
+  </Card>
+  
+  <Card title="Spreadsheets" icon="table">
+    Add rows to:
+    - Google Sheets
+    - Airtable
+    - Excel Online
+    - Notion
+  </Card>
+  
+  <Card title="Team Chat" icon="comments">
+    Send notifications to:
+    - Slack (alternative to native integration)
+    - Microsoft Teams
+    - Discord (alternative to native integration)
+  </Card>
+  
+  <Card title="Email Responses" icon="reply">
+    Send emails via:
+    - Gmail
+    - Outlook
+    - SendGrid
+    - Mailgun
+  </Card>
+</CardGroup>
+
+## Authentication
+
+To connect OpnForm with Zapier, you'll need to authenticate using your OpnForm API credentials.
+
+### Getting Your API Key
+
+1. Log in to OpnForm
+2. Go to **Settings → API**
+3. Generate an API key if you don't have one
+4. Copy the API key
+
+### Connecting to Zapier
+
+When prompted by Zapier:
+1. Paste your API key
+2. Zapier will verify the connection
+3. You'll see a list of your workspaces and forms
+
+## Available Zapier Endpoints
+
+The OpnForm Zapier integration uses these API endpoints (source: `api/app/Http/Controllers/Integrations/Zapier/`):
+
+### Validate Authentication
+```
+GET /api/integrations/zapier/validate-auth
+```
+Validates the API key provided by Zapier.
+
+### List Workspaces
+```
+GET /api/integrations/zapier/workspaces
+```
+Returns all workspaces accessible to the authenticated user.
+
+### List Forms
+```
+GET /api/integrations/zapier/forms?workspace_id={workspace_id}
+```
+Returns all forms in a specific workspace.
+
+## Setting Up the Integration in OpnForm
+
+When you connect a form to Zapier through the Zap creation process, OpnForm automatically:
+
+1. Creates a Zapier integration for your form
+2. Stores the webhook URL provided by Zapier (the `hook_url`)
+3. Starts sending submission data to that webhook
+
+<Info>The Zapier integration is set up automatically from Zapier's side. You don't need to manually configure it in OpnForm's integration settings.</Info>
+
+## Webhook Payload
+
+When a form is submitted, OpnForm sends the following data to Zapier:
+
+```json
+{
+  "form_title": "Contact Form",
+  "form_slug": "contact-form-abc123",
+  "submission": {
+    "name": "John Doe",
+    "email": "[email protected]",
+    "message": "Hello, I have a question..."
+  },
+  "data": {
+    "field-id-1": {
+      "value": "John Doe",
+      "name": "name",
+      "type": "text"
+    },
+    "field-id-2": {
+      "value": "[email protected]",
+      "name": "email",
+      "type": "email"
+    },
+    "field-id-3": {
+      "value": "Hello, I have a question...",
+      "name": "message",
+      "type": "textarea"
+    }
+  },
+  "edit_link": "https://opnform.com/forms/contact-form/submissions/edit/xyz789"
+}
+```
+
+This is the same format as the standard [webhook payload](/integrations/webhooks#webhook-payload).
+
+## Using Form Fields in Zaps
+
+When configuring actions in Zapier, you can insert OpnForm field data:
+
+1. Click in any action field
+2. Look for the **Insert Data** button
+3. Select the OpnForm form field you want to use
+4. The field value will be automatically inserted
+
+### Example: Create Trello Card
+
+```yaml
+Card Title: New inquiry from [Name]
+Card Description: 
+  Name: [Name]
+  Email: [Email]
+  Message: [Message]
+  Submitted: [Submission Date]
+```
+
+## Filtering and Paths
+
+Use Zapier's **Filter** and **Paths** features to create conditional workflows:
+
+### Filter Example
+```
+Only continue if...
+Priority equals "High"
+```
+
+### Path Example
+```
+Path A: If Priority is "High" → Send to Sales team
+Path B: If Priority is "Low" → Add to newsletter list
+```
+
+## Multi-Step Zaps
+
+You can create complex workflows with multiple actions:
+
+1. **Trigger**: New OpnForm submission
+2. **Action 1**: Add contact to HubSpot
+3. **Action 2**: Create Slack notification
+4. **Action 3**: Add row to Google Sheet
+5. **Action 4**: Send confirmation email
+
+## Implementation Details
+
+The Zapier integration handler is minimal since Zapier handles most of the logic.
+
+From `api/app/Integrations/Handlers/ZapierIntegration.php:30-42`:
+
+```php
+protected function getWebhookUrl(): string
+{
+    if (!isset($this->integrationData->hook_url)) {
+        throw new Exception('The webhook URL is missing');
+    }
+
+    return $this->integrationData->hook_url;
+}
+
+protected function shouldRun(): bool
+{
+    return parent::shouldRun() && $this->getWebhookUrl();
+}
+```
+
+The Zapier integration:
+- Requires no OAuth authentication (handled by Zapier)
+- Has no custom validation rules
+- Uses the standard webhook payload format
+- Executes whenever `hook_url` is configured
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Zap not triggering">
+    **Check form submissions**: Ensure the form is receiving submissions
+    
+    **Verify Zap is ON**: Check that your Zap is turned on in Zapier
+    
+    **Test the trigger**: Use Zapier's "Test trigger" feature to manually check for submissions
+    
+    **Check integration logs**: View Form Settings → Integrations in OpnForm for error messages
+  </Accordion>
+  
+  <Accordion title="Form fields not showing in Zapier">
+    **Pull in samples**: Click "Test trigger" in Zapier to load recent submissions
+    
+    **Submit a test form**: Submit your form with all fields filled to ensure Zapier sees all fields
+    
+    **Refresh fields**: Click "Refresh fields" in the Zapier action step
+  </Accordion>
+  
+  <Accordion title="Authentication failed">
+    **Check API key**: Verify your API key is correct in OpnForm Settings → API
+    
+    **Reconnect account**: Remove and re-add your OpnForm account in Zapier
+    
+    **Check permissions**: Ensure your API key has access to the workspace and form
+  </Accordion>
+  
+  <Accordion title="Missing form data in actions">
+    **Use the 'data' field**: The `submission` field is deprecated. Map from the `data` object instead
+    
+    **Check field mapping**: Ensure you've selected the correct OpnForm fields in your action
+    
+    **Verify test data**: Look at the test data in Zapier to see what's being sent
+  </Accordion>
+</AccordionGroup>
+
+## Zapier vs Native Integrations
+
+| Feature | Zapier | Native Integrations |
+|---------|--------|---------------------|
+| **Setup** | External platform | Built into OpnForm |
+| **Apps** | 5,000+ apps | Limited set (Slack, Discord, etc.) |
+| **Cost** | Zapier subscription required | Included with OpnForm |
+| **Latency** | Slight delay (polling) | Instant (webhooks) |
+| **Complexity** | More complex (multi-step) | Simple (single action) |
+| **Conditional Logic** | Zapier filters & paths | OpnForm logic builder |
+
+### When to Use Zapier
+
+✅ Connecting to apps not natively supported  
+✅ Building multi-step workflows  
+✅ Need conditional paths and filters  
+✅ Already using Zapier for other automations  
+
+### When to Use Native Integrations
+
+✅ Simpler setup  
+✅ Faster execution  
+✅ Don't need external platform  
+✅ Apps are natively supported (Slack, Discord, Google Sheets)  
+
+## Pricing
+
+Zapier has both free and paid plans:
+
+- **Free**: 100 tasks/month, single-step Zaps
+- **Starter**: $19.99/month, 750 tasks/month, multi-step Zaps
+- **Professional**: $49/month, 2,000 tasks/month, unlimited Zaps
+- **Team**: $69/month, 2,000 tasks/month, shared workspaces
+
+One task = one action executed. A form submission that creates a Trello card and sends an email = 2 tasks.
+
+## Best Practices
+
+<Card title="Test Before Going Live" icon="vial">
+  Always test your Zap with sample data before turning it on. Submit test forms to ensure everything works.
+</Card>
+
+<Card title="Use Filters Wisely" icon="filter">
+  Add filters to prevent unnecessary task usage:
+  ```
+  Only continue if Status is not "Test"
+  ```
+</Card>
+
+<Card title="Monitor Task Usage" icon="chart-line">
+  Keep an eye on your Zapier task usage to avoid hitting limits. Consider upgrading if you're consistently near your limit.
+</Card>
+
+<Card title="Name Your Zaps Clearly" icon="tag">
+  Use descriptive names:
+  - ✅ "Contact Form → HubSpot → Slack Notification"
+  - ❌ "My Zap 1"
+</Card>
+
+## Example Zaps
+
+### Add to Google Sheets
+1. **Trigger**: New OpnForm submission
+2. **Action**: Add row to Google Sheets
+   - Spreadsheet: "Form Submissions"
+   - Worksheet: "Contact Form"
+   - Map each form field to a column
+
+### Create CRM Contact & Send Email
+1. **Trigger**: New OpnForm submission
+2. **Action 1**: Create/update contact in HubSpot
+3. **Action 2**: Send email via Gmail
+   - To: Form submitter's email
+   - Subject: "Thanks for contacting us!"
+   - Body: Custom thank you message
+
+### High Priority Alert
+1. **Trigger**: New OpnForm submission
+2. **Filter**: Only continue if Priority = "High"
+3. **Action 1**: Send channel message in Slack
+4. **Action 2**: Create task in Asana
+5. **Action 3**: Send SMS via Twilio
+
+## Related Resources
+
+- [OpnForm on Zapier](https://zapier.com/apps/opnform/integrations)
+- [Zapier Documentation](https://zapier.com/help)
+- [OpnForm Webhooks](/integrations/webhooks)
+- [OpnForm API Reference](/api-reference/introduction)

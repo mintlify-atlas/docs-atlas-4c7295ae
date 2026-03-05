@@ -1,0 +1,551 @@
+---
+title: Tech Stack
+description: Understanding the technologies powering OpnForm
+---
+
+# OpnForm Tech Stack
+
+OpnForm is built with a modern, production-ready tech stack that ensures scalability, performance, and developer experience. This guide covers the key technologies and frameworks used in the project.
+
+## Architecture Overview
+
+OpnForm follows a **decoupled architecture** with separate frontend and backend services:
+
+```mermaid
+graph LR
+    A[Nuxt 3 Client] -->|API Requests| B[Laravel 11 API]
+    B -->|Queries| C[PostgreSQL]
+    B -->|Cache/Queue| D[Redis]
+    B -->|Files| E[S3/Local Storage]
+    F[Nginx] -->|Routes| A
+    F -->|Routes| B
+```
+
+<CardGroup cols={2}>
+  <Card title="Frontend" icon="vuejs">
+    Nuxt 3 with Vue 3 and Tailwind CSS
+  </Card>
+  <Card title="Backend" icon="php">
+    Laravel 11 RESTful API
+  </Card>
+  <Card title="Database" icon="database">
+    PostgreSQL with Redis caching
+  </Card>
+  <Card title="Deployment" icon="docker">
+    Docker Compose orchestration
+  </Card>
+</CardGroup>
+
+## Backend: Laravel 11 API
+
+The OpnForm API is built with Laravel 11, PHP's most popular framework, providing a robust and secure backend.
+
+### Core Technologies
+
+<AccordionGroup>
+  <Accordion title="Laravel 11 Framework" icon="php">
+    **Version**: Laravel 11.9+
+    
+    The backend API handles all business logic, authentication, and data management.
+    
+    **Key Features**:
+    - RESTful API architecture
+    - JWT authentication via `tymon/jwt-auth`
+    - API rate limiting and throttling
+    - Queue workers for background jobs
+    - Scheduled tasks via Laravel Scheduler
+    - Comprehensive test suite with Pest PHP
+  </Accordion>
+
+  <Accordion title="Authentication & Security" icon="lock">
+    **Laravel Sanctum & JWT**
+    
+    ```php
+    // JWT Configuration in api/.env.example
+    JWT_TTL=10080              // 7 days
+    JWT_REMEMBER_TTL=43200     // 30 days
+    JWT_SECRET=your-secret-key
+    ```
+    
+    **Security Features**:
+    - Two-factor authentication via `laragear/two-factor`
+    - Social authentication (Google, Stripe)
+    - Disposable email detection
+    - CAPTCHA support (hCaptcha & reCAPTCHA)
+    - Form password protection
+  </Accordion>
+
+  <Accordion title="Database & ORM" icon="database">
+    **Eloquent ORM with PostgreSQL**
+    
+    ```php
+    // Database configuration
+    DB_CONNECTION=pgsql
+    DB_HOST=db
+    DB_PORT=5432
+    DB_DATABASE=forge
+    DB_USERNAME=forge
+    DB_PASSWORD=forge
+    ```
+    
+    **Key Models**:
+    - `Form` (`api/app/Models/Forms/Form.php`) - Form definitions and properties
+    - `FormSubmission` - User submission data
+    - `Workspace` - Multi-tenant workspace management
+    - `User` - User accounts and authentication
+    
+    **Features**:
+    - Soft deletes for forms and submissions
+    - Attribute caching for performance
+    - Sluggable URLs via `spatie/laravel-sluggable`
+    - Data transfer objects via `spatie/laravel-data`
+  </Accordion>
+
+  <Accordion title="File Storage" icon="folder">
+    **Multi-Provider Storage**
+    
+    ```php
+    // Storage configuration
+    FILESYSTEM_DRIVER=local  // or s3, vapor
+    AWS_BUCKET=your-bucket
+    AWS_DEFAULT_REGION=us-east-1
+    ```
+    
+    - Local filesystem for development
+    - AWS S3 via `league/flysystem-aws-s3-v3`
+    - Laravel Vapor for serverless deployments
+    - File size limits: 5MB (free), 50MB (pro)
+  </Accordion>
+
+  <Accordion title="Background Jobs & Queues" icon="clock">
+    **Redis-Backed Queue System**
+    
+    ```php
+    // Queue configuration
+    QUEUE_CONNECTION=redis
+    REDIS_HOST=redis
+    REDIS_PORT=6379
+    ```
+    
+    **Queue Workers**:
+    - `opnform-api-worker` - Processes background jobs
+    - `opnform-api-scheduler` - Runs scheduled tasks
+    - Laravel Horizon for queue monitoring
+    
+    **Common Jobs**:
+    - Email notifications
+    - Webhook dispatching
+    - Form submission processing
+    - Export generation
+  </Accordion>
+</AccordionGroup>
+
+### Key Laravel Packages
+
+| Package | Purpose |
+|---------|--------|
+| `laravel/sanctum` | API authentication |
+| `tymon/jwt-auth` | JWT token management |
+| `laravel/cashier` | Stripe subscription billing |
+| `laravel/horizon` | Queue dashboard and monitoring |
+| `spatie/laravel-data` | Data transfer objects |
+| `spatie/laravel-sluggable` | Automatic slug generation |
+| `maatwebsite/excel` | Excel export functionality |
+| `openai-php/client` | AI-powered form generation |
+| `jolicode/slack-php-api` | Slack integration |
+| `google/apiclient` | Google Sheets integration |
+| `sentry/sentry-laravel` | Error tracking |
+
+### API Routes
+
+The API follows RESTful conventions with routes defined in `api/routes/api.php`:
+
+```php
+// Form management endpoints
+GET    /api/workspaces/{workspace}/forms           // List forms
+POST   /api/workspaces/{workspace}/forms           // Create form
+GET    /api/forms/{form}                           // Get form details
+PUT    /api/forms/{form}                           // Update form
+DELETE /api/forms/{form}                           // Delete form
+
+// Form submissions
+POST   /api/forms/{form}/submissions                // Submit form
+GET    /api/forms/{form}/submissions                // List submissions
+
+// Public endpoints (no auth required)
+GET    /api/forms/{slug}                            // Public form access
+POST   /api/forms/{slug}/answer                     // Submit public form
+```
+
+## Frontend: Nuxt 3 Client
+
+The OpnForm client is a modern Nuxt 3 application with Vue 3 composition API and Tailwind CSS.
+
+### Core Technologies
+
+<AccordionGroup>
+  <Accordion title="Nuxt 3 Framework" icon="vuejs">
+    **Version**: Nuxt 3.17.1+
+    
+    ```json
+    // client/package.json scripts
+    {
+      "dev": "nuxt dev",
+      "build": "nuxt build",
+      "docker-dev": "nuxt dev --host 0.0.0.0",
+      "test": "vitest",
+      "lint": "eslint --ext .js,.vue ."
+    }
+    ```
+    
+    **Rendering Modes**:
+    - Server-side rendering (SSR) for SEO
+    - Client-side rendering for dynamic interactions
+    - Static site generation for documentation pages
+  </Accordion>
+
+  <Accordion title="Vue 3 & Composition API" icon="code">
+    **Vue 3.5.13 with Composition API**
+    
+    ```vue
+    <script setup>
+    import { ref, computed } from 'vue'
+    import { useFormStore } from '~/stores/form'
+    
+    const formStore = useFormStore()
+    const form = ref(null)
+    
+    const submitForm = async () => {
+      await formStore.submit(form.value)
+    }
+    </script>
+    ```
+    
+    **Key Features**:
+    - Composition API for better code organization
+    - TypeScript support
+    - Component auto-imports
+    - Reactive state management
+  </Accordion>
+
+  <Accordion title="UI & Styling" icon="paintbrush">
+    **Tailwind CSS 4 & Nuxt UI**
+    
+    ```javascript
+    // nuxt.config.ts
+    export default defineNuxtConfig({
+      modules: ['@nuxt/ui'],
+      ui: {
+        theme: {
+          colors: ['primary', 'secondary', 'success', 
+                   'error', 'warning', 'info', 'neutral', 'form']
+        }
+      }
+    })
+    ```
+    
+    **Design System**:
+    - Tailwind CSS 4.1.10 for utility-first styling
+    - `@nuxt/ui` component library
+    - Custom theme configuration
+    - Dark mode support
+    - Responsive design
+    - Custom color schemes per form
+  </Accordion>
+
+  <Accordion title="State Management" icon="database">
+    **Pinia Store**
+    
+    ```javascript
+    // Example store usage
+    import { defineStore } from 'pinia'
+    
+    export const useWorkspaceStore = defineStore('workspace', {
+      state: () => ({
+        currentWorkspace: null,
+        forms: []
+      }),
+      actions: {
+        async fetchForms() {
+          const data = await $fetch('/api/forms')
+          this.forms = data
+        }
+      }
+    })
+    ```
+    
+    **Key Stores**:
+    - `authStore` - User authentication
+    - `workspaceStore` - Workspace management
+    - `formStore` - Form state and operations
+  </Accordion>
+
+  <Accordion title="Data Fetching" icon="arrows-rotate">
+    **TanStack Query (Vue Query)**
+    
+    ```javascript
+    import { useQuery } from '@tanstack/vue-query'
+    
+    // Reactive data fetching with caching
+    const { data, isLoading } = useQuery({
+      queryKey: ['forms', workspaceId],
+      queryFn: () => $fetch(`/api/workspaces/${workspaceId}/forms`)
+    })
+    ```
+    
+    **Features**:
+    - Automatic caching and revalidation
+    - Background refetching
+    - Optimistic updates
+    - Query devtools for debugging
+  </Accordion>
+</AccordionGroup>
+
+### Key Frontend Packages
+
+| Package | Purpose |
+|---------|--------|
+| `@nuxt/ui` | UI component library |
+| `@pinia/nuxt` | State management |
+| `@tanstack/vue-query` | Data fetching and caching |
+| `@vueuse/core` | Vue composition utilities |
+| `@vueuse/motion` | Animation library |
+| `tailwindcss` | Utility-first CSS framework |
+| `chart.js` / `vue-chartjs` | Form analytics charts |
+| `codemirror` / `vue-codemirror` | Code editor for custom CSS/JS |
+| `v-calendar` | Date picker component |
+| `vue-draggable-plus` | Drag-and-drop form builder |
+| `qrcode` | QR code generation |
+| `quill` | Rich text editor |
+| `vue-signature-pad` | Signature capture |
+| `@stripe/stripe-js` | Payment integration |
+| `@sentry/nuxt` | Error tracking |
+| `amplitude-js` | Analytics tracking |
+| `crisp-sdk-web` | Customer support chat |
+
+### Internationalization
+
+OpnForm supports **30+ languages** via `@nuxtjs/i18n`:
+
+```javascript
+// nuxt.config.ts
+i18n: {
+  locales: [
+    { code: 'en', name: 'English', iso: 'en-US', file: 'en.json' },
+    { code: 'fr', name: 'French', iso: 'fr-FR', file: 'fr.json' },
+    { code: 'es', name: 'Spanish', iso: 'es-ES', file: 'es.json' },
+    { code: 'ar', name: 'Arabic', iso: 'ar-EG', file: 'ar.json' },
+    // ... 26 more languages
+  ],
+  defaultLocale: 'en',
+  strategy: 'no_prefix'
+}
+```
+
+## Database: PostgreSQL
+
+<Icon icon="database" iconType="solid" /> **PostgreSQL 16**
+
+OpnForm uses PostgreSQL as its primary relational database.
+
+```yaml
+# docker-compose.yml
+db:
+  image: postgres:16
+  environment:
+    POSTGRES_DB: forge
+    POSTGRES_USER: forge
+    POSTGRES_PASSWORD: forge
+  volumes:
+    - postgres-data:/var/lib/postgresql/data
+```
+
+**Key Tables**:
+- `forms` - Form definitions and settings
+- `form_submissions` - User-submitted data
+- `workspaces` - Multi-tenant workspaces
+- `users` - User accounts
+- `form_integrations` - Integration configurations
+- `form_zapier_webhooks` - Zapier webhook endpoints
+
+## Caching & Queues: Redis
+
+<Icon icon="memory" iconType="solid" /> **Redis 7**
+
+Redis provides caching and queue management:
+
+```yaml
+# docker-compose.yml
+redis:
+  image: redis:7
+  volumes:
+    - redis-data:/data
+```
+
+**Use Cases**:
+- Session storage
+- API response caching
+- Queue job storage
+- Rate limiting
+- Real-time analytics
+
+## Containerization: Docker
+
+OpnForm is fully containerized with Docker Compose orchestration.
+
+### Service Architecture
+
+```yaml
+# docker-compose.yml services
+services:
+  api:                # Laravel API (PHP-FPM)
+  api-worker:         # Queue worker
+  api-scheduler:      # Scheduled tasks
+  ui:                 # Nuxt 3 client
+  db:                 # PostgreSQL 16
+  redis:              # Redis 7
+  ingress:            # Nginx reverse proxy
+```
+
+### Container Details
+
+<CodeGroup>
+```yaml API Container
+api:
+  image: jhumanj/opnform-api:latest
+  container_name: opnform-api
+  environment:
+    PHP_MEMORY_LIMIT: "1G"
+    PHP_MAX_EXECUTION_TIME: "600"
+    PHP_UPLOAD_MAX_FILESIZE: "64M"
+    PHP_POST_MAX_SIZE: "64M"
+  volumes:
+    - opnform_storage:/usr/share/nginx/html/storage
+  depends_on:
+    - db
+    - redis
+```
+
+```yaml Client Container
+ui:
+  image: jhumanj/opnform-client:latest
+  container_name: opnform-client
+  depends_on:
+    - api
+  healthcheck:
+    test: ["CMD-SHELL", "wget --spider -q http://localhost:3000/login"]
+    interval: 30s
+```
+
+```yaml Nginx Ingress
+ingress:
+  image: nginx:1
+  container_name: opnform-ingress
+  ports:
+    - 80:80
+  environment:
+    NGINX_MAX_BODY_SIZE: 64m
+  depends_on:
+    - api
+    - ui
+```
+</CodeGroup>
+
+## Development Tools
+
+### Testing
+
+<CodeGroup>
+```bash API Tests (Pest PHP)
+cd api
+./vendor/bin/pest
+
+# Run specific test suite
+./vendor/bin/pest --filter=FormTest
+```
+
+```bash Client Tests (Vitest)
+cd client
+npm run test
+
+# Run with UI
+npm run test:ui
+```
+</CodeGroup>
+
+### Code Quality
+
+<CodeGroup>
+```bash API: Laravel Pint
+cd api
+./vendor/bin/pint
+
+# Check without fixing
+./vendor/bin/pint --test
+```
+
+```bash Client: ESLint
+cd client
+npm run lint
+
+# Auto-fix issues
+npm run lint:fix
+```
+</CodeGroup>
+
+### Type Safety
+
+- **Backend**: Laravel IDE Helper for code completion
+- **Frontend**: TypeScript support in Nuxt 3
+- **Static Analysis**: Larastan for Laravel code analysis
+
+## Monitoring & Observability
+
+<CardGroup cols={2}>
+  <Card title="Sentry" icon="bug">
+    Error tracking and performance monitoring for both API and client
+  </Card>
+  <Card title="Laravel Horizon" icon="chart-line">
+    Queue monitoring dashboard at `/horizon`
+  </Card>
+  <Card title="Amplitude" icon="chart-mixed">
+    User behavior analytics and tracking
+  </Card>
+  <Card title="Microsoft Clarity" icon="eye">
+    Session recording and heatmaps
+  </Card>
+</CardGroup>
+
+## Performance Optimization
+
+### Backend Optimizations
+- Eloquent query optimization with selective column loading
+- Redis caching for expensive queries
+- Queue workers for async processing
+- Laravel Vapor for serverless scaling
+- Database indexing on frequently queried columns
+
+### Frontend Optimizations
+- Nuxt 3 server-side rendering (SSR)
+- Component lazy loading
+- Image optimization
+- TanStack Query for smart caching
+- Virtual scrolling for large lists
+- Tree-shaking and code splitting
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get OpnForm running locally
+  </Card>
+  <Card title="Deployment" icon="server" href="/deployment/docker">
+    Deploy to production
+  </Card>
+  <Card title="API Reference" icon="code" href="/api-reference/introduction">
+    Explore the API endpoints
+  </Card>
+  <Card title="Contributing" icon="github" href="https://github.com/OpnForm/OpnForm">
+    Contribute to the project
+  </Card>
+</CardGroup>

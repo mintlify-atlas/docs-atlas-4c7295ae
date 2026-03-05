@@ -1,0 +1,486 @@
+---
+title: 'Local Deployment'
+description: 'Deploy OpnForm locally without Docker for development or testing'
+---
+
+## Overview
+
+This guide covers running OpnForm directly on your local machine without Docker. This approach is useful for:
+
+- Advanced development workflows
+- Testing specific PHP/Node versions
+- Environments where Docker isn't available
+- Performance-sensitive local development
+
+<Note>
+For most developers, the [Docker development setup](/deployment/docker-development) is recommended as it's faster to get started.
+</Note>
+
+## Prerequisites
+
+### Required Software
+
+- **PHP 8.2+** with extensions:
+  - OpenSSL
+  - PDO
+  - Mbstring
+  - Tokenizer
+  - XML
+  - Ctype
+  - JSON
+  - BCMath
+  - GD or Imagick
+  - Zip
+  - Redis (optional but recommended)
+- **Composer 2.x**
+- **Node.js 18+** and **npm 9+**
+- **PostgreSQL 14+** (or MySQL 8+)
+- **Redis 6+** (optional for development)
+- **Git**
+
+### System Requirements
+
+- 4GB+ RAM
+- 2+ CPU cores
+- 5GB+ free disk space
+
+## Installation
+
+<Steps>
+
+### Clone the Repository
+
+```bash
+git clone https://github.com/OpnForm/OpnForm.git
+cd OpnForm
+```
+
+### Set Up the Database
+
+Create a PostgreSQL database:
+
+```bash
+# Using psql
+psql -U postgres
+CREATE DATABASE opnform;
+CREATE USER opnform WITH PASSWORD 'your-secure-password';
+GRANT ALL PRIVILEGES ON DATABASE opnform TO opnform;
+\q
+```
+
+Or for MySQL:
+
+```bash
+mysql -u root -p
+CREATE DATABASE opnform CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'opnform'@'localhost' IDENTIFIED BY 'your-secure-password';
+GRANT ALL PRIVILEGES ON opnform.* TO 'opnform'@'localhost';
+FLUSH PRIVILEGES;
+EXIT;
+```
+
+### Configure the API
+
+Navigate to the API directory and install dependencies:
+
+```bash
+cd api
+composer install
+```
+
+Copy and configure the environment file:
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env` with your local settings:
+
+```bash
+APP_NAME="OpnForm"
+APP_ENV=local
+APP_DEBUG=true
+APP_URL=http://localhost:8000
+
+# Frontend URL
+FRONT_URL=http://localhost:3000
+FRONT_API_SECRET=local-secret-123
+
+# Database (PostgreSQL)
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=opnform
+DB_USERNAME=opnform
+DB_PASSWORD=your-secure-password
+
+# Or MySQL:
+# DB_CONNECTION=mysql
+# DB_HOST=127.0.0.1
+# DB_PORT=3306
+# DB_DATABASE=opnform
+# DB_USERNAME=opnform
+# DB_PASSWORD=your-secure-password
+
+# Cache & Session (use file for simple setup)
+CACHE_DRIVER=file
+SESSION_DRIVER=file
+QUEUE_CONNECTION=sync
+
+# Or use Redis for better performance:
+# CACHE_DRIVER=redis
+# SESSION_DRIVER=redis
+# QUEUE_CONNECTION=redis
+# REDIS_HOST=127.0.0.1
+# REDIS_PASSWORD=null
+# REDIS_PORT=6379
+
+# Mail (use log driver for development)
+MAIL_MAILER=log
+MAIL_FROM_ADDRESS=dev@localhost
+MAIL_FROM_NAME="${APP_NAME}"
+
+# Storage
+FILESYSTEM_DRIVER=local
+LOCAL_FILESYSTEM_VISIBILITY=public
+```
+
+Generate application keys:
+
+```bash
+# Generate Laravel app key
+php artisan key:generate
+
+# Generate JWT secret
+php artisan jwt:secret
+```
+
+Ensure storage directories are writable:
+
+```bash
+chmod -R 775 storage bootstrap/cache
+```
+
+Run database migrations:
+
+```bash
+php artisan migrate
+```
+
+### Configure the Client
+
+Navigate to the client directory and install dependencies:
+
+```bash
+cd ../client
+npm install
+```
+
+Copy and configure the environment file:
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env`:
+
+```bash
+NUXT_PUBLIC_APP_URL=http://localhost:3000
+NUXT_PUBLIC_API_BASE=http://localhost:8000
+NUXT_API_SECRET=local-secret-123
+NUXT_PUBLIC_ENV=development
+```
+
+<Note>
+The `NUXT_API_SECRET` must match `FRONT_API_SECRET` in the API's `.env`.
+</Note>
+
+### Start the Development Servers
+
+You'll need two terminal windows.
+
+**Terminal 1 - API Server:**
+
+```bash
+cd api
+php artisan serve
+```
+
+The API will be available at http://localhost:8000
+
+**Terminal 2 - Client Server:**
+
+```bash
+cd client
+npm run dev
+```
+
+The client will be available at http://localhost:3000
+
+### Create Admin Account
+
+Navigate to http://localhost:3000/setup to create your admin account.
+
+</Steps>
+
+## Development Workflow
+
+### Running Background Jobs (Optional)
+
+If you're testing features that use queues, run a worker in a third terminal:
+
+```bash
+cd api
+php artisan queue:work
+```
+
+<Note>
+For simple development, use `QUEUE_CONNECTION=sync` in `.env` to process jobs immediately.
+</Note>
+
+### Running Scheduled Tasks (Optional)
+
+To test scheduled tasks:
+
+```bash
+cd api
+php artisan schedule:work
+```
+
+### Accessing the Application
+
+- **Frontend**: http://localhost:3000
+- **API**: http://localhost:8000
+- **API Docs**: http://localhost:8000/api/documentation (if enabled)
+
+## Testing
+
+### API Tests
+
+```bash
+cd api
+
+# Run all tests
+./vendor/bin/pest
+
+# Run specific test file
+./vendor/bin/pest tests/Feature/FormTest.php
+
+# Run with coverage
+./vendor/bin/pest --coverage
+```
+
+### Client Tests
+
+```bash
+cd client
+
+# Run tests
+npm run test
+
+# Run tests in watch mode
+npm run test:watch
+
+# Run linting
+npm run lint
+
+# Fix linting issues
+npm run lint:fix
+```
+
+## Building for Production
+
+### API Optimization
+
+```bash
+cd api
+
+# Install production dependencies only
+composer install --no-dev --optimize-autoloader
+
+# Cache configuration
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+```
+
+### Client Build
+
+```bash
+cd client
+
+# Build for production
+npm run build
+
+# Preview production build
+npm run preview
+```
+
+## Database Management
+
+### Reset Database
+
+```bash
+cd api
+
+# Rollback all migrations and re-run them
+php artisan migrate:fresh
+
+# With seeders
+php artisan migrate:fresh --seed
+```
+
+### Create Database Backup
+
+```bash
+# PostgreSQL
+pg_dump -U opnform opnform > backup_$(date +%Y%m%d_%H%M%S).sql
+
+# MySQL
+mysqldump -u opnform -p opnform > backup_$(date +%Y%m%d_%H%M%S).sql
+```
+
+### Restore Database
+
+```bash
+# PostgreSQL
+psql -U opnform opnform < backup_20240315_120000.sql
+
+# MySQL
+mysql -u opnform -p opnform < backup_20240315_120000.sql
+```
+
+## Troubleshooting
+
+### Port Already in Use
+
+If port 8000 or 3000 is already in use:
+
+```bash
+# API - Use different port
+php artisan serve --port=8001
+
+# Client - Use different port
+PORT=3001 npm run dev
+```
+
+Update URLs in both `.env` files accordingly.
+
+### Database Connection Failed
+
+Check your database is running:
+
+```bash
+# PostgreSQL
+pg_isready
+
+# MySQL
+mysqladmin ping
+```
+
+Verify credentials in `api/.env` match your database configuration.
+
+### Permission Denied Errors
+
+```bash
+cd api
+sudo chmod -R 775 storage bootstrap/cache
+sudo chown -R $USER:www-data storage bootstrap/cache
+```
+
+### Composer Install Fails
+
+Clear Composer cache:
+
+```bash
+composer clear-cache
+composer install
+```
+
+### NPM Install Fails
+
+Clear npm cache:
+
+```bash
+npm cache clean --force
+rm -rf node_modules package-lock.json
+npm install
+```
+
+### API Returns 500 Error
+
+Check Laravel logs:
+
+```bash
+tail -f api/storage/logs/laravel.log
+```
+
+Enable debug mode in `api/.env`:
+
+```bash
+APP_DEBUG=true
+```
+
+### Client Build Fails
+
+Check Node version:
+
+```bash
+node --version  # Should be 18+
+```
+
+Clear Nuxt cache:
+
+```bash
+cd client
+rm -rf .nuxt .output node_modules
+npm install
+npm run dev
+```
+
+## Performance Optimization
+
+### Enable OPcache (PHP)
+
+Add to your `php.ini`:
+
+```ini
+opcache.enable=1
+opcache.memory_consumption=128
+opcache.interned_strings_buffer=8
+opcache.max_accelerated_files=10000
+opcache.revalidate_freq=2
+```
+
+### Use Redis for Cache
+
+Update `api/.env`:
+
+```bash
+CACHE_DRIVER=redis
+SESSION_DRIVER=redis
+QUEUE_CONNECTION=redis
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+```
+
+Start Redis:
+
+```bash
+redis-server
+```
+
+## Next Steps
+
+- Review [production considerations](/deployment/production-considerations) before deploying
+- Explore the codebase in `api/` and `client/`
+- Join the [Discord community](https://discord.gg/YTSjU2a9TS) for help
+- Check [GitHub](https://github.com/OpnForm/OpnForm) for contribution opportunities
+
+## Switching to Docker
+
+If you want to switch to Docker later:
+
+1. Stop local servers (Ctrl+C in terminals)
+2. Follow the [Docker development guide](/deployment/docker-development)
+3. Your database data will be separate (Docker uses its own volumes)

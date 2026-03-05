@@ -1,0 +1,168 @@
+---
+title: Getting Started
+description: Set up your local OpnForm development environment
+---
+
+OpnForm is a no-code form builder with two main services: a **Laravel 11 API** (`api/`) and a **Nuxt 3 client** (`client/`). This guide will help you set up your local development environment using Docker.
+
+## Prerequisites
+
+Before you begin, ensure you have the following installed:
+
+- [Docker](https://docs.docker.com/get-docker/) (version 20.10 or higher)
+- [Git](https://git-scm.com/downloads)
+- A code editor (we recommend [VS Code](https://code.visualstudio.com/))
+
+## Repository Structure
+
+OpnForm is a monorepo with the following structure:
+
+```
+OpnForm/
+├── api/              # Laravel 11 backend
+├── client/           # Nuxt 3 frontend
+├── docker/           # Docker configuration files
+└── docker-compose.dev.yml  # Development environment
+```
+
+## Setting Up Your Development Environment
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/OpnForm/OpnForm.git
+    cd OpnForm
+    ```
+  </Step>
+
+  <Step title="Start Docker">
+    Make sure Docker is running on your machine. You can verify by running:
+    ```bash
+    docker --version
+    ```
+  </Step>
+
+  <Step title="Start the development environment">
+    Launch all services using Docker Compose:
+    ```bash
+    docker compose -f docker-compose.dev.yml up -d
+    ```
+
+    This command starts the following services:
+    - **PostgreSQL** database (port 5432)
+    - **API** service (PHP-FPM with Laravel)
+    - **Client** service (Nuxt dev server on port 3000)
+    - **Nginx** ingress (port 80)
+  </Step>
+
+  <Step title="Wait for services to initialize">
+    The first startup takes approximately 60 seconds while the client container installs dependencies and builds Nuxt. You can monitor the progress with:
+    ```bash
+    docker logs -f opnform-client
+    ```
+
+    Wait until you see the Nuxt dev server ready message.
+  </Step>
+
+  <Step title="Access the application">
+    Once the services are ready, you can access:
+    - **Client (Frontend)**: [http://localhost:3000](http://localhost:3000)
+    - **API (Backend)**: [http://localhost](http://localhost)
+  </Step>
+
+  <Step title="Complete the initial setup">
+    On first run, navigate to [http://localhost:3000/setup](http://localhost:3000/setup) to create your admin account.
+  </Step>
+</Steps>
+
+## Development Environment Details
+
+### Services Overview
+
+The development environment includes the following Docker services:
+
+| Service | Container Name | Port | Description |
+|---------|----------------|------|-------------|
+| API | `opnform-api` | 80 (via nginx) | Laravel 11 backend with PHP-FPM |
+| Client | `opnform-client` | 3000, 24678 (HMR) | Nuxt 3 frontend with hot reload |
+| Database | `opnform-db` | 5432 | PostgreSQL 16 |
+| Ingress | `opnform-ingress` | 80 | Nginx reverse proxy |
+
+### Environment Configuration
+
+The development environment uses the following default settings:
+
+- **Database**: PostgreSQL with database `forge`, user `forge`, password `forge`
+- **Cache & Session**: File-based (no Redis required for development)
+- **Queue**: Synchronous execution (no worker needed)
+- **Mail**: Log driver (emails written to `api/storage/logs/laravel.log`)
+- **Storage**: Local filesystem with public visibility
+
+### Hot Module Replacement (HMR)
+
+The client service includes Vite HMR on port 24678, which provides instant feedback when you modify Vue components or styles.
+
+## Troubleshooting
+
+### Stale API Image
+
+If the API container fails with missing class errors (e.g., `TwoFactorServiceProvider not found`), the Docker image may be out of sync with the repository. Update dependencies with:
+
+```bash
+docker exec opnform-api sh -c "curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer"
+docker exec opnform-api composer install --no-interaction --optimize-autoloader
+docker restart opnform-api
+```
+
+### Permission Issues
+
+If you encounter permission errors with the API storage or bootstrap cache:
+
+```bash
+sudo chmod -R 777 api/storage api/bootstrap/cache
+```
+
+### Client Build Issues
+
+If the client fails to start or shows dependency errors:
+
+```bash
+docker exec opnform-client npm install
+docker restart opnform-client
+```
+
+### Checking Service Status
+
+View the status of all services:
+
+```bash
+docker compose -f docker-compose.dev.yml ps
+```
+
+View logs for a specific service:
+
+```bash
+docker logs -f opnform-api
+docker logs -f opnform-client
+docker logs -f opnform-db
+```
+
+## Stopping the Development Environment
+
+To stop all services:
+
+```bash
+docker compose -f docker-compose.dev.yml down
+```
+
+To stop and remove all data (including the database):
+
+```bash
+docker compose -f docker-compose.dev.yml down -v
+```
+
+## Next Steps
+
+- Learn about the [development workflow](/contributing/development-workflow)
+- Run tests to verify your setup: [Testing Guide](/contributing/testing)
+- Review our [code style guidelines](/contributing/code-style)
