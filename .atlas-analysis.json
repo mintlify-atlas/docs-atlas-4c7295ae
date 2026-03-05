@@ -1,0 +1,235 @@
+{
+  "projectType": "saas",
+  "projectName": "OpnForm",
+  "projectDescription": "A beautiful open-source form builder with no-code design, unlimited forms, integrations, and powerful features.",
+  "theme": "mint",
+  "primaryColor": "#3c7df1",
+  "lightColor": "#589df9",
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "tech-stack",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/form-builder",
+              "features/field-types",
+              "features/form-logic",
+              "features/ai-form-generation",
+              "features/integrations",
+              "features/templates",
+              "features/analytics",
+              "features/customization"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/cloud-vs-self-hosting",
+              "deployment/docker",
+              "deployment/docker-development",
+              "deployment/local-deployment",
+              "deployment/production-considerations"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/environment-variables",
+              "configuration/oauth-setup",
+              "configuration/aws-s3",
+              "configuration/email-setup",
+              "configuration/custom-domain",
+              "configuration/subdomain-redirect",
+              "configuration/oidc-sso",
+              "configuration/disable-2fa"
+            ]
+          },
+          {
+            "group": "Integrations",
+            "pages": [
+              "integrations/overview",
+              "integrations/webhooks",
+              "integrations/slack",
+              "integrations/discord",
+              "integrations/zapier",
+              "integrations/google-sheets",
+              "integrations/email-notifications"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api-reference/introduction",
+              "api-reference/api-keys",
+              "api-reference/authentication",
+              "api-reference/changelog"
+            ]
+          },
+          {
+            "group": "Workspaces",
+            "pages": [
+              "api-reference/workspaces/list-workspaces",
+              "api-reference/workspaces/create-workspace",
+              "api-reference/workspaces/update-workspace",
+              "api-reference/workspaces/delete-workspace"
+            ]
+          },
+          {
+            "group": "Forms",
+            "pages": [
+              "api-reference/forms/list-workspace-forms",
+              "api-reference/forms/create-form",
+              "api-reference/forms/get-form",
+              "api-reference/forms/update-form",
+              "api-reference/forms/delete-form",
+              "api-reference/forms/duplicate-form"
+            ]
+          },
+          {
+            "group": "Submissions",
+            "pages": [
+              "api-reference/submissions/list-submissions",
+              "api-reference/submissions/create-submission",
+              "api-reference/submissions/get-submission",
+              "api-reference/submissions/update-submission",
+              "api-reference/submissions/delete-submission",
+              "api-reference/submissions/export-submissions-csv",
+              "api-reference/submissions/export-status"
+            ]
+          },
+          {
+            "group": "Integrations",
+            "pages": [
+              "api-reference/integrations/list-form-integrations",
+              "api-reference/integrations/create-webhook-integration",
+              "api-reference/integrations/update-webhook-integration",
+              "api-reference/integrations/delete-webhook-integration",
+              "api-reference/integrations/list-webhook-events",
+              "api-reference/integrations/webhook-security"
+            ]
+          },
+          {
+            "group": "Workspace Users",
+            "pages": [
+              "api-reference/workspace-users/list-workspace-users",
+              "api-reference/workspace-users/list-workspace-invites",
+              "api-reference/workspace-users/add-workspace-user",
+              "api-reference/workspace-users/remove-workspace-user",
+              "api-reference/workspace-users/update-workspace-user-role",
+              "api-reference/workspace-users/leave-workspace",
+              "api-reference/workspace-users/resend-workspace-invite",
+              "api-reference/workspace-users/cancel-workspace-invite"
+            ]
+          },
+          {
+            "group": "Templates",
+            "pages": [
+              "api-reference/templates/list-templates",
+              "api-reference/templates/get-template",
+              "api-reference/templates/create-template",
+              "api-reference/templates/update-template",
+              "api-reference/templates/delete-template"
+            ]
+          },
+          {
+            "group": "Zapier",
+            "pages": [
+              "api-reference/zapier/validate-api-key",
+              "api-reference/zapier/list-forms",
+              "api-reference/zapier/new-submission-trigger",
+              "api-reference/zapier/unsubscribe-webhook",
+              "api-reference/zapier/sample-submission-polling"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Contributing",
+        "groups": [
+          {
+            "group": "Development",
+            "pages": [
+              "contributing/getting-started",
+              "contributing/development-workflow",
+              "contributing/testing",
+              "contributing/code-style"
+            ]
+          },
+          {
+            "group": "Architecture",
+            "pages": [
+              "architecture/overview",
+              "architecture/api-backend",
+              "architecture/client-frontend",
+              "architecture/database-models",
+              "architecture/authentication"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "contributing/new-form-block",
+              "contributing/new-integration",
+              "front-end/data-fetching",
+              "front-end/forms"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "No-code form builder with unlimited forms and submissions",
+    "40+ field types including text, date, file uploads, and ratings",
+    "AI-powered form generation",
+    "Form logic and conditional fields",
+    "Email notifications for form owners and respondents",
+    "Integrations with Slack, Discord, Webhooks, Zapier, and Google Sheets",
+    "Form analytics and statistics",
+    "Workspace collaboration and team management",
+    "Template library for quick form creation",
+    "Custom branding, domains, and styling",
+    "Payment collection via Stripe",
+    "CAPTCHA protection and form passwords",
+    "Multi-page forms and editable submissions"
+  ],
+  "publicApiSurface": [
+    "GET /api/open/workspaces - List all workspaces",
+    "POST /api/open/workspaces/create - Create a new workspace",
+    "GET /api/open/workspaces/{workspace}/forms - List workspace forms",
+    "POST /api/open/forms - Create a new form",
+    "GET /api/open/forms/{form} - Get form details",
+    "PUT /api/open/forms/{form} - Update a form",
+    "DELETE /api/open/forms/{form} - Delete a form",
+    "GET /api/open/forms/{form}/submissions - List form submissions",
+    "POST /api/forms/{form}/answer - Submit a form response",
+    "PUT /api/open/forms/{form}/submissions/{id} - Update a submission",
+    "DELETE /api/open/forms/{form}/submissions/{id} - Delete a submission",
+    "POST /api/open/forms/{form}/submissions/export - Export submissions to CSV",
+    "GET /api/open/forms/{form}/integrations - List form integrations",
+    "POST /api/open/forms/{form}/integrations - Create integration",
+    "PUT /api/open/forms/{form}/integrations/{id} - Update integration",
+    "DELETE /api/open/forms/{form}/integrations/{id} - Delete integration",
+    "GET /api/templates - List form templates",
+    "GET /api/templates/{slug} - Get template details",
+    "POST /api/forms/ai/generate - AI form generation",
+    "GET /api/open/workspaces/{workspace}/users - List workspace users",
+    "POST /api/open/workspaces/{workspace}/users/add - Add user to workspace"
+  ]
+}
